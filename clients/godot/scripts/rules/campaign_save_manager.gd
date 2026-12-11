@@ -19,7 +19,8 @@ static func capture_battlefield_state(battle_map: Node = null, extra_meta: Dicti
 
 	var token_snapshots: Array[Dictionary] = []
 	if map_node != null:
-		var tokens_by_id: Dictionary = map_node.get("tokens_by_id") as Dictionary
+		var raw_tokens_by_id: Variant = map_node.get("tokens_by_id")
+		var tokens_by_id: Dictionary = raw_tokens_by_id as Dictionary if raw_tokens_by_id is Dictionary else {}
 		for tok_var: Variant in tokens_by_id.values():
 			var tok: Node = tok_var as Node
 			if tok == null:
@@ -187,7 +188,8 @@ static func restore_battlefield_state(state: Dictionary, battle_map: Node = null
 		if map_node.has_method("toggle_global_lighting"):
 			map_node.call("toggle_global_lighting", global_light_level != "darkness")
 
-		var tokens_by_id: Dictionary = map_node.get("tokens_by_id") as Dictionary
+		var raw_tokens_by_id: Variant = map_node.get("tokens_by_id")
+		var tokens_by_id: Dictionary = raw_tokens_by_id as Dictionary if raw_tokens_by_id is Dictionary else {}
 		var wanted_ids: Dictionary = {}
 		for tid_var: Variant in token_states_by_id.keys():
 			wanted_ids[str(tid_var)] = true

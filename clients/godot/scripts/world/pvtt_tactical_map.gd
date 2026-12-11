@@ -34,7 +34,9 @@ var tool_mode: int = ToolMode.SELECT_MOVE
 var _loader: PvttMapV4Loader
 var _backdrop_tex: Texture2D
 var _biome_tint: Color = Color(1, 1, 1, 0.06)
-var _tokens: Dictionary = {} # instance_id -> PvttTacticalToken
+var tokens_by_id: Dictionary = {} # instance_id -> PvttTacticalToken (ActionBus / CampaignSaveManager 契约)
+var current_map_path: String = ""
+var view_mode: String = "dm"
 var _selected_token_id: String = ""
 var _hover_grid: Vector2i = Vector2i(-1, -1)
 var _measure_origin: Vector2i = Vector2i(-1, -1)
@@ -62,9 +64,9 @@ func _ready() -> void:
 	GameState.conditions_changed.connect(_on_conditions_changed)
 
 	load_biome(GameState.current_biome)
-	_spawn_combatant_tokens()
+	_spawn_combatanttokens_by_id()
 	_select_token(GameState.player_id)
-	call_deferred("_layout_all_tokens")
+	call_deferred("_layout_alltokens_by_id")
 	call_deferred("queue_redraw")
 
 func load_biome(biome_key: String) -> void:
@@ -75,7 +77,7 @@ func load_biome(biome_key: String) -> void:
 			_backdrop_tex = load(str(info["preview"]))
 		_biome_tint = info["tint"]
 	_recompute_reachable()
-	_layout_all_tokens()
+	_layout_alltokens_by_id()
 	queue_redraw()
 
 func load_v4_json_file(path: String) -> bool:
@@ -83,13 +85,14 @@ func load_v4_json_file(path: String) -> bool:
 	if loaded == null:
 		return false
 	_loader = loaded
+	current_map_path = path
 	if PvttTokens.BIOMES.has(_loader.biome):
 		var info: Dictionary = PvttTokens.BIOMES[_loader.biome]
 		if ResourceLoader.exists(str(info["preview"])):
 			_backdrop_tex = load(str(info["preview"]))
 		_biome_tint = info["tint"]
 	_recompute_reachable()
-	_layout_all_tokens()
+	_layout_alltokens_by_id()
 	queue_redraw()
 	return true
 
@@ -136,11 +139,11 @@ func cancel_spell_targeting() -> void:
 # --- ActionBus / CampaignSaveManager 地图契约 ---
 
 func get_token(instance_id: String) -> PvttTacticalToken:
-	return _tokens.get(instance_id, null) as PvttTacticalToken
+	return tokens_by_id.get(instance_id, null) as PvttTacticalToken
 
-func get_all_tokens() -> Array[PvttTacticalToken]:
+func get_alltokens_by_id() -> Array[PvttTacticalToken]:
 	var out: Array[PvttTacticalToken] = []
-	for t in _tokens.values():
+	for t in tokens_by_id.values():
 		if t is PvttTacticalToken:
 			out.append(t as PvttTacticalToken)
 	return out
@@ -153,6 +156,29 @@ func has_token_line_of_sight(caster_id: String, target_id: String) -> bool:
 	if a == null or b == null:
 		return true
 	return _loader.has_line_of_sight(a.grid_pos, b.grid_pos)
+
+func get_token_distance_ft(a_id: String, b_id: String) -> int:
+	var a := get_token(a_id)
+	var b := get_token(b_id)
+	if a == null or b == null:
+		return 0
+	var unit_ft := _loader.grid_unit_ft if _loader != null else 5
+	return maxi(absi(a.grid_pos.x - b.grid_pos.x), absi(a.grid_pos.y - b.grid_pos.y)) * unit_ft
+
+func _is_cell_walkable(cell: Vector2i) -> bool:
+	return _loader != null and _loader.is_in_bounds(cell)
+
+func _is_cell_occupied_by_other(cell: Vector2i, ignore_id: String = "") -> bool:
+	for cid in tokens_by_id.keys():
+		if str(cid) == ignore_id:
+			continue
+		var tok := tokens_by_id[cid] as PvttTacticalToken
+		if tok != null and tok.grid_pos == cell:
+			return true
+	return false
+
+func refresh_visibility() -> void:
+	queue_redraw()
 
 func get_caster_screen_pos(actor_id: String = "") -> Vector2:
 	var id := actor_id if not actor_id.is_empty() else str(GameState.get_active_combatant().get("id", GameState.player_id))
@@ -195,12 +221,12 @@ func screen_to_grid(pos: Vector2) -> Vector2i:
 
 # --- 内部同步与布局 ---
 
-func _spawn_combatant_tokens() -> void:
+func _spawn_combatanttokens_by_id() -> void:
 	for ch in get_children():
 		if ch is PvttTacticalToken:
 			remove_child(ch)
 			ch.queue_free()
-	_tokens.clear()
+	tokens_by_id.clear()
 
 	for c in GameState.combatants:
 		var cid := str(c["id"])
@@ -209,14 +235,14 @@ func _spawn_combatant_tokens() -> void:
 		tok.setup_from_combatant(c, spawn_gp, float(tile_size_px))
 		tok.clicked.connect(_on_token_clicked)
 		add_child(tok)
-		_tokens[cid] = tok
-	_layout_all_tokens()
+		tokens_by_id[cid] = tok
+	_layout_alltokens_by_id()
 	_update_token_highlights()
 
-func _layout_all_tokens() -> void:
+func _layout_alltokens_by_id() -> void:
 	var br := _get_board_rect()
 	var cell := float(tile_size_px)
-	for tok in _tokens.values():
+	for tok in tokens_by_id.values():
 		if tok is PvttTacticalToken:
 			var t := tok as PvttTacticalToken
 			var dim := cell * float(t.size_tiles)
@@ -226,7 +252,7 @@ func _layout_all_tokens() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		_layout_all_tokens()
+		_layout_alltokens_by_id()
 		queue_redraw()
 
 func _on_token_clicked(token_id: String) -> void:
@@ -240,7 +266,7 @@ func _on_token_clicked(token_id: String) -> void:
 	_select_token(token_id)
 
 func _select_token(token_id: String) -> void:
-	if not _tokens.has(token_id):
+	if not tokens_by_id.has(token_id):
 		return
 	_selected_token_id = token_id
 	var tok := get_token(token_id)
@@ -257,8 +283,8 @@ func _update_token_highlights() -> void:
 	if tool_mode == ToolMode.SPELL_TARGET:
 		for cell in _pending_aoe_cells:
 			target_set[cell] = true
-	for cid in _tokens.keys():
-		var tok: PvttTacticalToken = _tokens[cid]
+	for cid in tokens_by_id.keys():
+		var tok: PvttTacticalToken = tokens_by_id[cid]
 		tok.set_highlight_state(
 			cid == _selected_token_id,
 			cid == active_id,
@@ -329,8 +355,8 @@ func _confirm_spell_target() -> void:
 	var cell_set: Dictionary = {}
 	for gp in _pending_aoe_cells:
 		cell_set[gp] = true
-	for cid in _tokens.keys():
-		var tok: PvttTacticalToken = _tokens[cid]
+	for cid in tokens_by_id.keys():
+		var tok: PvttTacticalToken = tokens_by_id[cid]
 		if cell_set.has(tok.grid_pos):
 			hit_ids.append(cid)
 
@@ -403,7 +429,7 @@ func _gui_input(event: InputEvent) -> void:
 		var sel := get_token(_selected_token_id)
 		if sel != null and _reachable_cells.has(gp) and gp != sel.grid_pos:
 			var occupied := false
-			for t in _tokens.values():
+			for t in tokens_by_id.values():
 				if t is PvttTacticalToken and (t as PvttTacticalToken).grid_pos == gp:
 					occupied = true
 					break
