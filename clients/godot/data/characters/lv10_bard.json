@@ -1,0 +1,143 @@
+{
+  "name": "绯红·提夫林吟游诗人",
+  "level": 10,
+  "class": "吟游诗人",
+  "class_id": "bard",
+  "subclass_id": "college_of_lore",
+  "proficiency_bonus": 4,
+  "ac": 15,
+  "hp_max": 73,
+  "hp_current": 73,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d8",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [
+    "fire"
+  ],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 8,
+    "dex": 16,
+    "con": 14,
+    "int": 12,
+    "wis": 12,
+    "cha": 20
+  },
+  "proficient_saves": [
+    "dex",
+    "cha"
+  ],
+  "proficient_skills": [
+    "performance",
+    "persuasion",
+    "deception",
+    "perception",
+    "arcana"
+  ],
+  "expertise_skills": [
+    "performance",
+    "persuasion",
+    "perception"
+  ],
+  "jack_of_all_trades": true,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "bardic_inspiration",
+      "uses_max": 5,
+      "uses_current": 5,
+      "recharge": "short"
+    },
+    {
+      "id": "font_of_inspiration",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "countercharm",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "magical_secrets",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [
+    "healing_word",
+    "faerie_fire",
+    "shatter",
+    "hypnotic_pattern",
+    "fireball",
+    "hold_monster"
+  ],
+  "spellcasting_ability": "cha",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 3,
+      "current": 3
+    },
+    "4": {
+      "max": 3,
+      "current": 3
+    },
+    "5": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "细剑刺击",
+      "roll": "1d20+7",
+      "damage": "1d8+3",
+      "damage_type": "piercing",
+      "range_ft": 5,
+      "mastery": "vex",
+      "ability_mod": 3
+    },
+    {
+      "label": "短弓射击",
+      "roll": "1d20+7",
+      "damage": "1d6+3",
+      "damage_type": "piercing",
+      "range_ft": 80,
+      "mastery": "vex",
+      "ability_mod": 3
+    }
+  ],
+  "inventory": [
+    "镶钉皮甲",
+    "鲁特琴",
+    "细剑",
+    "短弓"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 逸闻吟游诗人：诗人激励(5/短休)、多才多艺、魔法秘密(火球术)、定身怪物"
+}

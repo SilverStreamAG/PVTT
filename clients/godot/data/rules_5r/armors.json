@@ -1,0 +1,132 @@
+[
+  {
+    "id": "padded",
+    "name": "Padded Armor",
+    "name_zh": "布甲",
+    "category": "light",
+    "base_ac": 11,
+    "dex_cap": -1,
+    "str_req": 0,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "leather",
+    "name": "Leather Armor",
+    "name_zh": "皮甲",
+    "category": "light",
+    "base_ac": 11,
+    "dex_cap": -1,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  },
+  {
+    "id": "studded_leather",
+    "name": "Studded Leather",
+    "name_zh": "镶钉皮甲",
+    "category": "light",
+    "base_ac": 12,
+    "dex_cap": -1,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  },
+  {
+    "id": "hide",
+    "name": "Hide Armor",
+    "name_zh": "兽皮甲",
+    "category": "medium",
+    "base_ac": 12,
+    "dex_cap": 2,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  },
+  {
+    "id": "chain_shirt",
+    "name": "Chain Shirt",
+    "name_zh": "链甲衫",
+    "category": "medium",
+    "base_ac": 13,
+    "dex_cap": 2,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  },
+  {
+    "id": "scale_mail",
+    "name": "Scale Mail",
+    "name_zh": "鳞甲",
+    "category": "medium",
+    "base_ac": 14,
+    "dex_cap": 2,
+    "str_req": 0,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "breastplate",
+    "name": "Breastplate",
+    "name_zh": "胸甲",
+    "category": "medium",
+    "base_ac": 14,
+    "dex_cap": 2,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  },
+  {
+    "id": "half_plate",
+    "name": "Half Plate",
+    "name_zh": "半身板甲",
+    "category": "medium",
+    "base_ac": 15,
+    "dex_cap": 2,
+    "str_req": 0,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "ring_mail",
+    "name": "Ring Mail",
+    "name_zh": "环甲",
+    "category": "heavy",
+    "base_ac": 14,
+    "dex_cap": 0,
+    "str_req": 0,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "chain_mail",
+    "name": "Chain Mail",
+    "name_zh": "链甲",
+    "category": "heavy",
+    "base_ac": 16,
+    "dex_cap": 0,
+    "str_req": 13,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "splint",
+    "name": "Splint Armor",
+    "name_zh": "板条甲",
+    "category": "heavy",
+    "base_ac": 17,
+    "dex_cap": 0,
+    "str_req": 15,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "plate",
+    "name": "Plate Armor",
+    "name_zh": "全身板甲",
+    "category": "heavy",
+    "base_ac": 18,
+    "dex_cap": 0,
+    "str_req": 15,
+    "stealth_disadvantage": true
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "name_zh": "盾牌",
+    "category": "shield",
+    "base_ac": 2,
+    "dex_cap": 0,
+    "str_req": 0,
+    "stealth_disadvantage": false
+  }
+]

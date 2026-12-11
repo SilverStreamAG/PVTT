@@ -1,0 +1,124 @@
+{
+  "abilities": {
+    "cha": 8,
+    "con": 13,
+    "dex": 14,
+    "int": 14,
+    "str": 15,
+    "wis": 11
+  },
+  "ac": 18,
+  "armor_id": "chain_mail",
+  "background_id": "acolyte",
+  "class": "Druid",
+  "class_id": "druid",
+  "conditions": [],
+  "currency": {
+    "cp": 0,
+    "gp": 8,
+    "sp": 0
+  },
+  "damage_immunities": [],
+  "damage_resistances": [],
+  "damage_vulnerabilities": [],
+  "darkvision_ft": 60,
+  "death_saves": {
+    "failures": 0,
+    "successes": 0
+  },
+  "exhaustion_level": 0,
+  "expertise_skills": [],
+  "feats": [
+    "magic_initiate"
+  ],
+  "features": [
+    {
+      "id": "druidic",
+      "recharge": "passive",
+      "uses_current": 0,
+      "uses_max": 0
+    },
+    {
+      "id": "spellcasting_druid",
+      "recharge": "passive",
+      "uses_current": 0,
+      "uses_max": 0
+    }
+  ],
+  "hit_dice_remaining": 1,
+  "hit_die": "1d8",
+  "hp": 9,
+  "hp_current": 9,
+  "hp_max": 9,
+  "inventory": [
+    "longsword"
+  ],
+  "jack_of_all_trades": false,
+  "known_spells": [
+    "mending",
+    "message",
+    "poison_spray",
+    "produce_flame",
+    "resistance",
+    "sacred_flame",
+    "dancing_lights",
+    "faerie_fire",
+    "darkness"
+  ],
+  "level": 1,
+  "max_hp": 9,
+  "name": "新冒险者",
+  "notes": "",
+  "origin_feat": "magic_initiate",
+  "proficiency_bonus": 2,
+  "proficient_saves": [
+    "int",
+    "wis"
+  ],
+  "proficient_skills": [
+    "insight",
+    "religion"
+  ],
+  "quick_actions": [
+    {
+      "ability_mod": 2,
+      "damage": "1d8+2",
+      "damage_type": "slashing",
+      "heavy": false,
+      "id": "longsword",
+      "label": "长剑",
+      "mastery": "sap",
+      "range_ft": 5,
+      "roll": "1d20+4"
+    }
+  ],
+  "resistances": [],
+  "shield": true,
+  "size": "Medium",
+  "species_id": "elf",
+  "speed_ft": 30,
+  "spell_slots": {
+    "1": {
+      "max": 2,
+      "remaining": 2
+    }
+  },
+  "spellcasting_ability": "wis",
+  "spells_known": [
+    "mending",
+    "message",
+    "poison_spray",
+    "produce_flame",
+    "resistance",
+    "sacred_flame",
+    "dancing_lights",
+    "faerie_fire",
+    "darkness"
+  ],
+  "subclass_id": "",
+  "temp_hp": 0,
+  "weapon_ids": [
+    "longsword"
+  ],
+  "weapon_masteries": []
+}

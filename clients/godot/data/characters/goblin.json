@@ -1,0 +1,60 @@
+{
+  "name": "地穴哥布林",
+  "level": 1,
+  "class": "怪物（类人）",
+  "proficiency_bonus": 2,
+  "ac": 15,
+  "hp_max": 7,
+  "hp_current": 7,
+  "speed_ft": 30,
+  "hit_die": "1d6",
+  "hit_dice_remaining": 2,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": { "successes": 0, "failures": 0 },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 10,
+    "int": 10,
+    "wis": 8,
+    "cha": 8
+  },
+  "proficient_saves": [],
+  "proficient_skills": ["stealth"],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [],
+  "features": [
+    { "id": "nimble_escape", "uses_max": 0, "uses_current": 0, "recharge": "passive" }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "wis",
+  "quick_actions": [
+    {
+      "label": "弯刀劈砍",
+      "roll": "1d20+4",
+      "damage": "1d6+2",
+      "damage_type": "slashing",
+      "range_ft": 5,
+      "mastery": "nick",
+      "ability_mod": 2
+    },
+    {
+      "label": "短弓射击",
+      "roll": "1d20+4",
+      "damage": "1d6+2",
+      "damage_type": "piercing",
+      "range_ft": 80,
+      "mastery": "vex",
+      "ability_mod": 2
+    }
+  ],
+  "spell_slots": {},
+  "inventory": ["皮甲", "盾牌", "弯刀", "短弓"],
+  "currency": { "gp": 0, "sp": 5, "cp": 12 },
+  "notes": "敏捷逃脱：每回合可用附赠动作执行撤离或躲藏。"
+}

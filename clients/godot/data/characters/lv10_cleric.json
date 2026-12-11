@@ -1,0 +1,124 @@
+{
+  "name": "晨曦·生命牧师",
+  "level": 10,
+  "class": "牧师",
+  "class_id": "cleric",
+  "subclass_id": "life_domain",
+  "proficiency_bonus": 4,
+  "ac": 20,
+  "hp_max": 83,
+  "hp_current": 83,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d8",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 16,
+    "dex": 10,
+    "con": 14,
+    "int": 10,
+    "wis": 20,
+    "cha": 12
+  },
+  "proficient_saves": [
+    "wis",
+    "cha"
+  ],
+  "proficient_skills": [
+    "medicine",
+    "religion",
+    "insight",
+    "persuasion"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "channel_divinity",
+      "uses_max": 2,
+      "uses_current": 2,
+      "recharge": "short"
+    },
+    {
+      "id": "blessed_strikes",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "divine_intervention",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "long"
+    }
+  ],
+  "known_spells": [
+    "sacred_flame",
+    "guidance",
+    "bless",
+    "cure_wounds",
+    "healing_word",
+    "guiding_bolt",
+    "spirit_guardians",
+    "flame_strike",
+    "mass_cure_wounds"
+  ],
+  "spellcasting_ability": "wis",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 3,
+      "current": 3
+    },
+    "4": {
+      "max": 3,
+      "current": 3
+    },
+    "5": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "晨曦硬头锤",
+      "roll": "1d20+7",
+      "damage": "1d6+3",
+      "damage_type": "bludgeoning",
+      "range_ft": 5,
+      "mastery": "sap",
+      "ability_mod": 3
+    }
+  ],
+  "inventory": [
+    "板甲",
+    "盾牌",
+    "硬头锤",
+    "圣徽"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 生命牧师：引导神力(2)、圣佑打击、灵体卫士、烈焰打击、神圣干预"
+}

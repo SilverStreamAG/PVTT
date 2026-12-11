@@ -1,0 +1,247 @@
+[
+  {
+    "id": "path_of_the_berserker",
+    "class_id": "barbarian",
+    "name": "Path of the Berserker",
+    "name_zh": "狂战士道途",
+    "features_by_level": {
+      "3": [
+        "berserker_frenzy"
+      ],
+      "6": [
+        "berserker_mindless_rage"
+      ],
+      "10": [
+        "berserker_intimidating_presence"
+      ],
+      "14": [
+        "berserker_retaliation"
+      ]
+    }
+  },
+  {
+    "id": "college_of_lore",
+    "class_id": "bard",
+    "name": "College of Lore",
+    "name_zh": "逸闻学院",
+    "features_by_level": {
+      "3": [
+        "lore_bonus_proficiencies",
+        "lore_cutting_words"
+      ],
+      "6": [
+        "lore_additional_magical_secrets"
+      ],
+      "14": [
+        "lore_peerless_skill"
+      ]
+    }
+  },
+  {
+    "id": "life_domain",
+    "class_id": "cleric",
+    "name": "Life Domain",
+    "name_zh": "生命领域",
+    "features_by_level": {
+      "3": [
+        "life_disciple_of_life"
+      ],
+      "6": [
+        "life_blessed_healer"
+      ],
+      "10": [
+        "life_divine_strike"
+      ],
+      "14": [
+        "life_supreme_healing"
+      ]
+    }
+  },
+  {
+    "id": "circle_of_the_land",
+    "class_id": "druid",
+    "name": "Circle of the Land",
+    "name_zh": "大地结社",
+    "features_by_level": {
+      "3": [
+        "land_circle_spells"
+      ],
+      "6": [
+        "land_strider"
+      ],
+      "10": [
+        "nature_ward"
+      ],
+      "14": [
+        "natures_sanctuary"
+      ]
+    }
+  },
+  {
+    "id": "champion",
+    "class_id": "fighter",
+    "name": "Champion",
+    "name_zh": "冠军勇士",
+    "features_by_level": {
+      "3": [
+        "champion_improved_critical"
+      ],
+      "7": [
+        "champion_athlete"
+      ],
+      "10": [
+        "champion_heroic_warrior"
+      ],
+      "15": [
+        "champion_superior_critical"
+      ],
+      "18": [
+        "champion_survivor"
+      ]
+    }
+  },
+  {
+    "id": "warrior_of_the_open_hand",
+    "class_id": "monk",
+    "name": "Warrior of the Open Hand",
+    "name_zh": "散打武道",
+    "features_by_level": {
+      "3": [
+        "open_hand_technique"
+      ],
+      "6": [
+        "wholeness_of_body"
+      ],
+      "11": [
+        "tranquility"
+      ],
+      "17": [
+        "quivering_palm"
+      ]
+    }
+  },
+  {
+    "id": "oath_of_devotion",
+    "class_id": "paladin",
+    "name": "Oath of Devotion",
+    "name_zh": "奉献之誓",
+    "features_by_level": {
+      "3": [
+        "devotion_channel_divinity"
+      ],
+      "7": [
+        "devotion_aura"
+      ],
+      "15": [
+        "devotion_protection"
+      ],
+      "20": [
+        "devotion_holy_nimbus"
+      ]
+    }
+  },
+  {
+    "id": "hunter",
+    "class_id": "ranger",
+    "name": "Hunter",
+    "name_zh": "猎人",
+    "features_by_level": {
+      "3": [
+        "hunter_lore",
+        "hunters_prey"
+      ],
+      "7": [
+        "defensive_tactics"
+      ],
+      "11": [
+        "superior_hunters_prey"
+      ],
+      "15": [
+        "superior_hunters_defense"
+      ]
+    }
+  },
+  {
+    "id": "thief",
+    "class_id": "rogue",
+    "name": "Thief",
+    "name_zh": "盗贼",
+    "features_by_level": {
+      "3": [
+        "fast_hands",
+        "second_story_work"
+      ],
+      "9": [
+        "supreme_sneak"
+      ],
+      "13": [
+        "use_magic_device"
+      ],
+      "17": [
+        "thiefs_reflexes"
+      ]
+    }
+  },
+  {
+    "id": "draconic_sorcery",
+    "class_id": "sorcerer",
+    "name": "Draconic Sorcery",
+    "name_zh": "龙族血脉",
+    "features_by_level": {
+      "3": [
+        "draconic_resilience",
+        "draconic_spells"
+      ],
+      "6": [
+        "elemental_affinity"
+      ],
+      "14": [
+        "dragon_wings"
+      ],
+      "18": [
+        "dragon_companion"
+      ]
+    }
+  },
+  {
+    "id": "fiend_patron",
+    "class_id": "warlock",
+    "name": "Fiend Patron",
+    "name_zh": "邪魔宗主",
+    "features_by_level": {
+      "3": [
+        "dark_ones_blessing"
+      ],
+      "6": [
+        "dark_ones_own_luck"
+      ],
+      "10": [
+        "fiendish_resilience"
+      ],
+      "14": [
+        "hurl_through_hell"
+      ]
+    }
+  },
+  {
+    "id": "evoker",
+    "class_id": "wizard",
+    "name": "Evoker",
+    "name_zh": "塑能学派",
+    "features_by_level": {
+      "3": [
+        "evocation_savant",
+        "potent_cantrip"
+      ],
+      "6": [
+        "sculpt_spells"
+      ],
+      "10": [
+        "empowered_evocation"
+      ],
+      "14": [
+        "overchannel"
+      ]
+    }
+  }
+]

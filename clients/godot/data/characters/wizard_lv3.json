@@ -1,0 +1,52 @@
+{
+  "name": "艾莉娅",
+  "level": 3,
+  "class": "法师",
+  "proficiency_bonus": 2,
+  "ac": 12,
+  "hp_max": 20,
+  "hp_current": 20,
+  "speed_ft": 30,
+  "hit_die": "1d6",
+  "hit_dice_remaining": 3,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": { "successes": 0, "failures": 0 },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 14,
+    "int": 16,
+    "wis": 12,
+    "cha": 10
+  },
+  "proficient_saves": ["int", "wis"],
+  "proficient_skills": ["arcana", "investigation", "history"],
+  "expertise_skills": ["arcana"],
+  "jack_of_all_trades": false,
+  "feats": ["war_caster"],
+  "features": [],
+  "spellcasting_ability": "int",
+  "known_spells": ["fire_bolt", "magic_missile", "shield", "burning_hands", "misty_step", "scorching_ray"],
+  "quick_actions": [
+    {
+      "label": "法杖敲击",
+      "roll": "1d20+1",
+      "damage": "1d6-1",
+      "damage_type": "bludgeoning",
+      "range_ft": 5,
+      "mastery": "topple",
+      "ability_mod": -1
+    }
+  ],
+  "spell_slots": {
+    "1": { "max": 4, "remaining": 4 },
+    "2": { "max": 2, "remaining": 2 }
+  },
+  "inventory": ["法术书", "奥术法器", "学者包", "短杖"],
+  "currency": { "gp": 25, "sp": 10, "cp": 0 },
+  "notes": "战地施法者：维持专注的体质豁免具有优势。"
+}

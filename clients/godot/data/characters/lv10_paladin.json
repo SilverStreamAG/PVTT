@@ -1,0 +1,135 @@
+{
+  "name": "圣光·白龙裔",
+  "level": 10,
+  "class": "圣骑士",
+  "class_id": "paladin",
+  "subclass_id": "oath_of_devotion",
+  "proficiency_bonus": 4,
+  "ac": 20,
+  "hp_max": 94,
+  "hp_current": 94,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d10",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [
+    "cold"
+  ],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 18,
+    "dex": 10,
+    "con": 16,
+    "int": 10,
+    "wis": 12,
+    "cha": 18
+  },
+  "proficient_saves": [
+    "wis",
+    "cha"
+  ],
+  "proficient_skills": [
+    "athletics",
+    "persuasion",
+    "insight",
+    "religion"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "lay_on_hands",
+      "uses_max": 50,
+      "uses_current": 50,
+      "recharge": "long"
+    },
+    {
+      "id": "divine_smite",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "channel_divinity_paladin",
+      "uses_max": 2,
+      "uses_current": 2,
+      "recharge": "short"
+    },
+    {
+      "id": "aura_of_protection",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "aura_of_courage",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [
+    "bless",
+    "divine_smite",
+    "shield_of_faith",
+    "cure_wounds",
+    "misty_step"
+  ],
+  "spellcasting_ability": "cha",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "圣光巨剑",
+      "roll": "1d20+8",
+      "damage": "2d6+4",
+      "damage_type": "slashing",
+      "range_ft": 5,
+      "mastery": "graze",
+      "ability_mod": 4
+    },
+    {
+      "label": "投掷标枪",
+      "roll": "1d20+8",
+      "damage": "1d6+4",
+      "damage_type": "piercing",
+      "range_ft": 30,
+      "mastery": "slow",
+      "ability_mod": 4
+    }
+  ],
+  "inventory": [
+    "板甲",
+    "盾牌",
+    "巨剑",
+    "圣徽"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 奉献之誓圣骑士：圣疗(50HP)、神圣斩击、守护灵光(+4豁免)、迷踪步"
+}

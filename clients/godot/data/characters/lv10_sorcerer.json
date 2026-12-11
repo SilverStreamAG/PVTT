@@ -1,0 +1,123 @@
+{
+  "name": "龙焰·术士",
+  "level": 10,
+  "class": "术士",
+  "class_id": "sorcerer",
+  "subclass_id": "draconic_sorcery",
+  "proficiency_bonus": 4,
+  "ac": 17,
+  "hp_max": 72,
+  "hp_current": 72,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d6",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [
+    "fire"
+  ],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 14,
+    "int": 10,
+    "wis": 12,
+    "cha": 20
+  },
+  "proficient_saves": [
+    "con",
+    "cha"
+  ],
+  "proficient_skills": [
+    "arcana",
+    "persuasion",
+    "intimidation",
+    "deception"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "innate_sorcery",
+      "uses_max": 2,
+      "uses_current": 2,
+      "recharge": "long"
+    },
+    {
+      "id": "font_of_magic",
+      "uses_max": 10,
+      "uses_current": 10,
+      "recharge": "long"
+    },
+    {
+      "id": "metamagic",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [
+    "fire_bolt",
+    "sorcerous_burst",
+    "shield",
+    "magic_missile",
+    "misty_step",
+    "scorching_ray",
+    "fireball",
+    "cone_of_cold"
+  ],
+  "spellcasting_ability": "cha",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 3,
+      "current": 3
+    },
+    "4": {
+      "max": 3,
+      "current": 3
+    },
+    "5": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "仪式匕首",
+      "roll": "1d20+6",
+      "damage": "1d4+2",
+      "damage_type": "piercing",
+      "range_ft": 20,
+      "mastery": "nick",
+      "ability_mod": 2
+    }
+  ],
+  "inventory": [
+    "龙鳞法器",
+    "匕首"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 龙族术士：先天术法(2)、10点术法点、超魔、火焰抗性"
+}

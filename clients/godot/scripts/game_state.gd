@@ -1,6 +1,8 @@
 extends Node
-## PVTT 全局统一状态中心（Autoload: GameState）
-## 集中管理生态、先攻回合、动作经济、角色生命值/法术位与检定优劣势，供 PlaytableHUD、GrimoireSheet 等场景双向同步。
+## PVTT 全局统一状态中心与 5r 引擎桥接层（Autoload: GameState）
+## 职责：
+## 1. 维护面向 PVTT UI（PlaytableHUD / GrimoireSheet）的当前生态、先攻回合、角色生命值/法术位、动作经济与优劣势状态。
+## 2. 监听底层 D&D 5r 战斗引擎（ActionBus / Compendium5r / SpellEngine5r / CombatWorkflowCPR）的信号，自动同步 UI、战报日志与 SpellVFXPlayer 特效播放。
 
 signal biome_changed(biome_key: String)
 signal turn_changed(round_num: int, active_index: int)
@@ -8,7 +10,20 @@ signal adv_mode_changed(mode: int)
 signal vitals_changed(actor_id: String)
 signal spell_slots_changed(actor_id: String)
 signal action_economy_changed(actor_id: String)
+signal conditions_changed(actor_id: String, conditions: Array, exhaustion_level: int)
 signal combatants_changed()
+signal spell_vfx_requested(vfx_id: String, meta: Dictionary)
+
+const SUPPORTED_VFX_SPELLS := {
+	"fireball": true,
+	"fire_bolt": true,
+	"magic_missile": true,
+	"thunderwave": true,
+	"cure_wounds": true,
+	"divine_smite": true,
+	"bless": true,
+	"shield": true,
+}
 
 var current_biome: String = "tavern"
 var round_num: int = 1
@@ -41,6 +56,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {1: 4, 2: 2},
 		"max_spell_slots": {1: 4, 2: 2},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 	{
 		"id": "eldrin",
@@ -66,6 +83,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {1: 4, 2: 3, 3: 2},
 		"max_spell_slots": {1: 4, 2: 3, 3: 2},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 	{
 		"id": "sylvia",
@@ -91,6 +110,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {1: 4, 2: 2},
 		"max_spell_slots": {1: 4, 2: 2},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 	{
 		"id": "goblin_archer",
@@ -114,6 +135,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {},
 		"max_spell_slots": {},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 	{
 		"id": "orc_berserker",
@@ -137,6 +160,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {},
 		"max_spell_slots": {},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 	{
 		"id": "warg",
@@ -160,6 +185,8 @@ var combatants: Array[Dictionary] = [
 		"spell_slots": {},
 		"max_spell_slots": {},
 		"action_economy": {"action": true, "bonus": true, "reaction": true},
+		"conditions": [],
+		"exhaustion_level": 0,
 	},
 ]
 
@@ -186,6 +213,118 @@ const PLAYER_SKILLS := [
 	["宗教 Religion", 3, true],
 	["隐匿 Stealth", 1, false],
 ]
+
+func _ready() -> void:
+	_connect_action_bus()
+
+func _connect_action_bus() -> void:
+	if ActionBus == null:
+		return
+	if not ActionBus.token_hp_changed.is_connected(_on_bus_hp_changed):
+		ActionBus.token_hp_changed.connect(_on_bus_hp_changed)
+	if not ActionBus.token_temp_hp_changed.is_connected(_on_bus_temp_hp_changed):
+		ActionBus.token_temp_hp_changed.connect(_on_bus_temp_hp_changed)
+	if not ActionBus.turn_advanced.is_connected(_on_bus_turn_advanced):
+		ActionBus.turn_advanced.connect(_on_bus_turn_advanced)
+	if not ActionBus.turn_resources_changed.is_connected(_on_bus_turn_resources_changed):
+		ActionBus.turn_resources_changed.connect(_on_bus_turn_resources_changed)
+	if not ActionBus.token_conditions_changed.is_connected(_on_bus_conditions_changed):
+		ActionBus.token_conditions_changed.connect(_on_bus_conditions_changed)
+	if not ActionBus.spell_cast_resolved.is_connected(_on_bus_spell_resolved):
+		ActionBus.spell_cast_resolved.connect(_on_bus_spell_resolved)
+	if not ActionBus.aoe_resolved.is_connected(_on_bus_spell_resolved):
+		ActionBus.aoe_resolved.connect(_on_bus_spell_resolved)
+	if not ActionBus.combat_log_emitted.is_connected(_on_bus_combat_log):
+		ActionBus.combat_log_emitted.connect(_on_bus_combat_log)
+
+func _on_bus_hp_changed(instance_id: String, new_hp: int, max_hp: int) -> void:
+	var target := get_combatant(instance_id)
+	if target.is_empty():
+		return
+	target["hp"] = new_hp
+	if max_hp > 0:
+		target["max_hp"] = max_hp
+	vitals_changed.emit(instance_id)
+
+func _on_bus_temp_hp_changed(instance_id: String, temp_hp: int) -> void:
+	var target := get_combatant(instance_id)
+	if target.is_empty():
+		return
+	target["temp_hp"] = maxi(0, temp_hp)
+	vitals_changed.emit(instance_id)
+
+func _on_bus_turn_advanced(combat_state: Dictionary) -> void:
+	if combat_state.has("round"):
+		round_num = maxi(1, int(combat_state["round"]))
+	var active_id := str(combat_state.get("active_id", ""))
+	if not active_id.is_empty():
+		for i in range(combatants.size()):
+			if combatants[i]["id"] == active_id:
+				active_turn_index = i
+				break
+	turn_changed.emit(round_num, active_turn_index)
+
+func _on_bus_turn_resources_changed(instance_id: String, resources: Dictionary) -> void:
+	var target := get_combatant(instance_id)
+	if target.is_empty():
+		return
+	var econ: Dictionary = target.get("action_economy", {"action": true, "bonus": true, "reaction": true})
+	if resources.has("action"):
+		econ["action"] = bool(resources["action"])
+	if resources.has("bonus_action"):
+		econ["bonus"] = bool(resources["bonus_action"])
+	elif resources.has("bonus"):
+		econ["bonus"] = bool(resources["bonus"])
+	if resources.has("reaction"):
+		econ["reaction"] = bool(resources["reaction"])
+	target["action_economy"] = econ
+	action_economy_changed.emit(instance_id)
+
+func _on_bus_conditions_changed(instance_id: String, conditions: Array, exhaustion_level: int) -> void:
+	var target := get_combatant(instance_id)
+	if target.is_empty():
+		return
+	target["conditions"] = conditions.duplicate()
+	target["exhaustion_level"] = exhaustion_level
+	conditions_changed.emit(instance_id, conditions, exhaustion_level)
+
+func _on_bus_spell_resolved(result: Dictionary) -> void:
+	var raw_id := str(result.get("spell_id", result.get("id", ""))).strip_edges().to_lower()
+	if SUPPORTED_VFX_SPELLS.has(raw_id):
+		spell_vfx_requested.emit(raw_id, result)
+
+func _on_bus_combat_log(bbcode: String) -> void:
+	if bbcode.strip_edges().is_empty():
+		return
+	PvttTokens.log_roll_requested.emit("5r 规则引擎", "战斗裁决", bbcode, "#56B4D3")
+
+# --- Compendium5r & CharacterData 便捷桥接 ---
+
+func get_compendium_stats() -> Dictionary:
+	if Compendium5r == null:
+		return {"spells": 0, "monsters": 0, "classes": 0, "weapons": 0, "armors": 0}
+	return {
+		"spells": Compendium5r.search_spells().size(),
+		"monsters": Compendium5r.search_monsters().size(),
+		"classes": Compendium5r.get_all_classes().size(),
+		"weapons": Compendium5r.get_all_weapons().size(),
+		"armors": Compendium5r.get_all_armors().size(),
+	}
+
+func get_spell_data(spell_id: String) -> Dictionary:
+	if Compendium5r == null:
+		return {}
+	return Compendium5r.get_spell(spell_id)
+
+func get_monster_data(monster_id: String) -> Dictionary:
+	if Compendium5r == null:
+		return {}
+	return Compendium5r.get_monster(monster_id)
+
+func load_character_sheet(json_path: String) -> CharacterData:
+	return CharacterData.load_from_file(json_path)
+
+# --- 核心状态读写 API ---
 
 func get_combatant(actor_id: String) -> Dictionary:
 	for c in combatants:

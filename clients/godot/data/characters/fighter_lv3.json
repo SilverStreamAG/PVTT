@@ -1,0 +1,62 @@
+{
+  "name": "索林",
+  "level": 3,
+  "class": "战士",
+  "proficiency_bonus": 2,
+  "ac": 17,
+  "hp_max": 28,
+  "hp_current": 28,
+  "speed_ft": 30,
+  "hit_die": "1d10",
+  "hit_dice_remaining": 3,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": { "successes": 0, "failures": 0 },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 16,
+    "dex": 12,
+    "con": 14,
+    "int": 10,
+    "wis": 11,
+    "cha": 8
+  },
+  "proficient_saves": ["str", "con"],
+  "proficient_skills": ["athletics", "perception", "intimidation"],
+  "expertise_skills": ["survival"],
+  "jack_of_all_trades": false,
+  "feats": ["alert", "tough"],
+  "features": [
+    { "id": "second_wind", "uses_max": 2, "uses_current": 2, "recharge": "short" },
+    { "id": "action_surge", "uses_max": 1, "uses_current": 1, "recharge": "short" },
+    { "id": "fighting_style_defense", "uses_max": 0, "uses_current": 0, "recharge": "passive" }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "int",
+  "quick_actions": [
+    {
+      "label": "长剑攻击",
+      "roll": "1d20+5",
+      "damage": "1d8+3",
+      "damage_type": "slashing",
+      "range_ft": 5,
+      "mastery": "sap",
+      "ability_mod": 3
+    },
+    {
+      "label": "重弩射击",
+      "roll": "1d20+3",
+      "damage": "1d10+1",
+      "damage_type": "piercing",
+      "range_ft": 100,
+      "mastery": "slow",
+      "ability_mod": 1
+    }
+  ],
+  "spell_slots": {},
+  "inventory": ["链甲", "盾牌", "长剑", "重弩", "探险包"],
+  "currency": { "gp": 15, "sp": 0, "cp": 0 },
+  "notes": "动作如潮（1/短休）、复苏（1d10+3，1/短休）"
+}

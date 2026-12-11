@@ -1,0 +1,284 @@
+{
+  "name": "圣焰·赛拉斯",
+  "level": 10,
+  "class": "圣武士/术士/邪术师",
+  "class_id": "paladin",
+  "subclass_id": "oath_of_devotion",
+  "classes": [
+    {
+      "id": "paladin",
+      "name_zh": "圣武士",
+      "level": 6,
+      "subclass_id": "oath_of_devotion",
+      "subclass_name_zh": "奉献之誓"
+    },
+    {
+      "id": "sorcerer",
+      "name_zh": "术士",
+      "level": 3,
+      "subclass_id": "draconic_sorcery",
+      "subclass_name_zh": "龙族血脉"
+    },
+    {
+      "id": "warlock",
+      "name_zh": "邪术师",
+      "level": 1,
+      "subclass_id": "fiend_patron",
+      "subclass_name_zh": "邪魔宗主"
+    }
+  ],
+  "proficiency_bonus": 4,
+  "ac": 18,
+  "hp_max": 82,
+  "hp_current": 82,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d10",
+  "hit_dice_remaining": 10,
+  "hit_dice_pools": {
+    "d10": {
+      "max": 6,
+      "current": 6
+    },
+    "d6": {
+      "max": 3,
+      "current": 3
+    },
+    "d8": {
+      "max": 1,
+      "current": 1
+    }
+  },
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [
+    "fire"
+  ],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 16,
+    "dex": 12,
+    "con": 14,
+    "int": 10,
+    "wis": 10,
+    "cha": 18
+  },
+  "proficient_saves": [
+    "wis",
+    "cha"
+  ],
+  "proficient_skills": [
+    "athletics",
+    "persuasion",
+    "insight",
+    "intimidation",
+    "arcana"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert",
+    "war_caster"
+  ],
+  "features": [
+    {
+      "id": "lay_on_hands",
+      "uses_max": 30,
+      "uses_current": 30,
+      "recharge": "long",
+      "class_id": "paladin"
+    },
+    {
+      "id": "divine_smite",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "paladin"
+    },
+    {
+      "id": "channel_divinity_paladin",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "short",
+      "class_id": "paladin"
+    },
+    {
+      "id": "aura_of_protection",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "paladin"
+    },
+    {
+      "id": "extra_attack",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "paladin"
+    },
+    {
+      "id": "font_of_magic",
+      "uses_max": 3,
+      "uses_current": 3,
+      "recharge": "long",
+      "class_id": "sorcerer"
+    },
+    {
+      "id": "metamagic",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "sorcerer"
+    },
+    {
+      "id": "draconic_resilience",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "sorcerer"
+    },
+    {
+      "id": "pact_magic",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "short",
+      "class_id": "warlock"
+    },
+    {
+      "id": "dark_ones_blessing",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive",
+      "class_id": "warlock"
+    }
+  ],
+  "known_spells": [
+    "eldritch_blast",
+    "fire_bolt",
+    "prestidigitation",
+    "bless",
+    "shield",
+    "magic_missile",
+    "hellish_rebuke",
+    "cure_wounds",
+    "shield_of_faith",
+    "scorching_ray",
+    "misty_step",
+    "counterspell",
+    "fireball",
+    "haste",
+    "divine_smite"
+  ],
+  "prepared_spells": [
+    "fireball",
+    "scorching_ray",
+    "magic_missile",
+    "counterspell",
+    "shield",
+    "haste",
+    "bless",
+    "eldritch_blast"
+  ],
+  "spellcasting_ability": "cha",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4,
+      "remaining": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3,
+      "remaining": 3
+    },
+    "3": {
+      "max": 3,
+      "current": 3,
+      "remaining": 3
+    },
+    "4": {
+      "max": 1,
+      "current": 1,
+      "remaining": 1
+    }
+  },
+  "pact_slots": {
+    "max": 1,
+    "current": 1,
+    "remaining": 1,
+    "level": 1
+  },
+  "metamagic_options": [
+    "quickened",
+    "twinned"
+  ],
+  "eldritch_invocations": [
+    "agonizing_blast"
+  ],
+  "attunement_slots": 3,
+  "attuned_items": [
+    {
+      "id": "sun_blade",
+      "name": "阳炎剑",
+      "name_zh": "阳炎剑",
+      "rarity": "rare",
+      "attuned": true
+    },
+    {
+      "id": "ring_of_protection",
+      "name": "防护戒指",
+      "name_zh": "防护戒指",
+      "rarity": "rare",
+      "attuned": true
+    },
+    {
+      "id": "",
+      "name": "",
+      "name_zh": "（空同调槽）",
+      "rarity": "",
+      "attuned": false
+    }
+  ],
+  "quick_actions": [
+    {
+      "label": "阳炎剑",
+      "roll": "1d20+7",
+      "damage": "1d8+3",
+      "damage_type": "radiant",
+      "range_ft": 5,
+      "mastery": "sap",
+      "ability_mod": 3
+    },
+    {
+      "label": "投掷标枪",
+      "roll": "1d20+7",
+      "damage": "1d6+3",
+      "damage_type": "piercing",
+      "range_ft": 30,
+      "mastery": "slow",
+      "ability_mod": 3
+    }
+  ],
+  "inventory": [
+    "半身板甲",
+    "盾牌",
+    "阳炎剑",
+    "防护戒指",
+    "圣徽",
+    "龙鳞法器",
+    "契约卷轴",
+    "标枪 x4",
+    "治疗药水 x2"
+  ],
+  "currency": {
+    "gp": 420,
+    "sp": 15,
+    "cp": 0
+  },
+  "notes": "Lv.10 多职业圣焰骑士：圣武士6（奉献）/术士3（龙族）/邪术师1（邪魔）。多职业施法等级6（4/3/3/1）+ 契约法术位1×1环。今日已准备：火球术、灼热射线、魔法飞弹、法术反制、护盾术、加速术、祝福术、魔能爆。"
+}

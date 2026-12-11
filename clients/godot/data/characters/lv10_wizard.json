@@ -1,0 +1,126 @@
+{
+  "name": "星辉·高精灵法师",
+  "level": 10,
+  "class": "法师",
+  "class_id": "wizard",
+  "subclass_id": "evoker",
+  "proficiency_bonus": 4,
+  "ac": 15,
+  "hp_max": 62,
+  "hp_current": 62,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d6",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 14,
+    "int": 20,
+    "wis": 14,
+    "cha": 10
+  },
+  "proficient_saves": [
+    "int",
+    "wis"
+  ],
+  "proficient_skills": [
+    "arcana",
+    "history",
+    "investigation",
+    "insight"
+  ],
+  "expertise_skills": [
+    "arcana"
+  ],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "arcane_recovery",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "long"
+    },
+    {
+      "id": "sculpt_spells",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "empowered_evocation",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [
+    "fire_bolt",
+    "ray_of_frost",
+    "shield",
+    "magic_missile",
+    "misty_step",
+    "scorching_ray",
+    "fireball",
+    "lightning_bolt",
+    "ice_storm",
+    "cone_of_cold"
+  ],
+  "spellcasting_ability": "int",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 3,
+      "current": 3
+    },
+    "4": {
+      "max": 3,
+      "current": 3
+    },
+    "5": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "法杖敲击",
+      "roll": "1d20+3",
+      "damage": "1d6-1",
+      "damage_type": "bludgeoning",
+      "range_ft": 5,
+      "mastery": "topple",
+      "ability_mod": -1
+    }
+  ],
+  "inventory": [
+    "水晶法杖",
+    "法术书",
+    "法师袍"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 塑能法师：奥术回想、护盾术反应、火球术/冰锥术/强效塑能"
+}

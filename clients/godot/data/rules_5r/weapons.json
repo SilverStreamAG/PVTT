@@ -1,0 +1,559 @@
+[
+  {
+    "id": "club",
+    "name": "Club",
+    "name_zh": "木棒",
+    "category": "simple_melee",
+    "damage_dice": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "light"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "slow"
+  },
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "name_zh": "匕首",
+    "category": "simple_melee",
+    "damage_dice": "1d4",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "light",
+      "thrown"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "nick"
+  },
+  {
+    "id": "greatclub",
+    "name": "Greatclub",
+    "name_zh": "巨棒",
+    "category": "simple_melee",
+    "damage_dice": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "push"
+  },
+  {
+    "id": "handaxe",
+    "name": "Handaxe",
+    "name_zh": "手斧",
+    "category": "simple_melee",
+    "damage_dice": "1d6",
+    "damage_type": "slashing",
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "vex"
+  },
+  {
+    "id": "javelin",
+    "name": "Javelin",
+    "name_zh": "标枪",
+    "category": "simple_melee",
+    "damage_dice": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown"
+    ],
+    "range_ft": 30,
+    "long_range_ft": 120,
+    "mastery": "slow"
+  },
+  {
+    "id": "light_hammer",
+    "name": "Light Hammer",
+    "name_zh": "轻锤",
+    "category": "simple_melee",
+    "damage_dice": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "nick"
+  },
+  {
+    "id": "mace",
+    "name": "Mace",
+    "name_zh": "硬头锤",
+    "category": "simple_melee",
+    "damage_dice": "1d6",
+    "damage_type": "bludgeoning",
+    "properties": [],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "sap"
+  },
+  {
+    "id": "quarterstaff",
+    "name": "Quarterstaff",
+    "name_zh": "长棍",
+    "category": "simple_melee",
+    "damage_dice": "1d6",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "versatile"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "topple"
+  },
+  {
+    "id": "sickle",
+    "name": "Sickle",
+    "name_zh": "镰刀",
+    "category": "simple_melee",
+    "damage_dice": "1d4",
+    "damage_type": "slashing",
+    "properties": [
+      "light"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "nick"
+  },
+  {
+    "id": "spear",
+    "name": "Spear",
+    "name_zh": "矛",
+    "category": "simple_melee",
+    "damage_dice": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "sap"
+  },
+  {
+    "id": "crossbow_light",
+    "name": "Light Crossbow",
+    "name_zh": "轻弩",
+    "category": "simple_ranged",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading",
+      "two_handed"
+    ],
+    "range_ft": 80,
+    "long_range_ft": 320,
+    "mastery": "slow"
+  },
+  {
+    "id": "dart",
+    "name": "Dart",
+    "name_zh": "飞镖",
+    "category": "simple_ranged",
+    "damage_dice": "1d4",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "thrown"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "vex"
+  },
+  {
+    "id": "shortbow",
+    "name": "Shortbow",
+    "name_zh": "短弓",
+    "category": "simple_ranged",
+    "damage_dice": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "two_handed"
+    ],
+    "range_ft": 80,
+    "long_range_ft": 320,
+    "mastery": "vex"
+  },
+  {
+    "id": "sling",
+    "name": "Sling",
+    "name_zh": "投石索",
+    "category": "simple_ranged",
+    "damage_dice": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "ammunition"
+    ],
+    "range_ft": 30,
+    "long_range_ft": 120,
+    "mastery": "sap"
+  },
+  {
+    "id": "battleaxe",
+    "name": "Battleaxe",
+    "name_zh": "战斧",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "slashing",
+    "properties": [
+      "versatile"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "topple"
+  },
+  {
+    "id": "flail",
+    "name": "Flail",
+    "name_zh": "连枷",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "sap"
+  },
+  {
+    "id": "glaive",
+    "name": "Glaive",
+    "name_zh": "长柄刀",
+    "category": "martial_melee",
+    "damage_dice": "1d10",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "graze"
+  },
+  {
+    "id": "greataxe",
+    "name": "Greataxe",
+    "name_zh": "巨斧",
+    "category": "martial_melee",
+    "damage_dice": "1d12",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "cleave"
+  },
+  {
+    "id": "greatsword",
+    "name": "Greatsword",
+    "name_zh": "巨剑",
+    "category": "martial_melee",
+    "damage_dice": "2d6",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "graze"
+  },
+  {
+    "id": "halberd",
+    "name": "Halberd",
+    "name_zh": "戟",
+    "category": "martial_melee",
+    "damage_dice": "1d10",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "cleave"
+  },
+  {
+    "id": "lance",
+    "name": "Lance",
+    "name_zh": "骑枪",
+    "category": "martial_melee",
+    "damage_dice": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "reach"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "topple"
+  },
+  {
+    "id": "longsword",
+    "name": "Longsword",
+    "name_zh": "长剑",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "slashing",
+    "properties": [
+      "versatile"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "sap"
+  },
+  {
+    "id": "maul",
+    "name": "Maul",
+    "name_zh": "巨锤",
+    "category": "martial_melee",
+    "damage_dice": "2d6",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "topple"
+  },
+  {
+    "id": "morningstar",
+    "name": "Morningstar",
+    "name_zh": "钉头锤",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "sap"
+  },
+  {
+    "id": "pike",
+    "name": "Pike",
+    "name_zh": "长矛",
+    "category": "martial_melee",
+    "damage_dice": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "push"
+  },
+  {
+    "id": "rapier",
+    "name": "Rapier",
+    "name_zh": "细剑",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "vex"
+  },
+  {
+    "id": "scimitar",
+    "name": "Scimitar",
+    "name_zh": "弯刀",
+    "category": "martial_melee",
+    "damage_dice": "1d6",
+    "damage_type": "slashing",
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "nick"
+  },
+  {
+    "id": "shortsword",
+    "name": "Shortsword",
+    "name_zh": "短剑",
+    "category": "martial_melee",
+    "damage_dice": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "vex"
+  },
+  {
+    "id": "trident",
+    "name": "Trident",
+    "name_zh": "三叉戟",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "range_ft": 20,
+    "long_range_ft": 60,
+    "mastery": "topple"
+  },
+  {
+    "id": "war_pick",
+    "name": "War Pick",
+    "name_zh": "战镐",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "sap"
+  },
+  {
+    "id": "warhammer",
+    "name": "Warhammer",
+    "name_zh": "战锤",
+    "category": "martial_melee",
+    "damage_dice": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "versatile"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "push"
+  },
+  {
+    "id": "whip",
+    "name": "Whip",
+    "name_zh": "长鞭",
+    "category": "martial_melee",
+    "damage_dice": "1d4",
+    "damage_type": "slashing",
+    "properties": [
+      "finesse",
+      "reach"
+    ],
+    "range_ft": 0,
+    "long_range_ft": 0,
+    "mastery": "slow"
+  },
+  {
+    "id": "blowgun",
+    "name": "Blowgun",
+    "name_zh": "吹箭筒",
+    "category": "martial_ranged",
+    "damage_dice": "1",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading"
+    ],
+    "range_ft": 25,
+    "long_range_ft": 100,
+    "mastery": "vex"
+  },
+  {
+    "id": "crossbow_hand",
+    "name": "Hand Crossbow",
+    "name_zh": "手弩",
+    "category": "martial_ranged",
+    "damage_dice": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "light",
+      "loading"
+    ],
+    "range_ft": 30,
+    "long_range_ft": 120,
+    "mastery": "vex"
+  },
+  {
+    "id": "crossbow_heavy",
+    "name": "Heavy Crossbow",
+    "name_zh": "重弩",
+    "category": "martial_ranged",
+    "damage_dice": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "heavy",
+      "loading",
+      "two_handed"
+    ],
+    "range_ft": 100,
+    "long_range_ft": 400,
+    "mastery": "slow"
+  },
+  {
+    "id": "longbow",
+    "name": "Longbow",
+    "name_zh": "长弓",
+    "category": "martial_ranged",
+    "damage_dice": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "heavy",
+      "two_handed"
+    ],
+    "range_ft": 150,
+    "long_range_ft": 600,
+    "mastery": "slow"
+  },
+  {
+    "id": "musket",
+    "name": "Musket",
+    "name_zh": "火枪",
+    "category": "martial_ranged",
+    "damage_dice": "1d12",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading",
+      "two_handed"
+    ],
+    "range_ft": 40,
+    "long_range_ft": 120,
+    "mastery": "push"
+  },
+  {
+    "id": "pistol",
+    "name": "Pistol",
+    "name_zh": "手铳",
+    "category": "martial_ranged",
+    "damage_dice": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading"
+    ],
+    "range_ft": 30,
+    "long_range_ft": 90,
+    "mastery": "vex"
+  }
+]

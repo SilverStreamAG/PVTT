@@ -1,0 +1,150 @@
+[
+  {
+    "id": "human",
+    "name": "Human",
+    "name_zh": "人类",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 0,
+    "resistances": [],
+    "traits": [
+      "resourceful",
+      "skillful"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "elf",
+    "name": "Elf",
+    "name_zh": "精灵",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 60,
+    "resistances": [],
+    "traits": [
+      "fey_ancestry",
+      "trance",
+      "keen_senses"
+    ],
+    "innate_spells": [
+      "dancing_lights",
+      "faerie_fire",
+      "darkness"
+    ]
+  },
+  {
+    "id": "dwarf",
+    "name": "Dwarf",
+    "name_zh": "矮人",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 120,
+    "resistances": [
+      "poison"
+    ],
+    "traits": [
+      "dwarven_resilience",
+      "dwarven_toughness",
+      "stonecunning"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "halfling",
+    "name": "Halfling",
+    "name_zh": "半身人",
+    "size": "Small",
+    "speed_ft": 30,
+    "darkvision_ft": 0,
+    "resistances": [],
+    "traits": [
+      "halfling_luck",
+      "brave",
+      "halfling_nimbleness"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "dragonborn",
+    "name": "Dragonborn",
+    "name_zh": "龙裔",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 60,
+    "resistances": [
+      "lineage"
+    ],
+    "traits": [
+      "breath_weapon",
+      "draconic_flight"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "gnome",
+    "name": "Gnome",
+    "name_zh": "侏儒",
+    "size": "Small",
+    "speed_ft": 30,
+    "darkvision_ft": 60,
+    "resistances": [],
+    "traits": [
+      "gnomish_cunning",
+      "gnomish_lineage"
+    ],
+    "innate_spells": [
+      "minor_illusion",
+      "speak_with_animals",
+      "mending",
+      "prestidigitation"
+    ]
+  },
+  {
+    "id": "goliath",
+    "name": "Goliath",
+    "name_zh": "歌利亚",
+    "size": "Medium",
+    "speed_ft": 35,
+    "darkvision_ft": 0,
+    "resistances": [],
+    "traits": [
+      "giant_ancestry",
+      "large_form",
+      "powerful_build"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "orc",
+    "name": "Orc",
+    "name_zh": "兽人",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 120,
+    "resistances": [],
+    "traits": [
+      "adrenaline_rush",
+      "relentless_endurance"
+    ],
+    "innate_spells": []
+  },
+  {
+    "id": "tiefling",
+    "name": "Tiefling",
+    "name_zh": "提夫林",
+    "size": "Medium",
+    "speed_ft": 30,
+    "darkvision_ft": 60,
+    "resistances": [
+      "fire"
+    ],
+    "traits": [
+      "fiendish_legacy"
+    ],
+    "innate_spells": [
+      "thaumaturgy",
+      "hellish_rebuke",
+      "darkness"
+    ]
+  }
+]

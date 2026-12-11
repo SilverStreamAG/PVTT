@@ -7,13 +7,21 @@ config_version=5
 [application]
 
 config/name="PVTT — D&D 5r Virtual Tabletop"
-config/description="BG3 x HD-2D Gilded Miniature Diorama UI for PVTT"
+config/description="BG3 x HD-2D Gilded Miniature Diorama UI + D&D 5r Combat Engine for PVTT"
 run/main_scene="res://scenes/pvtt_app.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 
 [autoload]
 
 PvttTokens="*res://scripts/pvtt_tokens.gd"
+DiceEngine="*res://scripts/autoload/dice_engine.gd"
+Compendium5r="*res://scripts/autoload/compendium_5r.gd"
+Rules5r="*res://scripts/autoload/rules_5r.gd"
+EffectManager="*res://scripts/autoload/effect_manager.gd"
+ReactionManager="*res://scripts/autoload/reaction_manager.gd"
+SpellEngine5r="*res://scripts/autoload/spell_engine_5r.gd"
+CombatWorkflowCPR="*res://scripts/autoload/combat_workflow_cpr.gd"
+ActionBus="*res://scripts/autoload/action_bus.gd"
 GameState="*res://scripts/game_state.gd"
 
 [display]

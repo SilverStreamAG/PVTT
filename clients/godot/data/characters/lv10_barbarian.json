@@ -1,0 +1,120 @@
+{
+  "name": "碎颅者·格罗姆",
+  "level": 10,
+  "class": "野蛮人",
+  "class_id": "barbarian",
+  "subclass_id": "path_of_the_berserker",
+  "proficiency_bonus": 4,
+  "ac": 16,
+  "hp_max": 115,
+  "hp_current": 115,
+  "temp_hp": 0,
+  "speed_ft": 40,
+  "hit_die": "1d12",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 20,
+    "dex": 14,
+    "con": 18,
+    "int": 8,
+    "wis": 12,
+    "cha": 10
+  },
+  "proficient_saves": [
+    "str",
+    "con"
+  ],
+  "proficient_skills": [
+    "athletics",
+    "intimidation",
+    "perception",
+    "survival"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "tough",
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "rage",
+      "uses_max": 4,
+      "uses_current": 4,
+      "recharge": "long"
+    },
+    {
+      "id": "reckless_attack",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "brutal_strike",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "barbarian_unarmored_defense",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "danger_sense",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "fast_movement",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "wis",
+  "spell_slots": {},
+  "quick_actions": [
+    {
+      "label": "巨斧劈砍",
+      "roll": "1d20+9",
+      "damage": "1d12+5",
+      "damage_type": "slashing",
+      "range_ft": 5,
+      "mastery": "cleave",
+      "ability_mod": 5
+    },
+    {
+      "label": "投掷标枪",
+      "roll": "1d20+9",
+      "damage": "1d6+5",
+      "damage_type": "piercing",
+      "range_ft": 30,
+      "mastery": "slow",
+      "ability_mod": 5
+    }
+  ],
+  "inventory": [
+    "巨斧",
+    "标枪×4",
+    "探险包"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 狂战士野蛮人：狂暴(4/长休)、鲁莽攻击、野蛮打击、额外攻击"
+}

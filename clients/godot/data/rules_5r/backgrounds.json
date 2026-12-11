@@ -1,0 +1,274 @@
+[
+  {
+    "id": "acolyte",
+    "name": "Acolyte",
+    "name_zh": "侍僧",
+    "ability_options": [
+      "int",
+      "wis",
+      "cha"
+    ],
+    "origin_feat": "magic_initiate",
+    "skills": [
+      "insight",
+      "religion"
+    ],
+    "tool": "calligraphers_supplies",
+    "starting_gold": 8
+  },
+  {
+    "id": "artisan",
+    "name": "Artisan",
+    "name_zh": "工匠",
+    "ability_options": [
+      "str",
+      "dex",
+      "int"
+    ],
+    "origin_feat": "crafter",
+    "skills": [
+      "investigation",
+      "persuasion"
+    ],
+    "tool": "artisans_tools",
+    "starting_gold": 15
+  },
+  {
+    "id": "charlatan",
+    "name": "Charlatan",
+    "name_zh": "江湖骗子",
+    "ability_options": [
+      "dex",
+      "con",
+      "cha"
+    ],
+    "origin_feat": "skilled",
+    "skills": [
+      "deception",
+      "sleight_of_hand"
+    ],
+    "tool": "forgery_kit",
+    "starting_gold": 15
+  },
+  {
+    "id": "criminal",
+    "name": "Criminal",
+    "name_zh": "罪犯",
+    "ability_options": [
+      "dex",
+      "con",
+      "int"
+    ],
+    "origin_feat": "alert",
+    "skills": [
+      "sleight_of_hand",
+      "stealth"
+    ],
+    "tool": "thieves_tools",
+    "starting_gold": 16
+  },
+  {
+    "id": "entertainer",
+    "name": "Entertainer",
+    "name_zh": "艺人",
+    "ability_options": [
+      "str",
+      "dex",
+      "cha"
+    ],
+    "origin_feat": "musician",
+    "skills": [
+      "acrobatics",
+      "performance"
+    ],
+    "tool": "musical_instrument",
+    "starting_gold": 12
+  },
+  {
+    "id": "farmer",
+    "name": "Farmer",
+    "name_zh": "农夫",
+    "ability_options": [
+      "str",
+      "con",
+      "wis"
+    ],
+    "origin_feat": "tough",
+    "skills": [
+      "animal_handling",
+      "nature"
+    ],
+    "tool": "carpenters_tools",
+    "starting_gold": 10
+  },
+  {
+    "id": "guard",
+    "name": "Guard",
+    "name_zh": "守卫",
+    "ability_options": [
+      "str",
+      "int",
+      "wis"
+    ],
+    "origin_feat": "alert",
+    "skills": [
+      "athletics",
+      "perception"
+    ],
+    "tool": "gaming_set",
+    "starting_gold": 14
+  },
+  {
+    "id": "guide",
+    "name": "Guide",
+    "name_zh": "向导",
+    "ability_options": [
+      "dex",
+      "wis",
+      "cha"
+    ],
+    "origin_feat": "lucky",
+    "skills": [
+      "stealth",
+      "survival"
+    ],
+    "tool": "cartographers_tools",
+    "starting_gold": 12
+  },
+  {
+    "id": "hermit",
+    "name": "Hermit",
+    "name_zh": "隐士",
+    "ability_options": [
+      "con",
+      "wis",
+      "cha"
+    ],
+    "origin_feat": "healer",
+    "skills": [
+      "medicine",
+      "religion"
+    ],
+    "tool": "herbalism_kit",
+    "starting_gold": 8
+  },
+  {
+    "id": "merchant",
+    "name": "Merchant",
+    "name_zh": "商人",
+    "ability_options": [
+      "con",
+      "int",
+      "cha"
+    ],
+    "origin_feat": "skilled",
+    "skills": [
+      "insight",
+      "persuasion"
+    ],
+    "tool": "navigators_tools",
+    "starting_gold": 20
+  },
+  {
+    "id": "noble",
+    "name": "Noble",
+    "name_zh": "贵族",
+    "ability_options": [
+      "str",
+      "int",
+      "cha"
+    ],
+    "origin_feat": "inspiring_leader",
+    "skills": [
+      "history",
+      "persuasion"
+    ],
+    "tool": "gaming_set",
+    "starting_gold": 25
+  },
+  {
+    "id": "sage",
+    "name": "Sage",
+    "name_zh": "智者",
+    "ability_options": [
+      "con",
+      "int",
+      "wis"
+    ],
+    "origin_feat": "magic_initiate",
+    "skills": [
+      "arcana",
+      "history"
+    ],
+    "tool": "calligraphers_supplies",
+    "starting_gold": 8
+  },
+  {
+    "id": "sailor",
+    "name": "Sailor",
+    "name_zh": "水手",
+    "ability_options": [
+      "str",
+      "dex",
+      "wis"
+    ],
+    "origin_feat": "tavern_brawler",
+    "skills": [
+      "athletics",
+      "perception"
+    ],
+    "tool": "navigators_tools",
+    "starting_gold": 10
+  },
+  {
+    "id": "scribe",
+    "name": "Scribe",
+    "name_zh": "抄写员",
+    "ability_options": [
+      "dex",
+      "int",
+      "wis"
+    ],
+    "origin_feat": "skilled",
+    "skills": [
+      "investigation",
+      "history"
+    ],
+    "tool": "calligraphers_supplies",
+    "starting_gold": 10
+  },
+  {
+    "id": "soldier",
+    "name": "Soldier",
+    "name_zh": "士兵",
+    "ability_options": [
+      "str",
+      "dex",
+      "con"
+    ],
+    "origin_feat": "savage_attacker",
+    "skills": [
+      "athletics",
+      "intimidation"
+    ],
+    "tool": "gaming_set",
+    "starting_gold": 14
+  },
+  {
+    "id": "wayfarer",
+    "name": "Wayfarer",
+    "name_zh": "流浪儿",
+    "ability_options": [
+      "dex",
+      "wis",
+      "cha"
+    ],
+    "origin_feat": "lucky",
+    "skills": [
+      "insight",
+      "stealth"
+    ],
+    "tool": "thieves_tools",
+    "starting_gold": 12
+  }
+]

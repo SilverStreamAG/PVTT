@@ -61,8 +61,19 @@ func _ready() -> void:
 	GameState.adv_mode_changed.connect(_on_adv_mode_changed)
 	GameState.vitals_changed.connect(_on_vitals_changed)
 	GameState.spell_slots_changed.connect(_on_spell_slots_changed)
+	GameState.spell_vfx_requested.connect(_on_spell_vfx_requested)
 
-	_append_log_card("系统", "3D 物理骰盘已就绪", "点击右下角多面骰、动作槽，或在下方输入 [b]/r 8d6[/b] 即可在桌面投掷 3D 物理骰子。", "#D8A657")
+	var cstats := GameState.get_compendium_stats()
+	_append_log_card(
+		"系统",
+		"D&D 5r 规则内核与 3D 骰盘已就绪",
+		"已载入 [b]%d[/b] 法术、[b]%d[/b] 怪物、[b]%d[/b] 职业。点击多面骰/动作槽，或输入 [b]/r 8d6[/b] 即可投掷 3D 物理骰。" % [
+			int(cstats.get("spells", 0)),
+			int(cstats.get("monsters", 0)),
+			int(cstats.get("classes", 0)),
+		],
+		"#D8A657",
+	)
 
 func set_biome(biome_key: String) -> void:
 	GameState.set_biome(biome_key)
@@ -505,6 +516,10 @@ func _on_vitals_changed(actor_id: String) -> void:
 func _on_spell_slots_changed(actor_id: String) -> void:
 	if actor_id == GameState.player_id:
 		_refresh_spell_gems()
+
+func _on_spell_vfx_requested(vfx_id: String, _meta: Dictionary) -> void:
+	if _vfx_player:
+		_vfx_player.play_spell(vfx_id)
 
 func _refresh_player_vitals() -> void:
 	var p := GameState.get_player()

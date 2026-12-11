@@ -1,0 +1,1383 @@
+[
+  {
+    "id": "barbarian",
+    "name": "Barbarian",
+    "name_zh": "野蛮人",
+    "hit_die": "d12",
+    "primary_abilities": [
+      "str",
+      "con"
+    ],
+    "saving_throws": [
+      "str",
+      "con"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple",
+      "martial"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "animal_handling",
+      "athletics",
+      "intimidation",
+      "nature",
+      "perception",
+      "survival"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 5,
+    "weapon_mastery_level_map": {
+      "1": 2,
+      "4": 3,
+      "10": 4
+    },
+    "spellcasting_ability": "",
+    "spellcasting_progression": "none",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "rage_uses": {
+        "1": 2,
+        "3": 3,
+        "6": 4,
+        "12": 5,
+        "17": 6
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "rage",
+        "barbarian_unarmored_defense"
+      ],
+      "2": [
+        "reckless_attack",
+        "danger_sense"
+      ],
+      "3": [
+        "primal_knowledge"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "extra_attack",
+        "fast_movement"
+      ],
+      "6": [
+        "barbarian_subclass_feature"
+      ],
+      "7": [
+        "feral_instinct"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "brutal_strike"
+      ],
+      "10": [
+        "barbarian_subclass_feature"
+      ],
+      "11": [
+        "relentless_rage"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "improved_brutal_strike"
+      ],
+      "14": [
+        "barbarian_subclass_feature"
+      ],
+      "15": [
+        "persistent_rage"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "improved_brutal_strike_2"
+      ],
+      "18": [
+        "indomitable_might"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "primal_champion"
+      ]
+    }
+  },
+  {
+    "id": "bard",
+    "name": "Bard",
+    "name_zh": "吟游诗人",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "cha"
+    ],
+    "saving_throws": [
+      "dex",
+      "cha"
+    ],
+    "armor_proficiencies": [
+      "light"
+    ],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 3,
+    "skill_pool": [
+      "any"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "cha",
+    "spellcasting_progression": "full",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "bardic_inspiration_die": {
+        "1": "d6",
+        "5": "d8",
+        "10": "d10",
+        "15": "d12"
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "bardic_inspiration",
+        "spellcasting_bard"
+      ],
+      "2": [
+        "jack_of_all_trades",
+        "song_of_rest"
+      ],
+      "3": [
+        "bard_subclass_feature",
+        "expertise"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "font_of_inspiration"
+      ],
+      "6": [
+        "countercharm",
+        "bard_subclass_feature"
+      ],
+      "7": [
+        "bard_feature_7"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "bard_feature_9"
+      ],
+      "10": [
+        "magical_secrets",
+        "expertise"
+      ],
+      "11": [
+        "bard_feature_11"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "bard_feature_13"
+      ],
+      "14": [
+        "bard_subclass_feature"
+      ],
+      "15": [
+        "bard_feature_15"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "bard_feature_17"
+      ],
+      "18": [
+        "bard_feature_18"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "superior_inspiration"
+      ]
+    }
+  },
+  {
+    "id": "cleric",
+    "name": "Cleric",
+    "name_zh": "牧师",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "wis"
+    ],
+    "saving_throws": [
+      "wis",
+      "cha"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "history",
+      "insight",
+      "medicine",
+      "persuasion",
+      "religion"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "wis",
+    "spellcasting_progression": "full",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "channel_divinity": {
+        "1": 2,
+        "6": 3,
+        "18": 4
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "spellcasting_cleric",
+        "divine_order"
+      ],
+      "2": [
+        "channel_divinity"
+      ],
+      "3": [
+        "cleric_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "sear_undead"
+      ],
+      "6": [
+        "cleric_subclass_feature"
+      ],
+      "7": [
+        "blessed_strikes"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "cleric_feature_9"
+      ],
+      "10": [
+        "divine_intervention"
+      ],
+      "11": [
+        "cleric_feature_11"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "cleric_feature_13"
+      ],
+      "14": [
+        "cleric_subclass_feature"
+      ],
+      "15": [
+        "cleric_feature_15"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "cleric_feature_17"
+      ],
+      "18": [
+        "cleric_feature_18"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "greater_divine_intervention"
+      ]
+    }
+  },
+  {
+    "id": "druid",
+    "name": "Druid",
+    "name_zh": "德鲁伊",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "wis"
+    ],
+    "saving_throws": [
+      "int",
+      "wis"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "arcana",
+      "animal_handling",
+      "insight",
+      "medicine",
+      "nature",
+      "perception",
+      "religion",
+      "survival"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "wis",
+    "spellcasting_progression": "full",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "wild_shape_uses": {
+        "2": 2
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "druidic",
+        "spellcasting_druid"
+      ],
+      "2": [
+        "wild_shape",
+        "channel_nature"
+      ],
+      "3": [
+        "druid_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "druid_feature_5"
+      ],
+      "6": [
+        "druid_subclass_feature"
+      ],
+      "7": [
+        "druid_feature_7"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "druid_feature_9"
+      ],
+      "10": [
+        "druid_subclass_feature"
+      ],
+      "11": [
+        "druid_feature_11"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "druid_feature_13"
+      ],
+      "14": [
+        "druid_subclass_feature"
+      ],
+      "15": [
+        "timeless_body"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "beast_spells"
+      ],
+      "18": [
+        "druid_feature_18"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "archdruid"
+      ]
+    }
+  },
+  {
+    "id": "fighter",
+    "name": "Fighter",
+    "name_zh": "战士",
+    "hit_die": "d10",
+    "primary_abilities": [
+      "str",
+      "dex"
+    ],
+    "saving_throws": [
+      "str",
+      "con"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "heavy",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple",
+      "martial"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "acrobatics",
+      "animal_handling",
+      "athletics",
+      "history",
+      "insight",
+      "intimidation",
+      "perception",
+      "survival"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 5,
+    "weapon_mastery_level_map": {
+      "1": 3,
+      "4": 4,
+      "10": 5,
+      "16": 6
+    },
+    "spellcasting_ability": "",
+    "spellcasting_progression": "none",
+    "asi_levels": [
+      4,
+      6,
+      8,
+      12,
+      14,
+      16,
+      19
+    ],
+    "class_resources": {
+      "second_wind": {
+        "1": 2,
+        "4": 3
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "fighting_style",
+        "second_wind",
+        "weapon_mastery"
+      ],
+      "2": [
+        "action_surge",
+        "tactical_mind"
+      ],
+      "3": [
+        "fighter_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "extra_attack"
+      ],
+      "6": [
+        "ability_score_improvement"
+      ],
+      "7": [
+        "fighter_subclass_feature",
+        "tactical_shift"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "indomitable"
+      ],
+      "10": [
+        "fighter_subclass_feature"
+      ],
+      "11": [
+        "extra_attack_2"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "indomitable_2"
+      ],
+      "14": [
+        "ability_score_improvement"
+      ],
+      "15": [
+        "fighter_subclass_feature"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "action_surge_2",
+        "indomitable_3"
+      ],
+      "18": [
+        "fighter_subclass_feature"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "extra_attack_3"
+      ]
+    }
+  },
+  {
+    "id": "monk",
+    "name": "Monk",
+    "name_zh": "武僧",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "dex",
+      "wis"
+    ],
+    "saving_throws": [
+      "str",
+      "dex"
+    ],
+    "armor_proficiencies": [],
+    "weapon_proficiencies": [
+      "simple",
+      "martial_monk"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "acrobatics",
+      "athletics",
+      "history",
+      "insight",
+      "religion",
+      "stealth"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 5,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "",
+    "spellcasting_progression": "none",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "focus_points": {
+        "2": 2,
+        "5": 5,
+        "9": 9,
+        "13": 13,
+        "17": 17,
+        "20": 20
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "martial_arts",
+        "monk_unarmored_defense"
+      ],
+      "2": [
+        "disciplined_focus",
+        "step_of_the_wind",
+        "patient_defense"
+      ],
+      "3": [
+        "deflect_attacks",
+        "monk_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement",
+        "slow_fall"
+      ],
+      "5": [
+        "extra_attack",
+        "stunning_strike"
+      ],
+      "6": [
+        "monk_subclass_feature",
+        "empowered_strikes"
+      ],
+      "7": [
+        "evasion",
+        "stillness_of_mind"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "acrobatics_mastery"
+      ],
+      "10": [
+        "purity_of_body"
+      ],
+      "11": [
+        "monk_subclass_feature"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "tongue_of_sun_and_moon"
+      ],
+      "14": [
+        "diamond_soul"
+      ],
+      "15": [
+        "timeless_body_monk"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "monk_subclass_feature"
+      ],
+      "18": [
+        "empty_body"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "perfect_discipline"
+      ]
+    }
+  },
+  {
+    "id": "paladin",
+    "name": "Paladin",
+    "name_zh": "圣武士",
+    "hit_die": "d10",
+    "primary_abilities": [
+      "str",
+      "cha"
+    ],
+    "saving_throws": [
+      "wis",
+      "cha"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "heavy",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple",
+      "martial"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "athletics",
+      "insight",
+      "intimidation",
+      "medicine",
+      "persuasion",
+      "religion"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 5,
+    "weapon_mastery_level_map": {
+      "1": 2,
+      "9": 3
+    },
+    "spellcasting_ability": "cha",
+    "spellcasting_progression": "half",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "lay_on_hands_pool_per_level": 5
+    },
+    "features_by_level": {
+      "1": [
+        "lay_on_hands",
+        "paladin_spellcasting"
+      ],
+      "2": [
+        "fighting_style_paladin",
+        "divine_smite"
+      ],
+      "3": [
+        "paladin_subclass_feature",
+        "channel_divinity_paladin"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "extra_attack"
+      ],
+      "6": [
+        "aura_of_protection"
+      ],
+      "7": [
+        "paladin_subclass_feature"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "abjure_foes"
+      ],
+      "10": [
+        "aura_of_courage"
+      ],
+      "11": [
+        "radiant_strikes"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "paladin_feature_13"
+      ],
+      "14": [
+        "restoring_touch"
+      ],
+      "15": [
+        "paladin_subclass_feature"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "paladin_feature_17"
+      ],
+      "18": [
+        "aura_improvements"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "paladin_subclass_feature"
+      ]
+    }
+  },
+  {
+    "id": "ranger",
+    "name": "Ranger",
+    "name_zh": "游侠",
+    "hit_die": "d10",
+    "primary_abilities": [
+      "dex",
+      "wis"
+    ],
+    "saving_throws": [
+      "str",
+      "dex"
+    ],
+    "armor_proficiencies": [
+      "light",
+      "medium",
+      "shield"
+    ],
+    "weapon_proficiencies": [
+      "simple",
+      "martial"
+    ],
+    "skill_count": 3,
+    "skill_pool": [
+      "animal_handling",
+      "athletics",
+      "insight",
+      "investigation",
+      "nature",
+      "perception",
+      "stealth",
+      "survival"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 5,
+    "weapon_mastery_level_map": {
+      "1": 2,
+      "9": 3
+    },
+    "spellcasting_ability": "wis",
+    "spellcasting_progression": "half",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "hunters_mark_free_casts": {
+        "1": 2,
+        "5": 3,
+        "9": 4,
+        "13": 5,
+        "17": 6
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "favored_enemy",
+        "ranger_spellcasting"
+      ],
+      "2": [
+        "fighting_style_ranger",
+        "ranger_expertise"
+      ],
+      "3": [
+        "ranger_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "extra_attack"
+      ],
+      "6": [
+        "ranger_feature_6"
+      ],
+      "7": [
+        "ranger_subclass_feature"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "ranger_feature_9"
+      ],
+      "10": [
+        "tireless"
+      ],
+      "11": [
+        "ranger_subclass_feature"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "ranger_feature_13"
+      ],
+      "14": [
+        "natures_veil"
+      ],
+      "15": [
+        "ranger_subclass_feature"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "ranger_feature_17"
+      ],
+      "18": [
+        "feral_senses"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "foe_slayer"
+      ]
+    }
+  },
+  {
+    "id": "rogue",
+    "name": "Rogue",
+    "name_zh": "游荡者",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "dex"
+    ],
+    "saving_throws": [
+      "dex",
+      "int"
+    ],
+    "armor_proficiencies": [
+      "light"
+    ],
+    "weapon_proficiencies": [
+      "simple",
+      "finesse"
+    ],
+    "skill_count": 4,
+    "skill_pool": [
+      "acrobatics",
+      "athletics",
+      "deception",
+      "insight",
+      "intimidation",
+      "investigation",
+      "perception",
+      "performance",
+      "persuasion",
+      "sleight_of_hand",
+      "stealth"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "",
+    "spellcasting_progression": "none",
+    "asi_levels": [
+      4,
+      8,
+      10,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "cunning_strike_dice": "sneak_attack_dice"
+    },
+    "features_by_level": {
+      "1": [
+        "expertise",
+        "sneak_attack",
+        "thieves_cant"
+      ],
+      "2": [
+        "cunning_action"
+      ],
+      "3": [
+        "rogue_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "uncanny_dodge"
+      ],
+      "6": [
+        "expertise"
+      ],
+      "7": [
+        "evasion"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "rogue_subclass_feature"
+      ],
+      "10": [
+        "ability_score_improvement"
+      ],
+      "11": [
+        "reliable_talent"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "rogue_subclass_feature"
+      ],
+      "14": [
+        "blindsense"
+      ],
+      "15": [
+        "slippery_mind"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "rogue_subclass_feature"
+      ],
+      "18": [
+        "elusive"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "stroke_of_luck"
+      ]
+    }
+  },
+  {
+    "id": "sorcerer",
+    "name": "Sorcerer",
+    "name_zh": "术士",
+    "hit_die": "d6",
+    "primary_abilities": [
+      "cha"
+    ],
+    "saving_throws": [
+      "con",
+      "cha"
+    ],
+    "armor_proficiencies": [],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "arcana",
+      "deception",
+      "insight",
+      "intimidation",
+      "persuasion",
+      "religion"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "cha",
+    "spellcasting_progression": "full",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "sorcery_points": {
+        "2": 2,
+        "5": 5,
+        "10": 10,
+        "15": 15,
+        "20": 20
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "spellcasting_sorcerer",
+        "innate_sorcery"
+      ],
+      "2": [
+        "font_of_magic"
+      ],
+      "3": [
+        "metamagic",
+        "sorcerer_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "sorcerer_feature_5"
+      ],
+      "6": [
+        "sorcerer_subclass_feature"
+      ],
+      "7": [
+        "sorcerer_feature_7"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "sorcerer_feature_9"
+      ],
+      "10": [
+        "metamagic"
+      ],
+      "11": [
+        "sorcerer_feature_11"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "sorcerer_feature_13"
+      ],
+      "14": [
+        "sorcerer_subclass_feature"
+      ],
+      "15": [
+        "sorcerous_restoration"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "metamagic"
+      ],
+      "18": [
+        "sorcerer_subclass_feature"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "arcane_apotheosis"
+      ]
+    }
+  },
+  {
+    "id": "warlock",
+    "name": "Warlock",
+    "name_zh": "邪术师",
+    "hit_die": "d8",
+    "primary_abilities": [
+      "cha"
+    ],
+    "saving_throws": [
+      "wis",
+      "cha"
+    ],
+    "armor_proficiencies": [
+      "light"
+    ],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "arcana",
+      "deception",
+      "history",
+      "intimidation",
+      "investigation",
+      "nature",
+      "religion"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "cha",
+    "spellcasting_progression": "pact",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "pact_slots": "see_pact_table"
+    },
+    "features_by_level": {
+      "1": [
+        "pact_magic",
+        "eldritch_invocations"
+      ],
+      "2": [
+        "magical_cunning"
+      ],
+      "3": [
+        "warlock_subclass_feature",
+        "pact_boon"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "warlock_feature_5"
+      ],
+      "6": [
+        "warlock_subclass_feature"
+      ],
+      "7": [
+        "warlock_feature_7"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "warlock_feature_9"
+      ],
+      "10": [
+        "warlock_subclass_feature"
+      ],
+      "11": [
+        "mystic_arcanum_6"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "mystic_arcanum_7"
+      ],
+      "14": [
+        "warlock_subclass_feature"
+      ],
+      "15": [
+        "mystic_arcanum_8"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "mystic_arcanum_9"
+      ],
+      "18": [
+        "warlock_feature_18"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "eldritch_master"
+      ]
+    }
+  },
+  {
+    "id": "wizard",
+    "name": "Wizard",
+    "name_zh": "法师",
+    "hit_die": "d6",
+    "primary_abilities": [
+      "int"
+    ],
+    "saving_throws": [
+      "int",
+      "wis"
+    ],
+    "armor_proficiencies": [],
+    "weapon_proficiencies": [
+      "simple"
+    ],
+    "skill_count": 2,
+    "skill_pool": [
+      "arcana",
+      "history",
+      "insight",
+      "investigation",
+      "medicine",
+      "religion"
+    ],
+    "subclass_level": 3,
+    "extra_attack_level": 0,
+    "weapon_mastery_level_map": {},
+    "spellcasting_ability": "int",
+    "spellcasting_progression": "full",
+    "asi_levels": [
+      4,
+      8,
+      12,
+      16,
+      19
+    ],
+    "class_resources": {
+      "arcane_recovery": {
+        "1": 1
+      }
+    },
+    "features_by_level": {
+      "1": [
+        "spellcasting_wizard",
+        "ritual_adept",
+        "arcane_recovery"
+      ],
+      "2": [
+        "scholar"
+      ],
+      "3": [
+        "wizard_subclass_feature"
+      ],
+      "4": [
+        "ability_score_improvement"
+      ],
+      "5": [
+        "memorize_spell"
+      ],
+      "6": [
+        "wizard_subclass_feature"
+      ],
+      "7": [
+        "wizard_feature_7"
+      ],
+      "8": [
+        "ability_score_improvement"
+      ],
+      "9": [
+        "wizard_feature_9"
+      ],
+      "10": [
+        "wizard_subclass_feature"
+      ],
+      "11": [
+        "wizard_feature_11"
+      ],
+      "12": [
+        "ability_score_improvement"
+      ],
+      "13": [
+        "wizard_feature_13"
+      ],
+      "14": [
+        "wizard_subclass_feature"
+      ],
+      "15": [
+        "wizard_feature_15"
+      ],
+      "16": [
+        "ability_score_improvement"
+      ],
+      "17": [
+        "wizard_feature_17"
+      ],
+      "18": [
+        "spell_mastery"
+      ],
+      "19": [
+        "epic_boon"
+      ],
+      "20": [
+        "signature_spells"
+      ]
+    }
+  }
+]

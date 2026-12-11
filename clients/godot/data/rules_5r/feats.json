@@ -1,0 +1,609 @@
+[
+  {
+    "id": "alert",
+    "name": "警觉 (Alert)",
+    "category": "origin",
+    "summary": "先攻检定附加熟练加值（+PB）；战斗开始时可与一名自愿盟友交换先攻。",
+    "effects": {
+      "initiative_add_pb": true
+    },
+    "name_zh": "警觉"
+  },
+  {
+    "id": "tough",
+    "name": "健壮 (Tough)",
+    "category": "origin",
+    "summary": "每角色等级使最大生命值额外 +2。",
+    "effects": {
+      "hp_per_level": 2
+    },
+    "name_zh": "健壮"
+  },
+  {
+    "id": "lucky",
+    "name": "幸运 (Lucky)",
+    "category": "origin",
+    "summary": "拥有等同于熟练加值的幸运点数，可为 d20 检定提供优势或令敌人攻击劣势，长休回复。",
+    "effects": {
+      "luck_points_equals_pb": true,
+      "recharge": "long"
+    },
+    "name_zh": "幸运"
+  },
+  {
+    "id": "savage_attacker",
+    "name": "凶蛮打手 (Savage Attacker)",
+    "category": "origin",
+    "summary": "每回合一次，使用武器命中时可重掷武器伤害骰并取较高结果。",
+    "effects": {
+      "reroll_weapon_damage_high": true
+    },
+    "name_zh": "凶蛮打手"
+  },
+  {
+    "id": "magic_initiate",
+    "name": "魔法学徒 (Magic Initiate)",
+    "category": "origin",
+    "summary": "习得 2 个戏法与 1 个 1 环法术，每天可免费施放一次该 1 环法术。",
+    "effects": {
+      "extra_cantrips": 2,
+      "extra_level1_spells": 1
+    },
+    "name_zh": "魔法学徒"
+  },
+  {
+    "id": "great_weapon_master",
+    "name": "巨武大师 (Great Weapon Master)",
+    "category": "general",
+    "summary": "使用重型武器（heavy）发动攻击命中时，伤害额外 +熟练加值。",
+    "effects": {
+      "heavy_weapon_damage_add_pb": true
+    },
+    "name_zh": "重武器大师"
+  },
+  {
+    "id": "sharpshooter",
+    "name": "神射手 (Sharpshooter)",
+    "category": "general",
+    "summary": "远程武器攻击忽略半掩护与四分之三掩护，且长射程不具劣势。",
+    "effects": {
+      "ignore_cover": [
+        "half",
+        "three_quarters"
+      ]
+    },
+    "name_zh": "神射手"
+  },
+  {
+    "id": "war_caster",
+    "name": "战地施法者 (War Caster)",
+    "category": "general",
+    "summary": "维持法术专注的体质豁免检定具有优势；可用法术替代借机攻击。",
+    "effects": {
+      "concentration_advantage": true
+    },
+    "name_zh": "战地施法者"
+  },
+  {
+    "id": "sentinel",
+    "name": "哨兵 (Sentinel)",
+    "category": "general",
+    "summary": "借机攻击命中时使目标本回合速度降为 0；敌人撤离时仍可触发借机攻击。",
+    "effects": {
+      "oa_sets_speed_zero": true
+    },
+    "name_zh": "哨兵"
+  },
+  {
+    "id": "resilient",
+    "name": "坚韧 (Resilient)",
+    "category": "general",
+    "summary": "指定一项属性 +1 并获得该属性豁免检定的熟练项。",
+    "effects": {
+      "grant_save_proficiency": true
+    },
+    "name_zh": "韧性"
+  },
+  {
+    "id": "skilled",
+    "name": "Skilled",
+    "name_zh": "熟练",
+    "category": "origin",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "extra_skills": 3
+    },
+    "summary": "额外获得三项技能熟练。"
+  },
+  {
+    "id": "musician",
+    "name": "Musician",
+    "name_zh": "音乐家",
+    "category": "origin",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "short_rest_inspiration": true
+    },
+    "summary": "短休后可为队友提供鼓舞。"
+  },
+  {
+    "id": "healer",
+    "name": "Healer",
+    "name_zh": "医者",
+    "category": "origin",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "healers_kit_boost": true
+    },
+    "summary": "增强治疗包并提升救治效率。"
+  },
+  {
+    "id": "crafter",
+    "name": "Crafter",
+    "name_zh": "巧手",
+    "category": "origin",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "craft_discount": 0.2
+    },
+    "summary": "制作非魔法物品更快且更省成本。"
+  },
+  {
+    "id": "athlete",
+    "name": "Athlete",
+    "name_zh": "运动健将",
+    "category": "origin",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "climb_no_extra_cost": true
+    },
+    "summary": "攀爬和起身更高效。"
+  },
+  {
+    "id": "charger",
+    "name": "Charger",
+    "name_zh": "冲锋陷阵",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "charge_bonus_damage": 1
+    },
+    "summary": "冲锋后攻击追加伤害或推离效果。"
+  },
+  {
+    "id": "crossbow_expert",
+    "name": "Crossbow Expert",
+    "name_zh": "强弩专家",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "dex"
+    ],
+    "effects": {
+      "ignore_loading": true
+    },
+    "summary": "忽略装填限制并强化贴身射击。"
+  },
+  {
+    "id": "dual_wielder",
+    "name": "Dual Wielder",
+    "name_zh": "双持客",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "dual_wield_ac_bonus": 1
+    },
+    "summary": "强化双持战斗，提升防御与流畅度。"
+  },
+  {
+    "id": "defensive_duelist",
+    "name": "Defensive Duelist",
+    "name_zh": "防御决斗",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "dex"
+    ],
+    "effects": {
+      "reaction_ac_bonus_pb": true
+    },
+    "summary": "反应提升 AC 抵御一次命中。"
+  },
+  {
+    "id": "mage_slayer",
+    "name": "Mage Slayer",
+    "name_zh": "巫师杀手",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "anti_caster_pressure": true
+    },
+    "summary": "贴身压制施法者并干扰其专注。"
+  },
+  {
+    "id": "mobile",
+    "name": "Mobile",
+    "name_zh": "灵活移动",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "dex"
+    ],
+    "effects": {
+      "speed_bonus_ft": 10
+    },
+    "summary": "速度提升并更擅长进出近战。"
+  },
+  {
+    "id": "observant",
+    "name": "Observant",
+    "name_zh": "敏锐观察",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "int",
+      "wis"
+    ],
+    "effects": {
+      "passive_bonus": 5
+    },
+    "summary": "提升被动感知与调查能力。"
+  },
+  {
+    "id": "inspiring_leader",
+    "name": "Inspiring Leader",
+    "name_zh": "鼓舞领袖",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "cha"
+    ],
+    "effects": {
+      "temp_hp_speech": true
+    },
+    "summary": "战前演说为队友提供临时生命值。"
+  },
+  {
+    "id": "polearm_master",
+    "name": "Polearm Master",
+    "name_zh": "长柄武器大师",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "bonus_butt_attack": true
+    },
+    "summary": "长柄武器获得附赠攻击与控制威胁区。"
+  },
+  {
+    "id": "shield_master",
+    "name": "Shield Master",
+    "name_zh": "盾牌大师",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str"
+    ],
+    "effects": {
+      "shield_bash": true
+    },
+    "summary": "盾击与敏捷豁免防护能力提升。"
+  },
+  {
+    "id": "spell_sniper",
+    "name": "Spell Sniper",
+    "name_zh": "法术狙击手",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "int",
+      "wis",
+      "cha"
+    ],
+    "effects": {
+      "double_spell_range": true
+    },
+    "summary": "提高法术射程并削弱掩护影响。"
+  },
+  {
+    "id": "lightly_armored",
+    "name": "Lightly Armored",
+    "name_zh": "轻甲受训",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "gain_light_armor": true
+    },
+    "summary": "获得轻甲熟练并提升相关属性。"
+  },
+  {
+    "id": "moderately_armored",
+    "name": "Moderately Armored",
+    "name_zh": "中甲受训",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "dex"
+    ],
+    "effects": {
+      "gain_medium_armor_shield": true
+    },
+    "summary": "获得中甲与盾牌熟练。"
+  },
+  {
+    "id": "heavily_armored",
+    "name": "Heavily Armored",
+    "name_zh": "重甲受训",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str"
+    ],
+    "effects": {
+      "gain_heavy_armor": true
+    },
+    "summary": "获得重甲熟练并增强力量属性。"
+  },
+  {
+    "id": "mounted_combatant",
+    "name": "Mounted Combatant",
+    "name_zh": "骑乘战斗",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [],
+    "effects": {
+      "mount_protection": true
+    },
+    "summary": "强化骑乘作战与坐骑保护。"
+  },
+  {
+    "id": "ritual_caster",
+    "name": "Ritual Caster",
+    "name_zh": "仪式施法者",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "int",
+      "wis"
+    ],
+    "effects": {
+      "ritual_book": true
+    },
+    "summary": "获得仪式书并可收录仪式法术。"
+  },
+  {
+    "id": "tavern_brawler",
+    "name": "Tavern Brawler",
+    "name_zh": "酒馆斗殴者",
+    "category": "general",
+    "prerequisite_level": 4,
+    "ability_bonus_options": [
+      "str",
+      "con"
+    ],
+    "effects": {
+      "improvised_mastery": true
+    },
+    "summary": "强化徒手与临时武器攻击。"
+  },
+  {
+    "id": "fighting_style_archery",
+    "name": "Fighting Style: Archery",
+    "name_zh": "战斗风格：箭术",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "attack_bonus_ranged": 2
+    },
+    "summary": "远程武器攻击检定 +2。"
+  },
+  {
+    "id": "fighting_style_defense",
+    "name": "Fighting Style: Defense",
+    "name_zh": "战斗风格：防御",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "ac_bonus_while_armored": 1
+    },
+    "summary": "穿甲时 AC +1。"
+  },
+  {
+    "id": "fighting_style_dueling",
+    "name": "Fighting Style: Dueling",
+    "name_zh": "战斗风格：对决",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "one_handed_damage_bonus": 2
+    },
+    "summary": "单手持武器伤害 +2。"
+  },
+  {
+    "id": "fighting_style_great_weapon_fighting",
+    "name": "Fighting Style: Great Weapon Fighting",
+    "name_zh": "战斗风格：巨武器战斗",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "reroll_low_weapon_dice": true
+    },
+    "summary": "重武器伤害骰低点可重掷。"
+  },
+  {
+    "id": "fighting_style_two_weapon_fighting",
+    "name": "Fighting Style: Two-Weapon Fighting",
+    "name_zh": "战斗风格：双武器战斗",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "offhand_add_ability_mod": true
+    },
+    "summary": "副手攻击可加属性调整值。"
+  },
+  {
+    "id": "fighting_style_protection",
+    "name": "Fighting Style: Protection",
+    "name_zh": "战斗风格：守护",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "impose_disadvantage_reaction": true
+    },
+    "summary": "以反应保护邻近盟友。"
+  },
+  {
+    "id": "fighting_style_blind_fighting",
+    "name": "Fighting Style: Blind Fighting",
+    "name_zh": "战斗风格：盲斗",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "blindsight_ft": 10
+    },
+    "summary": "获得 10 尺盲视范围。"
+  },
+  {
+    "id": "fighting_style_interception",
+    "name": "Fighting Style: Interception",
+    "name_zh": "战斗风格：拦截",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "reduce_damage_reaction": true
+    },
+    "summary": "反应减少盟友受到的伤害。"
+  },
+  {
+    "id": "fighting_style_thrown_weapon_fighting",
+    "name": "Fighting Style: Thrown Weapon Fighting",
+    "name_zh": "战斗风格：投掷武器战斗",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "thrown_damage_bonus": 2
+    },
+    "summary": "投掷武器伤害 +2 并优化拔武流程。"
+  },
+  {
+    "id": "fighting_style_unarmed_fighting",
+    "name": "Fighting Style: Unarmed Fighting",
+    "name_zh": "战斗风格：徒手战斗",
+    "category": "fighting_style",
+    "prerequisite_level": 1,
+    "ability_bonus_options": [],
+    "effects": {
+      "unarmed_die": "1d6"
+    },
+    "summary": "提升徒手打击与擒抱伤害。"
+  },
+  {
+    "id": "boon_of_combat_prowess",
+    "name": "Boon of Combat Prowess",
+    "name_zh": "史诗恩惠：战斗威能",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "critical_control": true
+    },
+    "summary": "强化高等级战斗表现的史诗恩惠。"
+  },
+  {
+    "id": "boon_of_dimensional_travel",
+    "name": "Boon of Dimensional Travel",
+    "name_zh": "史诗恩惠：次元旅行",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "short_range_teleport": true
+    },
+    "summary": "获得频繁短距传送能力。"
+  },
+  {
+    "id": "boon_of_fortitude",
+    "name": "Boon of Fortitude",
+    "name_zh": "史诗恩惠：强韧体魄",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "max_hp_bonus": 40
+    },
+    "summary": "显著提高最大生命值。"
+  },
+  {
+    "id": "boon_of_irresistible_offense",
+    "name": "Boon of Irresistible Offense",
+    "name_zh": "史诗恩惠：势不可挡",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "ignore_resistance_once": true
+    },
+    "summary": "关键攻击可无视抗性。"
+  },
+  {
+    "id": "boon_of_skill",
+    "name": "Boon of Skill",
+    "name_zh": "史诗恩惠：全能技艺",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "skill_mastery": true
+    },
+    "summary": "让技能检定更稳定可靠。"
+  },
+  {
+    "id": "boon_of_spell_recall",
+    "name": "Boon of Spell Recall",
+    "name_zh": "史诗恩惠：法术回溯",
+    "category": "epic_boon",
+    "prerequisite_level": 19,
+    "ability_bonus_options": [],
+    "effects": {
+      "free_spell_recast": true
+    },
+    "summary": "可在高环施法后恢复法术位。"
+  }
+]

@@ -1,0 +1,129 @@
+{
+  "name": "影刃·皮平",
+  "level": 10,
+  "class": "游荡者",
+  "class_id": "rogue",
+  "subclass_id": "thief",
+  "proficiency_bonus": 4,
+  "ac": 17,
+  "hp_max": 73,
+  "hp_current": 73,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d8",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 10,
+    "dex": 20,
+    "con": 14,
+    "int": 14,
+    "wis": 12,
+    "cha": 12
+  },
+  "proficient_saves": [
+    "dex",
+    "int"
+  ],
+  "proficient_skills": [
+    "stealth",
+    "sleight_of_hand",
+    "perception",
+    "acrobatics",
+    "investigation"
+  ],
+  "expertise_skills": [
+    "stealth",
+    "perception",
+    "sleight_of_hand"
+  ],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "sneak_attack",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "cunning_action",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "uncanny_dodge",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "evasion",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "reliable_talent",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "int",
+  "spell_slots": {},
+  "quick_actions": [
+    {
+      "label": "细剑突刺",
+      "roll": "1d20+9",
+      "damage": "1d8+5",
+      "damage_type": "piercing",
+      "range_ft": 5,
+      "mastery": "vex",
+      "ability_mod": 5
+    },
+    {
+      "label": "副手匕首",
+      "roll": "1d20+9",
+      "damage": "1d4+5",
+      "damage_type": "piercing",
+      "range_ft": 20,
+      "mastery": "nick",
+      "ability_mod": 5
+    },
+    {
+      "label": "短弓狙击",
+      "roll": "1d20+9",
+      "damage": "1d6+5",
+      "damage_type": "piercing",
+      "range_ft": 80,
+      "mastery": "vex",
+      "ability_mod": 5
+    }
+  ],
+  "inventory": [
+    "镶钉皮甲",
+    "细剑",
+    "匕首×2",
+    "短弓",
+    "盗贼工具"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 盗贼游荡者：5d6偷袭、灵巧动作、直觉闪避(反应减半)、反射闪避"
+}

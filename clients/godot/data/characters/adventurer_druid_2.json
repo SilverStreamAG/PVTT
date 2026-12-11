@@ -1,0 +1,143 @@
+{
+  "abilities": {
+    "cha": 8,
+    "con": 13,
+    "dex": 16,
+    "int": 12,
+    "str": 15,
+    "wis": 11
+  },
+  "ac": 16,
+  "armor_id": "padded",
+  "background_id": "wayfarer",
+  "class": "Druid",
+  "class_id": "druid",
+  "conditions": [],
+  "currency": {
+    "cp": 0,
+    "gp": 12,
+    "sp": 0
+  },
+  "damage_immunities": [],
+  "damage_resistances": [],
+  "damage_vulnerabilities": [],
+  "darkvision_ft": 0,
+  "death_saves": {
+    "failures": 0,
+    "successes": 0
+  },
+  "exhaustion_level": 0,
+  "expertise_skills": [],
+  "feats": [
+    "lucky"
+  ],
+  "features": [
+    {
+      "id": "druidic",
+      "recharge": "passive",
+      "uses_current": 0,
+      "uses_max": 0
+    },
+    {
+      "id": "spellcasting_druid",
+      "recharge": "passive",
+      "uses_current": 0,
+      "uses_max": 0
+    }
+  ],
+  "hit_dice_remaining": 1,
+  "hit_die": "1d8",
+  "hp": 9,
+  "hp_current": 9,
+  "hp_max": 9,
+  "inventory": [
+    "longsword"
+  ],
+  "jack_of_all_trades": false,
+  "known_spells": [
+    "mending",
+    "message",
+    "resistance",
+    "bless",
+    "burning_hands",
+    "faerie_fire",
+    "healing_word",
+    "hold_person",
+    "longstrider",
+    "magic_missile",
+    "protection_from_evil_and_good",
+    "purify_food_and_drink",
+    "thunderwave"
+  ],
+  "level": 1,
+  "max_hp": 9,
+  "name": "新冒险者",
+  "notes": "",
+  "origin_feat": "lucky",
+  "proficiency_bonus": 2,
+  "proficient_saves": [
+    "int",
+    "wis"
+  ],
+  "proficient_skills": [
+    "nature",
+    "medicine",
+    "insight",
+    "stealth"
+  ],
+  "quick_actions": [
+    {
+      "ability_mod": 2,
+      "damage": "1d8+2",
+      "damage_type": "slashing",
+      "heavy": false,
+      "id": "longsword",
+      "label": "长剑",
+      "mastery": "sap",
+      "range_ft": 5,
+      "roll": "1d20+4"
+    }
+  ],
+  "resistances": [],
+  "shield": true,
+  "size": "Small",
+  "species_id": "halfling",
+  "speed_ft": 30,
+  "spell_slots": {
+    "1": {
+      "max": 2,
+      "remaining": 2
+    }
+  },
+  "spellcasting_ability": "wis",
+  "spells_known": [
+    "mending",
+    "message",
+    "resistance",
+    "bless",
+    "burning_hands",
+    "faerie_fire",
+    "healing_word",
+    "hold_person",
+    "longstrider",
+    "magic_missile",
+    "protection_from_evil_and_good",
+    "purify_food_and_drink",
+    "thunderwave"
+  ],
+  "subclass_id": "",
+  "temp_hp": 0,
+  "weapon_ids": [
+    "longsword"
+  ],
+  "weapon_masteries": [
+    "nick",
+    "vex",
+    "topple",
+    "slow",
+    "graze",
+    "cleave",
+    "sap",
+    "push"
+  ]
+}

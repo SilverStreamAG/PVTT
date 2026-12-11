@@ -1,0 +1,122 @@
+{
+  "name": "铁壁·索林",
+  "level": 10,
+  "class": "战士",
+  "class_id": "fighter",
+  "subclass_id": "champion",
+  "proficiency_bonus": 4,
+  "ac": 19,
+  "hp_max": 104,
+  "hp_current": 104,
+  "temp_hp": 0,
+  "speed_ft": 30,
+  "hit_die": "1d10",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 20,
+    "dex": 14,
+    "con": 16,
+    "int": 10,
+    "wis": 12,
+    "cha": 10
+  },
+  "proficient_saves": [
+    "str",
+    "con"
+  ],
+  "proficient_skills": [
+    "athletics",
+    "perception",
+    "intimidation"
+  ],
+  "expertise_skills": [
+    "athletics"
+  ],
+  "jack_of_all_trades": false,
+  "feats": [
+    "tough",
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "second_wind",
+      "uses_max": 4,
+      "uses_current": 4,
+      "recharge": "short"
+    },
+    {
+      "id": "action_surge",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "short"
+    },
+    {
+      "id": "indomitable",
+      "uses_max": 1,
+      "uses_current": 1,
+      "recharge": "long"
+    },
+    {
+      "id": "tactical_shift",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "fighting_style_defense",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "weapon_mastery",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "int",
+  "spell_slots": {},
+  "quick_actions": [
+    {
+      "label": "巨剑斩击",
+      "roll": "1d20+9",
+      "damage": "2d6+5",
+      "damage_type": "slashing",
+      "range_ft": 5,
+      "mastery": "graze",
+      "ability_mod": 5
+    },
+    {
+      "label": "长弓射击",
+      "roll": "1d20+6",
+      "damage": "1d8+2",
+      "damage_type": "piercing",
+      "range_ft": 150,
+      "mastery": "slow",
+      "ability_mod": 2
+    }
+  ],
+  "inventory": [
+    "板甲",
+    "巨剑",
+    "长弓",
+    "探险包"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 勇士战士：动作如潮、复苏之风(4)、不屈(1)、武器精通(掠伤/减速)"
+}

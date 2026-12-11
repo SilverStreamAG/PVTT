@@ -1,0 +1,125 @@
+{
+  "name": "静风·武僧",
+  "level": 10,
+  "class": "武僧",
+  "class_id": "monk",
+  "subclass_id": "warrior_of_the_open_hand",
+  "proficiency_bonus": 4,
+  "ac": 19,
+  "hp_max": 83,
+  "hp_current": 83,
+  "temp_hp": 0,
+  "speed_ft": 50,
+  "hit_die": "1d8",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 10,
+    "dex": 20,
+    "con": 14,
+    "int": 10,
+    "wis": 18,
+    "cha": 10
+  },
+  "proficient_saves": [
+    "str",
+    "dex"
+  ],
+  "proficient_skills": [
+    "acrobatics",
+    "stealth",
+    "insight",
+    "perception"
+  ],
+  "expertise_skills": [],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "disciplined_focus",
+      "uses_max": 10,
+      "uses_current": 10,
+      "recharge": "short"
+    },
+    {
+      "id": "martial_arts",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "step_of_the_wind",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "patient_defense",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "deflect_attacks",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "stunning_strike",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    },
+    {
+      "id": "evasion",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [],
+  "spellcasting_ability": "wis",
+  "spell_slots": {},
+  "quick_actions": [
+    {
+      "label": "散打徒手击",
+      "roll": "1d20+9",
+      "damage": "1d8+5",
+      "damage_type": "bludgeoning",
+      "range_ft": 5,
+      "mastery": "topple",
+      "ability_mod": 5
+    },
+    {
+      "label": "飞镖投掷",
+      "roll": "1d20+9",
+      "damage": "1d8+5",
+      "damage_type": "piercing",
+      "range_ft": 20,
+      "mastery": "vex",
+      "ability_mod": 5
+    }
+  ],
+  "inventory": [
+    "禅杖",
+    "飞镖×10",
+    "粗布僧袍"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 散打武僧：10点气、疾风步、坚忍防御、拨挡攻击、震慑拳、反射闪避"
+}

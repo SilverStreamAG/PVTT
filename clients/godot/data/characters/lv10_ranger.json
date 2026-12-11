@@ -1,0 +1,122 @@
+{
+  "name": "林风·游侠",
+  "level": 10,
+  "class": "游侠",
+  "class_id": "ranger",
+  "subclass_id": "hunter",
+  "proficiency_bonus": 4,
+  "ac": 17,
+  "hp_max": 84,
+  "hp_current": 84,
+  "temp_hp": 0,
+  "speed_ft": 35,
+  "hit_die": "1d10",
+  "hit_dice_remaining": 10,
+  "exhaustion_level": 0,
+  "conditions": [],
+  "death_saves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "damage_resistances": [],
+  "damage_immunities": [],
+  "damage_vulnerabilities": [],
+  "abilities": {
+    "str": 12,
+    "dex": 20,
+    "con": 14,
+    "int": 10,
+    "wis": 16,
+    "cha": 10
+  },
+  "proficient_saves": [
+    "str",
+    "dex"
+  ],
+  "proficient_skills": [
+    "perception",
+    "stealth",
+    "survival",
+    "nature"
+  ],
+  "expertise_skills": [
+    "perception"
+  ],
+  "jack_of_all_trades": false,
+  "feats": [
+    "alert"
+  ],
+  "features": [
+    {
+      "id": "favored_enemy",
+      "uses_max": 4,
+      "uses_current": 4,
+      "recharge": "long"
+    },
+    {
+      "id": "tireless",
+      "uses_max": 3,
+      "uses_current": 3,
+      "recharge": "long"
+    },
+    {
+      "id": "fighting_style_ranger",
+      "uses_max": 0,
+      "uses_current": 0,
+      "recharge": "passive"
+    }
+  ],
+  "known_spells": [
+    "hunters_mark",
+    "ensnaring_strike",
+    "cure_wounds",
+    "misty_step"
+  ],
+  "spellcasting_ability": "wis",
+  "spell_slots": {
+    "1": {
+      "max": 4,
+      "current": 4
+    },
+    "2": {
+      "max": 3,
+      "current": 3
+    },
+    "3": {
+      "max": 2,
+      "current": 2
+    }
+  },
+  "quick_actions": [
+    {
+      "label": "长弓箭击",
+      "roll": "1d20+11",
+      "damage": "1d8+5",
+      "damage_type": "piercing",
+      "range_ft": 150,
+      "mastery": "slow",
+      "ability_mod": 5
+    },
+    {
+      "label": "双持短剑",
+      "roll": "1d20+9",
+      "damage": "1d6+5",
+      "damage_type": "piercing",
+      "range_ft": 5,
+      "mastery": "vex",
+      "ability_mod": 5
+    }
+  ],
+  "inventory": [
+    "半身板甲",
+    "长弓",
+    "短剑×2",
+    "箭袋"
+  ],
+  "currency": {
+    "gp": 250,
+    "sp": 0,
+    "cp": 0
+  },
+  "notes": "Lv.10 猎人游侠：猎人印记、不倦(临时HP)、箭术(+2命中)、额外攻击"
+}
