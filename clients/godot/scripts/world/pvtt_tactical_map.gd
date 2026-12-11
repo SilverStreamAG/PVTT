@@ -5,7 +5,7 @@ class_name PvttTacticalMap
 ## - 使用 assets/hd2d/heroes/ 高清 8 帧像素小人（fighter_8f_hd / wizard_8f_hd）跑 3D 多层 A* 寻路与攻击动画
 ## - 默认不叠加多余棋盘线（Grid 按钮按需开关），支持 Q/E 90° 旋转相机与前墙自动剖切
 
-signal spell_target_confirmed(action: Dictionary, target_grid: Vector2i, target_screen: Vector2, affected_ids: Array)
+signal spell_target_confirmed(action: Dictionary, caster_screen: Vector2, target_screen: Vector2, target_grid: Vector2i, hit_token_ids: Array[String], reactions: Array[String])
 signal spell_target_cancelled()
 signal token_selected(token_id: String)
 
@@ -1007,17 +1007,21 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 			if aoe_cells.has(t.grid_pos):
 				affected.append(tid)
 				t.play_hit_flash()
+		var reactions: Array[String] = []
 		var sname: String = str(_pending_spell.get("name", "")).to_lower()
-		if sname.contains("火") or sname.contains("fire"):
-			var reacts: Array[String] = map_data.apply_fire_reaction(target_gp, 1)
-			if not reacts.is_empty():
+		var vfx_id: String = str(_pending_spell.get("vfx_id", "")).to_lower()
+		if sname.contains("火") or vfx_id.contains("fire"):
+			var fire_rad: int = maxi(1, int(_pending_spell.get("aoe_radius_tiles", 1)))
+			reactions = map_data.apply_fire_reaction(target_gp, mini(fire_rad, 2))
+			if not reactions.is_empty():
 				_build_surfaces()
+		var caster_screen: Vector2 = get_caster_screen_pos()
 		var target_screen: Vector2 = _camera.unproject_position(Vector3(float(target_gp.x) + 0.5, map_data.get_walkable_height_at(target_gp) + 0.4, float(target_gp.y) + 0.5))
 		var act_copy: Dictionary = _pending_spell.duplicate(true)
 		tool_mode = ToolMode.SELECT_MOVE
 		_pending_spell.clear()
 		_rebuild_aoe_overlay()
-		spell_target_confirmed.emit(act_copy, target_gp, target_screen, affected)
+		spell_target_confirmed.emit(act_copy, caster_screen, target_screen, target_gp, affected, reactions)
 		return
 
 	# 2. 优先检测点击门（或 Shift+点击附近门）
@@ -1189,15 +1193,15 @@ func trigger_map_portal(_portal_id: String) -> Dictionary:
 
 func _get_aoe_cells(center: Vector2i, action: Dictionary) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	var rad_ft: int = int(action.get("aoe_radius_ft", 0))
-	var rad_tiles: int = maxi(0, rad_ft / 5)
+	var rad_tiles: int = int(action.get("aoe_radius_tiles", int(action.get("aoe_radius_ft", 0)) / 5))
+	var shape: String = str(action.get("aoe_shape", "single"))
 	if rad_tiles <= 0:
 		if map_data.is_in_bounds(center):
 			cells.append(center)
 		return cells
 	for dz in range(-rad_tiles, rad_tiles + 1):
 		for dx in range(-rad_tiles, rad_tiles + 1):
-			if dx * dx + dz * dz <= rad_tiles * rad_tiles:
+			if shape == "cube" or (dx * dx + dz * dz <= rad_tiles * rad_tiles):
 				var gp := Vector2i(center.x + dx, center.y + dz)
 				if map_data.is_in_bounds(gp):
 					cells.append(gp)
