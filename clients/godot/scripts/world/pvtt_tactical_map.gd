@@ -1,613 +1,1223 @@
 extends Control
 class_name PvttTacticalMap
-## PVTT 2D 45° 等距像素战棋视口（精准对齐 HD-2D 四生态正交等距渲染图）
-## - 使用与 hd2d-map-toolkit 完全一致的 45° 正交投影公式，让 5ft 菱形网格、门窗墙体、高台、元素地表与底图严丝合缝
-## - 绑定 ActionBus.bind_battle_map(self)，支持全身动画像素 Token 移动、Shift+左键开关门、测距尺、LOS 动态迷雾与 AoE 瞄准
+## PVTT 实时 HD-2D 3D 正交战术地图渲染器（1:1 移植自 modules/hd2d-map-toolkit）
+## - 使用 assets/hd2d/biomes/ 42 张原图实时拼装地形、二层木台、楼梯、桥梁、墙体/开关门/发光窗、道具、地毯与地表
+## - 使用 assets/hd2d/heroes/ 高清 8 帧像素小人（fighter_8f_hd / wizard_8f_hd）跑 3D 多层 A* 寻路与攻击动画
+## - 默认不叠加多余棋盘线（Grid 按钮按需开关），支持 Q/E 90° 旋转相机与前墙自动剖切
 
-signal spell_target_confirmed(action_data: Dictionary, caster_screen: Vector2, target_screen: Vector2, target_grid: Vector2i, hit_token_ids: Array[String], reactions: Array[String])
+signal spell_target_confirmed(action: Dictionary, target_grid: Vector2i, target_screen: Vector2, affected_ids: Array)
 signal spell_target_cancelled()
 signal token_selected(token_id: String)
 
-enum ToolMode {
-	SELECT_MOVE = 0,
-	MEASURE = 1,
-	DRAW = 2,
-	SPELL_TARGET = 3,
+enum ToolMode { SELECT_MOVE, MEASURE, DRAW, SPELL_TARGET }
+
+const BIOME_TEX_DIR := "res://assets/hd2d/biomes/"
+const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/fighter_8f_hd.png"
+const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_8f_hd.png"
+
+const PROP_SPECS := {
+	"prop_pine":      {"scale": 2.55, "light": null},
+	"prop_maple":     {"scale": 2.45, "light": null},
+	"prop_ginkgo":    {"scale": 2.50, "light": null},
+	"prop_palm":      {"scale": 2.55, "light": null},
+	"prop_obelisk":   {"scale": 2.25, "light": null},
+	"prop_boulder":   {"scale": 1.35, "light": null},
+	"prop_lantern":   {"scale": 1.35, "light": {"color": "#ffc66e", "energy": 1.4, "range": 4.8, "y": 0.9, "mode": "steady"}},
+	"prop_shrine":    {"scale": 1.60, "light": null},
+	"prop_table":     {"scale": 1.42, "light": {"color": "#ffb85c", "energy": 0.65, "range": 3.0, "y": 0.65, "mode": "steady"}},
+	"prop_bar":       {"scale": 1.92, "light": null},
+	"prop_barrels":   {"scale": 1.30, "light": null},
+	"prop_bookshelf": {"scale": 1.80, "light": {"color": "#ffc978", "energy": 0.55, "range": 2.8, "y": 0.85, "mode": "steady"}},
+	"prop_hearth":    {"scale": 2.15, "light": {"color": "#ff7b29", "energy": 2.4, "range": 7.0, "y": 0.75, "mode": "flicker"}},
+	"prop_railing":   {"scale": 1.48, "light": null},
+	"prop_pillar":    {"scale": 2.35, "light": null},
+	"prop_brazier":   {"scale": 1.50, "light": {"color": "#ff6e1f", "energy": 2.2, "range": 6.5, "y": 0.95, "mode": "flicker"}},
+	"prop_altar":     {"scale": 1.82, "light": {"color": "#38e2ff", "energy": 1.6, "range": 5.2, "y": 0.60, "mode": "pulse"}},
+	"prop_chest":     {"scale": 1.08, "light": null},
+	"prop_rubble":    {"scale": 1.40, "light": null},
+	"prop_gate":      {"scale": 2.25, "light": null},
 }
 
-const DEFAULT_SPAWNS := {
-	"aldrich": Vector2i(4, 9),
-	"eldrin": Vector2i(3, 10),
-	"sylvia": Vector2i(5, 10),
-	"goblin_archer": Vector2i(9, 4),
-	"orc_berserker": Vector2i(8, 6),
-	"warg": Vector2i(6, 5),
-}
-
-# Exact orthographic camera basis matching hd2d-map-toolkit (1280x760, angle=PI/4, elev=PI/4.8, frustum=11.4, target=(7,0.4,7))
-const ISO_ORIGIN_N := Vector2(640.0 / 1280.0, -0.6 / 760.0)
-const ISO_STEP_X_N := Vector2((1300.0 - 640.0) / 14.0 / 1280.0, (401.2 + 0.6) / 14.0 / 760.0)
-const ISO_STEP_Z_N := Vector2((-20.0 - 640.0) / 14.0 / 1280.0, (401.2 + 0.6) / 14.0 / 760.0)
-
-var tile_size_px: int = 54
-var show_grid: bool = true
+var map_data: PvttMapV4Loader = null
+var tokens_by_id: Dictionary = {} # String -> PvttTacticalToken
+var selected_token_id: String = ""
+var tool_mode: ToolMode = ToolMode.SELECT_MOVE
+var show_grid: bool = false
 var show_fog: bool = false
-var cutaway_layers: bool = false
-var tool_mode: int = ToolMode.SELECT_MOVE
+var auto_cutaway: bool = true
 
-var tokens_by_id: Dictionary = {} # instance_id -> PvttTacticalToken (ActionBus / CampaignSaveManager 契约)
-var current_map_path: String = ""
-var view_mode: String = "dm"
-
-var _loader: PvttMapV4Loader
-var _backdrop_tex: Texture2D
-var _biome_tint: Color = Color(1, 1, 1, 0.04)
-var _selected_token_id: String = ""
+# 法术瞄准状态
+var _pending_spell: Dictionary = {}
 var _hover_grid: Vector2i = Vector2i(-1, -1)
-var _measure_origin: Vector2i = Vector2i(-1, -1)
-var _reachable_cells: Dictionary = {} # Vector2i -> int (cost in ft)
-var _pending_spell_action: Dictionary = {}
-var _pending_aoe_cells: Array[Vector2i] = []
+var _measure_start: Vector2i = Vector2i(-1, -1)
+var _active_path_preview: Array[Vector2i] = []
+
+# 3D 视口与相机状态（1:1 复刻 hd2d-map-toolkit）
+var _vp_container: SubViewportContainer
+var _viewport: SubViewport
+var _world_root: Node3D
+var _camera: Camera3D
+var _world_env: WorldEnvironment
+var _dir_light: DirectionalLight3D
+
+var _terrain_group: Node3D
+var _deck_group: Node3D
+var _wall_group: Node3D
+var _prop_group: Node3D
+var _surface_group: Node3D
+var _grid_group: Node3D
+var _overlay_group: Node3D
+var _unit_group: Node3D
+
+var _cam_target_angle: float = PI * 0.25
+var _cam_current_angle: float = PI * 0.25
+var _cam_elev: float = PI / 4.8
+var _cam_dist: float = 26.0
+var _cam_size: float = 11.4
+var _cam_pan: Vector3 = Vector3(7.0, 0.4, 7.0)
+var _is_panning: bool = false
+var _last_mouse: Vector2 = Vector2.ZERO
+
+# 动态动画列表与贴图缓存
+var _tex_cache: Dictionary = {} # String -> Texture2D
+var _door_anim_targets: Array[Dictionary] = [] # {pivot: Node3D, wall_index: int, world_pos: Vector3}
+var _animated_lights: Array[Dictionary] = [] # {light: OmniLight3D, base: float, mode: String, phase: float}
+var _hover_cursor_mesh: MeshInstance3D
+var _time_acc: float = 0.0
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	clip_contents = false
+	focus_mode = Control.FOCUS_CLICK
+	_setup_3d_viewport()
+	load_biome("tavern")
+	if Engine.has_singleton("ActionBus") or has_node("/root/ActionBus"):
+		var bus: Node = get_node_or_null("/root/ActionBus")
+		if bus != null and bus.has_method("bind_battle_map"):
+			bus.call("bind_battle_map", self)
+		if bus != null and bus.has_signal("token_hp_changed") and not bus.is_connected("token_hp_changed", _on_bus_hp_changed):
+			bus.connect("token_hp_changed", _on_bus_hp_changed)
+		if bus != null and bus.has_signal("token_conditions_changed") and not bus.is_connected("token_conditions_changed", _on_bus_conditions_changed):
+			bus.connect("token_conditions_changed", _on_bus_conditions_changed)
+	if has_node("/root/GameState"):
+		var gs: Node = get_node("/root/GameState")
+		if gs.has_signal("turn_changed") and not gs.is_connected("turn_changed", _on_gs_turn_changed):
+			gs.connect("turn_changed", _on_gs_turn_changed)
 
-	if ActionBus != null and ActionBus.has_method("bind_battle_map"):
-		ActionBus.bind_battle_map(self)
-	if ActionBus != null:
-		if not ActionBus.token_moved.is_connected(_on_bus_token_moved):
-			ActionBus.token_moved.connect(_on_bus_token_moved)
-		if not ActionBus.door_toggled.is_connected(_on_bus_door_toggled):
-			ActionBus.door_toggled.connect(_on_bus_door_toggled)
+func _setup_3d_viewport() -> void:
+	_vp_container = SubViewportContainer.new()
+	_vp_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vp_container.stretch = true
+	_vp_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_vp_container)
 
-	GameState.vitals_changed.connect(_on_vitals_changed)
-	GameState.turn_changed.connect(_on_turn_changed)
-	GameState.conditions_changed.connect(_on_conditions_changed)
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.handle_input_locally = false
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_viewport.msaa_3d = Viewport.MSAA_2X
+	_vp_container.add_child(_viewport)
 
-	load_biome(GameState.current_biome)
-	_spawn_combatant_tokens()
-	_select_token(GameState.player_id)
-	call_deferred("_layout_all_tokens")
-	call_deferred("queue_redraw")
+	_world_root = Node3D.new()
+	_world_root.name = "HD2DWorld"
+	_viewport.add_child(_world_root)
 
+	_world_env = WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#1c1512")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#ffdfa8")
+	env.ambient_light_energy = 0.65
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_world_env.environment = env
+	_world_root.add_child(_world_env)
+
+	_dir_light = DirectionalLight3D.new()
+	_dir_light.light_color = Color("#ffcf87")
+	_dir_light.light_energy = 0.95
+	_dir_light.shadow_enabled = true
+	_dir_light.shadow_bias = 0.04
+	_world_root.add_child(_dir_light)
+	_dir_light.look_at_from_position(Vector3(14.0, 22.0, 10.0), Vector3(7.0, 0.0, 7.0), Vector3.UP)
+
+	_camera = Camera3D.new()
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.size = _cam_size
+	_camera.near = 0.1
+	_camera.far = 120.0
+	_camera.current = true
+	_world_root.add_child(_camera)
+
+	_terrain_group = _add_group("TerrainGroup")
+	_deck_group = _add_group("DeckGroup")
+	_wall_group = _add_group("WallGroup")
+	_surface_group = _add_group("SurfaceGroup")
+	_prop_group = _add_group("PropGroup")
+	_grid_group = _add_group("GridGroup")
+	_overlay_group = _add_group("OverlayGroup")
+	_unit_group = _add_group("UnitGroup")
+
+	# 悬停单格轻量光标
+	_hover_cursor_mesh = _make_flat_tile_mesh(Color(0.95, 0.80, 0.42, 0.28), 0.94)
+	_hover_cursor_mesh.visible = false
+	_world_root.add_child(_hover_cursor_mesh)
+
+	_update_camera_transform()
+
+func _add_group(group_name: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = group_name
+	_world_root.add_child(n)
+	return n
+
+func _clear_group(g: Node3D) -> void:
+	if g == null:
+		return
+	for c in g.get_children():
+		c.queue_free()
+
+func _load_biome_tex(filename: String) -> Texture2D:
+	var key: String = filename if filename.ends_with(".png") else (filename + ".png")
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var full_path: String = BIOME_TEX_DIR + key
+	if ResourceLoader.exists(full_path):
+		var tex: Texture2D = load(full_path) as Texture2D
+		_tex_cache[key] = tex
+		return tex
+	return null
+
+func _make_pixel_mat(tex_name: String, uv_scale: Vector3 = Vector3.ONE, tint: Color = Color.WHITE, transparent: bool = false, unshaded: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	var tex: Texture2D = _load_biome_tex(tex_name)
+	if tex != null:
+		mat.albedo_texture = tex
+	mat.albedo_color = tint
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.uv1_scale = uv_scale
+	mat.roughness = 0.92
+	mat.metallic = 0.0
+	if transparent:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if unshaded:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
+
+# =========================================================================
+# BIOME & V4 MAP LOADING
+# =========================================================================
 func load_biome(biome_key: String) -> void:
-	_loader = PvttMapV4Loader.create_biome_preset(biome_key)
-	current_map_path = ""
-	if PvttTokens.BIOMES.has(biome_key):
-		var info: Dictionary = PvttTokens.BIOMES[biome_key]
-		if ResourceLoader.exists(str(info["preview"])):
-			_backdrop_tex = load(str(info["preview"]))
-		_biome_tint = info["tint"]
-	_recompute_reachable()
-	_layout_all_tokens()
-	queue_redraw()
+	map_data = PvttMapV4Loader.create_biome_preset(biome_key)
+	_apply_biome_lighting(biome_key)
+	_cam_pan = Vector3(float(map_data.map_size.x) * 0.5, 0.4, float(map_data.map_size.y) * 0.5)
+	_cam_size = 11.4
+	_camera.size = _cam_size
+	_rebuild_scene_geometry()
+	_spawn_default_tokens()
+	_update_camera_transform()
 
 func load_v4_json_file(path: String) -> bool:
-	var loaded := PvttMapV4Loader.load_from_file(path)
+	var loaded: PvttMapV4Loader = PvttMapV4Loader.load_from_file(path)
 	if loaded == null:
 		return false
-	_loader = loaded
-	current_map_path = path
-	if PvttTokens.BIOMES.has(_loader.biome):
-		var info: Dictionary = PvttTokens.BIOMES[_loader.biome]
-		if ResourceLoader.exists(str(info["preview"])):
-			_backdrop_tex = load(str(info["preview"]))
-		_biome_tint = info["tint"]
-	_recompute_reachable()
-	_layout_all_tokens()
-	queue_redraw()
+	map_data = loaded
+	_apply_biome_lighting(map_data.biome)
+	_cam_pan = Vector3(float(map_data.map_size.x) * 0.5, 0.4, float(map_data.map_size.y) * 0.5)
+	_rebuild_scene_geometry()
+	_spawn_default_tokens()
+	_update_camera_transform()
 	return true
 
-func set_tool_mode(mode: int) -> void:
-	if tool_mode == ToolMode.SPELL_TARGET and mode != ToolMode.SPELL_TARGET:
-		_pending_spell_action.clear()
-		_pending_aoe_cells.clear()
+func _apply_biome_lighting(biome_key: String) -> void:
+	var env: Environment = _world_env.environment
+	match biome_key:
+		"tavern":
+			env.background_color = Color("#1c1512")
+			env.ambient_light_color = Color("#ffdfa8")
+			env.ambient_light_energy = 0.68
+			_dir_light.light_color = Color("#ffcf87")
+			_dir_light.light_energy = 0.92
+		"dungeon":
+			env.background_color = Color("#0f131b")
+			env.ambient_light_color = Color("#88a4cc")
+			env.ambient_light_energy = 0.50
+			_dir_light.light_color = Color("#9cb6de")
+			_dir_light.light_energy = 0.65
+		"forest":
+			env.background_color = Color("#182524")
+			env.ambient_light_color = Color("#fff5d8")
+			env.ambient_light_energy = 0.80
+			_dir_light.light_color = Color("#fff1cc")
+			_dir_light.light_energy = 1.12
+		_:
+			env.background_color = Color("#291e14")
+			env.ambient_light_color = Color("#ffeec2")
+			env.ambient_light_energy = 0.85
+			_dir_light.light_color = Color("#ffe6a3")
+			_dir_light.light_energy = 1.18
+
+func _rebuild_scene_geometry() -> void:
+	_animated_lights.clear()
+	_build_terrain()
+	_build_decks_stairs_bridges()
+	_build_walls()
+	_build_props_and_decals()
+	_build_surfaces()
+	_rebuild_grid_overlay()
+	_rebuild_aoe_overlay()
+
+# =========================================================================
+# 1. TERRAIN & WATER
+# =========================================================================
+func _build_terrain() -> void:
+	_clear_group(_terrain_group)
+	if map_data == null:
+		return
+	var mw: float = float(map_data.map_size.x)
+	var mh: float = float(map_data.map_size.y)
+	var subdiv: int = 28
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var step_x: float = mw / float(subdiv)
+	var step_z: float = mh / float(subdiv)
+	for iz in range(subdiv):
+		for ix in range(subdiv):
+			var x0: float = float(ix) * step_x
+			var x1: float = float(ix + 1) * step_x
+			var z0: float = float(iz) * step_z
+			var z1: float = float(iz + 1) * step_z
+			var v00 := Vector3(x0, map_data.sample_terrain_height(x0, z0), z0)
+			var v10 := Vector3(x1, map_data.sample_terrain_height(x1, z0), z0)
+			var v11 := Vector3(x1, map_data.sample_terrain_height(x1, z1), z1)
+			var v01 := Vector3(x0, map_data.sample_terrain_height(x0, z1), z1)
+			var uv00 := Vector2(x0 * 0.5, z0 * 0.5)
+			var uv10 := Vector2(x1 * 0.5, z0 * 0.5)
+			var uv11 := Vector2(x1 * 0.5, z1 * 0.5)
+			var uv01 := Vector2(x0 * 0.5, z1 * 0.5)
+
+			st.set_uv(uv00); st.add_vertex(v00)
+			st.set_uv(uv10); st.add_vertex(v10)
+			st.set_uv(uv11); st.add_vertex(v11)
+
+			st.set_uv(uv00); st.add_vertex(v00)
+			st.set_uv(uv11); st.add_vertex(v11)
+			st.set_uv(uv01); st.add_vertex(v01)
+
+	st.generate_normals()
+	var terrain_mesh := MeshInstance3D.new()
+	terrain_mesh.mesh = st.commit()
+	var base_tex: String = "tex_wood"
+	match map_data.biome:
+		"dungeon": base_tex = "tex_dungeon"
+		"forest":  base_tex = "tex_grass"
+		"desert":  base_tex = "tex_sand"
+	terrain_mesh.material_override = _make_pixel_mat(base_tex)
+	_terrain_group.add_child(terrain_mesh)
+
+	# 底座厚裙边（营造立体微缩沙盘感）
+	var skirt := MeshInstance3D.new()
+	var skirt_box := BoxMesh.new()
+	skirt_box.size = Vector3(mw, 0.55, mh)
+	skirt.mesh = skirt_box
+	skirt.position = Vector3(mw * 0.5, -0.06, mh * 0.5)
+	skirt.material_override = _make_pixel_mat("tex_cliff", Vector3(mw * 0.4, 0.5, mh * 0.4), Color(0.55, 0.48, 0.42))
+	_terrain_group.add_child(skirt)
+
+	# 酒馆后屋深红木地板区（x:1..5, z:7..12）
+	if map_data.biome == "tavern":
+		var back_floor := MeshInstance3D.new()
+		var bp := PlaneMesh.new()
+		bp.size = Vector2(4.0, 5.0)
+		back_floor.mesh = bp
+		back_floor.position = Vector3(3.0, 0.228, 9.5)
+		back_floor.material_override = _make_pixel_mat("tex_mahogany", Vector3(2.0, 2.5, 1.0))
+		_terrain_group.add_child(back_floor)
+
+	# 地牢 / 森林 / 沙漠水域平面
+	if map_data.biome != "tavern":
+		var water := MeshInstance3D.new()
+		var wp := PlaneMesh.new()
+		wp.size = Vector2(mw - 0.08, mh - 0.08)
+		water.mesh = wp
+		water.position = Vector3(mw * 0.5, PvttMapV4Loader.WATER_Y, mh * 0.5)
+		var w_col: Color = Color(0.14, 0.48, 0.46, 0.76) if map_data.biome == "dungeon" else Color(0.24, 0.68, 0.72, 0.74)
+		var w_mat := StandardMaterial3D.new()
+		w_mat.albedo_color = w_col
+		w_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		w_mat.roughness = 0.22
+		water.material_override = w_mat
+		_terrain_group.add_child(water)
+
+# =========================================================================
+# 2. DECKS, STAIRS, BRIDGES & LADDERS
+# =========================================================================
+func _build_decks_stairs_bridges() -> void:
+	_clear_group(_deck_group)
+	if map_data == null:
+		return
+
+	# 二层木台 / 高台
+	for d in map_data.decks:
+		var x0: float = float(d.get("x0", 0.0))
+		var x1: float = float(d.get("x1", 1.0))
+		var z0: float = float(d.get("z0", 0.0))
+		var z1: float = float(d.get("z1", 1.0))
+		var layer: float = float(d.get("layer", 1))
+		var style: String = str(d.get("style", "wood"))
+		var stilts: bool = bool(d.get("stilts", true))
+		var w: float = maxf(0.2, x1 - x0)
+		var depth: float = maxf(0.2, z1 - z0)
+		var top_y: float = 0.22 + layer * PvttMapV4Loader.LAYER_H
+		var thick: float = 0.16 if stilts else (layer * PvttMapV4Loader.LAYER_H)
+		var tex_key: String = "tex_" + style
+		if _load_biome_tex(tex_key) == null:
+			tex_key = "tex_mahogany"
+
+		var slab := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(w, thick, depth)
+		slab.mesh = box
+		slab.position = Vector3((x0 + x1) * 0.5, top_y - thick * 0.5, (z0 + z1) * 0.5)
+		slab.material_override = _make_pixel_mat(tex_key, Vector3(w * 0.5, 1.0, depth * 0.5))
+		_deck_group.add_child(slab)
+
+		if stilts:
+			var post_h: float = top_y - thick - 0.18
+			if post_h > 0.05:
+				var corners: Array[Vector2] = [
+					Vector2(x0 + 0.16, z0 + 0.16), Vector2(x1 - 0.16, z0 + 0.16),
+					Vector2(x0 + 0.16, z1 - 0.16), Vector2(x1 - 0.16, z1 - 0.16),
+				]
+				var post_mat: StandardMaterial3D = _make_pixel_mat("tex_mahogany", Vector3.ONE, Color(0.72, 0.60, 0.50))
+				for c in corners:
+					var post := MeshInstance3D.new()
+					var pbox := BoxMesh.new()
+					pbox.size = Vector3(0.14, post_h, 0.14)
+					post.mesh = pbox
+					post.position = Vector3(c.x, 0.18 + post_h * 0.5, c.y)
+					post.material_override = post_mat
+					_deck_group.add_child(post)
+
+	# 楼梯
+	for s in map_data.connectors:
+		var sx: float = float(s.get("x", 0.0))
+		var sz: float = float(s.get("z", 0.0))
+		var layer: float = float(s.get("layer", 1))
+		var style: String = str(s.get("style", "stair_wood"))
+		var dir_idx: int = int(s.get("dirIdx", 1))
+		var stair_root := Node3D.new()
+		var base_y: float = 0.22 + (layer - 1.0) * PvttMapV4Loader.LAYER_H
+		stair_root.position = Vector3(sx, base_y, sz)
+		var rot_map: Array[float] = [0.0, -PI * 0.5, PI, PI * 0.5]
+		stair_root.rotation.y = rot_map[dir_idx % 4]
+		var smat: StandardMaterial3D = _make_pixel_mat("tex_wood" if style == "stair_wood" else "tex_dungeon")
+		var steps: int = 5
+		for i in range(steps):
+			var frac: float = float(i + 1) / float(steps)
+			var step_h: float = frac * PvttMapV4Loader.LAYER_H
+			var step_m := MeshInstance3D.new()
+			var sbox := BoxMesh.new()
+			sbox.size = Vector3(0.96, step_h, 1.0 / float(steps))
+			step_m.mesh = sbox
+			step_m.position = Vector3(0.0, step_h * 0.5, 0.5 - (float(i) + 0.5) / float(steps))
+			step_m.material_override = smat
+			stair_root.add_child(step_m)
+		_deck_group.add_child(stair_root)
+
+	# 拱桥
+	for b in map_data.bridges:
+		var cx: float = float(b.get("cx", 7.0))
+		var cz: float = float(b.get("cz", 7.0))
+		var length: float = float(b.get("length", 4.2))
+		var width: float = float(b.get("width", 2.2))
+		var bdir: String = str(b.get("dir", "NS"))
+		var base_y: float = float(b.get("baseY", 0.28))
+		var arch_h: float = float(b.get("archH", 0.36))
+		var bstyle: String = str(b.get("style", "bridge_wood"))
+		var bmat: StandardMaterial3D = _make_pixel_mat("tex_wood" if bstyle == "bridge_wood" else "tex_dungeon")
+		var segs: int = 10
+		var seg_len: float = length / float(segs)
+		for i in range(segs):
+			var u: float = (float(i) + 0.5) / float(segs)
+			var along: float = (u - 0.5) * length
+			var y: float = base_y + sin(u * PI) * arch_h
+			var seg := MeshInstance3D.new()
+			var sbox := BoxMesh.new()
+			sbox.size = Vector3(width, 0.16, seg_len + 0.04) if bdir == "NS" else Vector3(seg_len + 0.04, 0.16, width)
+			seg.mesh = sbox
+			seg.position = Vector3(cx, y - 0.08, cz + along) if bdir == "NS" else Vector3(cx + along, y - 0.08, cz)
+			seg.material_override = bmat
+			_deck_group.add_child(seg)
+
+# =========================================================================
+# 3. WALLS, DOORS, WINDOWS, RAILINGS & WALL TORCHES
+# =========================================================================
+func _is_front_cutaway_wall(w: Dictionary) -> bool:
+	if not auto_cutaway:
+		return false
+	var op: String = str(w.get("opening", "solid"))
+	if op == "fence_wood" or op == "parapet_stone" or op == "parapet_sand":
+		return false
+	var wx: float = float(w.get("x", 0))
+	var wz: float = float(w.get("z", 0))
+	var wdir: String = str(w.get("dir", "N"))
+	var mx: float = wx + (0.5 if wdir == "N" else 0.0)
+	var mz: float = wz + (0.0 if wdir == "N" else 0.5)
+	var cam_dir := Vector2(cos(_cam_target_angle), sin(_cam_target_angle))
+	var to_wall := Vector2(mx - float(map_data.map_size.x) * 0.5, mz - float(map_data.map_size.y) * 0.5)
+	return to_wall.dot(cam_dir) > 2.2
+
+func _build_walls() -> void:
+	_clear_group(_wall_group)
+	_door_anim_targets.clear()
+	if map_data == null:
+		return
+
+	for i in range(map_data.walls.size()):
+		var w: Dictionary = map_data.walls[i]
+		if bool(w.get("destroyed", false)):
+			continue
+		var wx: int = int(w.get("x", 0))
+		var wz: int = int(w.get("z", 0))
+		var wdir: String = str(w.get("dir", "N"))
+		var layer: float = float(w.get("layer", 0))
+		var style: String = str(w.get("style", "plaster"))
+		var opening: String = str(w.get("opening", "solid"))
+
+		var base_y: float = 0.22 + layer * PvttMapV4Loader.LAYER_H
+		var is_cutaway: bool = _is_front_cutaway_wall(w)
+		var is_half: bool = (opening == "fence_wood" or opening == "parapet_stone" or opening == "parapet_sand")
+		var wall_h: float = 0.26 if is_cutaway else (0.52 if is_half else PvttMapV4Loader.WALL_H)
+
+		var tex_key: String = "tex_plaster_wall"
+		match style:
+			"crypt": tex_key = "tex_crypt_wall"
+			"wood":  tex_key = "tex_wood"
+			"stone": tex_key = "tex_sandstone"
+
+		var wroot := Node3D.new()
+		if wdir == "N":
+			wroot.position = Vector3(float(wx) + 0.5, base_y, float(wz))
+		else:
+			wroot.position = Vector3(float(wx), base_y, float(wz) + 0.5)
+			wroot.rotation.y = PI * 0.5
+		_wall_group.add_child(wroot)
+
+		var wall_mat: StandardMaterial3D = _make_pixel_mat(tex_key, Vector3(1.0, wall_h / PvttMapV4Loader.WALL_H, 1.0))
+
+		if (opening == "door_wood" or opening == "door_iron") and not is_cutaway:
+			# 门框两侧柱 + 门楣
+			var lintel := MeshInstance3D.new()
+			var lbox := BoxMesh.new()
+			lbox.size = Vector3(1.04, 0.22, 0.20)
+			lintel.mesh = lbox
+			lintel.position = Vector3(0.0, wall_h - 0.11, 0.0)
+			lintel.material_override = wall_mat
+			wroot.add_child(lintel)
+
+			# 可旋转门板
+			var door_pivot := Node3D.new()
+			door_pivot.position = Vector3(-0.42, 0.0, 0.0)
+			if bool(w.get("doorOpen", false)):
+				door_pivot.rotation.y = -PI * 0.48
+			wroot.add_child(door_pivot)
+
+			var leaf := MeshInstance3D.new()
+			var dbox := BoxMesh.new()
+			dbox.size = Vector3(0.84, wall_h - 0.22, 0.10)
+			leaf.mesh = dbox
+			leaf.position = Vector3(0.42, (wall_h - 0.22) * 0.5, 0.0)
+			var door_tex: String = "arch_door_wood" if opening == "door_wood" else "arch_door_iron"
+			leaf.material_override = _make_pixel_mat(door_tex)
+			door_pivot.add_child(leaf)
+
+			_door_anim_targets.append({
+				"pivot": door_pivot,
+				"wall_index": i,
+				"world_pos": wroot.position + Vector3(0.0, 0.55, 0.0),
+			})
+		elif (opening == "win_tavern" or opening == "win_stone") and not is_cutaway:
+			# 实墙主体 + 嵌发光窗贴片
+			var body := MeshInstance3D.new()
+			var wbox := BoxMesh.new()
+			wbox.size = Vector3(1.04, wall_h, 0.18)
+			body.mesh = wbox
+			body.position = Vector3(0.0, wall_h * 0.5, 0.0)
+			body.material_override = wall_mat
+			wroot.add_child(body)
+
+			var win_tex: String = "arch_win_tavern" if opening == "win_tavern" else "arch_win_stone"
+			var win_mat: StandardMaterial3D = _make_pixel_mat(win_tex, Vector3.ONE, Color.WHITE, true)
+			win_mat.emission_enabled = true
+			win_mat.emission = Color("#ffcf77") if opening == "win_tavern" else Color("#7ab8e8")
+			win_mat.emission_energy_multiplier = 0.55
+			for side in [-1.0, 1.0]:
+				var wp := MeshInstance3D.new()
+				var q := QuadMesh.new()
+				q.size = Vector2(0.72, 0.78)
+				wp.mesh = q
+				wp.position = Vector3(0.0, wall_h * 0.55, side * 0.10)
+				if side < 0.0:
+					wp.rotation.y = PI
+				wp.material_override = win_mat
+				wroot.add_child(wp)
+		else:
+			# 实墙 / 剖切矮墙 / 半掩体护栏 / 可破坏木栅
+			var body := MeshInstance3D.new()
+			var wbox := BoxMesh.new()
+			wbox.size = Vector3(1.04, wall_h, 0.16 if is_half else 0.20)
+			body.mesh = wbox
+			body.position = Vector3(0.0, wall_h * 0.5, 0.0)
+			var mat_use: StandardMaterial3D = wall_mat
+			if opening == "barricade_wood":
+				mat_use = _make_pixel_mat("tex_wood", Vector3(1.0, 1.0, 1.0), Color(0.85, 0.65, 0.45))
+			elif opening == "cracked_wall":
+				mat_use = _make_pixel_mat("tex_crypt_wall", Vector3(1.0, 1.0, 1.0), Color(0.72, 0.68, 0.76))
+			body.material_override = mat_use
+			wroot.add_child(body)
+
+		# 壁挂火把（非剖切墙）
+		if bool(w.get("hasTorch", false)) and bool(w.get("torchLit", true)) and not is_cutaway:
+			var flame := MeshInstance3D.new()
+			var sph := SphereMesh.new()
+			sph.radius = 0.08
+			sph.height = 0.16
+			flame.mesh = sph
+			var fmat := StandardMaterial3D.new()
+			fmat.albedo_color = Color("#ffaa33")
+			fmat.emission_enabled = true
+			fmat.emission = Color("#ff8822")
+			fmat.emission_energy_multiplier = 2.4
+			flame.material_override = fmat
+			flame.position = Vector3(0.0, wall_h * 0.72, 0.18)
+			wroot.add_child(flame)
+
+			var tlight := OmniLight3D.new()
+			tlight.light_color = Color("#ff9840")
+			tlight.light_energy = 1.6
+			tlight.omni_range = 4.6
+			tlight.position = Vector3(0.0, wall_h * 0.78, 0.28)
+			wroot.add_child(tlight)
+			_animated_lights.append({"light": tlight, "base": 1.6, "mode": "flicker", "phase": float(wx * 3 + wz * 7)})
+
+# =========================================================================
+# 4. PROPS & DECALS (Real HD-2D Sprites!)
+# =========================================================================
+func _build_props_and_decals() -> void:
+	_clear_group(_prop_group)
+	if map_data == null:
+		return
+
+	# 地毯、落叶、睡莲等贴地贴花
+	for dc in map_data.free_decals:
+		var dtype: String = str(dc.get("type", "decal_rug"))
+		var dx: float = float(dc.get("x", 0.0))
+		var dz: float = float(dc.get("z", 0.0))
+		var sc: float = float(dc.get("scale", 2.0))
+		var rot_y: float = float(dc.get("rotY", 0.0))
+		var tex: Texture2D = _load_biome_tex(dtype)
+		if tex == null:
+			continue
+		var y: float = map_data.get_surface_height_world(dx, dz) + 0.025
+		if dtype == "decal_lily":
+			y = maxf(y, PvttMapV4Loader.WATER_Y + 0.025)
+		var sp := Sprite3D.new()
+		sp.texture = tex
+		sp.axis = Vector3.AXIS_Y
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.pixel_size = sc / float(maxi(1, tex.get_width()))
+		sp.position = Vector3(dx, y, dz)
+		sp.rotation.y = rot_y
+		_prop_group.add_child(sp)
+
+	# 家具、壁炉、树木、祭坛等 Billboard 像素道具
+	for pr in map_data.free_props:
+		var ptype: String = str(pr.get("type", "prop_table"))
+		var px: float = float(pr.get("x", 0.0))
+		var pz: float = float(pr.get("z", 0.0))
+		var pscale: float = float(pr.get("scale", 1.0))
+		var flip_x: bool = bool(pr.get("flipX", false))
+		var tex: Texture2D = _load_biome_tex(ptype)
+		if tex == null:
+			continue
+		var spec: Dictionary = PROP_SPECS.get(ptype, {"scale": 1.4, "light": null}) as Dictionary
+		var world_h: float = float(spec.get("scale", 1.4)) * pscale
+		var y: float = map_data.get_surface_height_world(px, pz)
+
+		var sp := Sprite3D.new()
+		sp.texture = tex
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold = 0.25
+		sp.flip_h = flip_x
+		sp.pixel_size = world_h / float(maxi(1, tex.get_height()))
+		sp.position = Vector3(px, y + world_h * 0.45, pz)
+		_prop_group.add_child(sp)
+
+		var lcfg_var: Variant = spec.get("light", null)
+		if lcfg_var is Dictionary:
+			var lcfg: Dictionary = lcfg_var as Dictionary
+			var lnode := OmniLight3D.new()
+			lnode.light_color = Color(str(lcfg.get("color", "#ffcc88")))
+			var energy: float = float(lcfg.get("energy", 1.2))
+			lnode.light_energy = energy
+			lnode.omni_range = float(lcfg.get("range", 4.5))
+			lnode.position = Vector3(px, y + float(lcfg.get("y", 0.8)), pz)
+			_prop_group.add_child(lnode)
+			var lmode: String = str(lcfg.get("mode", "steady"))
+			if lmode == "flicker" or lmode == "pulse":
+				_animated_lights.append({"light": lnode, "base": energy, "mode": lmode, "phase": px * 1.7 + pz * 2.3})
+
+# =========================================================================
+# 5. ELEMENTAL SURFACES (Oil / Fire / Ice / Steam)
+# =========================================================================
+func _build_surfaces() -> void:
+	_clear_group(_surface_group)
+	if map_data == null:
+		return
+	for gp_var in map_data.surfaces.keys():
+		var gp: Vector2i = gp_var as Vector2i
+		var stype: String = str(map_data.surfaces[gp])
+		var wx: float = float(gp.x) + 0.5
+		var wz: float = float(gp.y) + 0.5
+		var wy: float = map_data.get_walkable_height_at(gp) + 0.03
+
+		var tex_name: String = ""
+		if stype == "oil": tex_name = "surf_oil"
+		elif stype == "fire": tex_name = "surf_fire"
+		elif stype == "ice": tex_name = "surf_ice"
+
+		if not tex_name.is_empty():
+			var tex: Texture2D = _load_biome_tex(tex_name)
+			if tex != null:
+				var sp := Sprite3D.new()
+				sp.texture = tex
+				sp.axis = Vector3.AXIS_Y
+				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				sp.pixel_size = 1.02 / float(maxi(1, tex.get_width()))
+				sp.position = Vector3(wx, wy, wz)
+				_surface_group.add_child(sp)
+		else:
+			var col: Color = Color(0.85, 0.91, 0.94, 0.58) if stype == "steam" else Color(0.22, 0.72, 0.80, 0.55)
+			var tile := _make_flat_tile_mesh(col, 0.96)
+			tile.position = Vector3(wx, wy, wz)
+			_surface_group.add_child(tile)
+
+		if stype == "fire":
+			var fl := OmniLight3D.new()
+			fl.light_color = Color("#ff6a1a")
+			fl.light_energy = 1.8
+			fl.omni_range = 3.8
+			fl.position = Vector3(wx, wy + 0.55, wz)
+			_surface_group.add_child(fl)
+			_animated_lights.append({"light": fl, "base": 1.8, "mode": "flicker", "phase": wx + wz})
+
+# =========================================================================
+# 6. OPTIONAL GRID & OVERLAYS (Off by default!)
+# =========================================================================
+func _rebuild_grid_overlay() -> void:
+	_clear_group(_grid_group)
+	if not show_grid or map_data == null:
+		return
+	var im := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.92, 0.82, 0.62, 0.22)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	im.surface_begin(Mesh.PRIMITIVE_LINES, mat)
+	var mw: int = map_data.map_size.x
+	var mh: int = map_data.map_size.y
+	for x in range(mw + 1):
+		for z in range(mh):
+			var y0: float = map_data.get_surface_height_world(float(x), float(z)) + 0.035
+			var y1: float = map_data.get_surface_height_world(float(x), float(z + 1)) + 0.035
+			im.surface_add_vertex(Vector3(float(x), y0, float(z)))
+			im.surface_add_vertex(Vector3(float(x), y1, float(z + 1)))
+	for z in range(mh + 1):
+		for x in range(mw):
+			var y0: float = map_data.get_surface_height_world(float(x), float(z)) + 0.035
+			var y1: float = map_data.get_surface_height_world(float(x + 1), float(z)) + 0.035
+			im.surface_add_vertex(Vector3(float(x), y0, float(z)))
+			im.surface_add_vertex(Vector3(float(x + 1), y1, float(z)))
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	_grid_group.add_child(mi)
+
+func _rebuild_aoe_overlay() -> void:
+	_clear_group(_overlay_group)
+	if map_data == null:
+		return
+	# 1. 寻路路径预览点
+	if not _active_path_preview.is_empty():
+		for gp in _active_path_preview:
+			var tile := _make_flat_tile_mesh(Color(0.35, 0.85, 0.62, 0.34), 0.72)
+			tile.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.04, float(gp.y) + 0.5)
+			_overlay_group.add_child(tile)
+	# 2. 法术 AoE 模板预览
+	if tool_mode == ToolMode.SPELL_TARGET and map_data.is_in_bounds(_hover_grid):
+		var aoe_cells: Array[Vector2i] = _get_aoe_cells(_hover_grid, _pending_spell)
+		for gp in aoe_cells:
+			var tile := _make_flat_tile_mesh(Color(0.95, 0.38, 0.18, 0.40), 0.92)
+			tile.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.045, float(gp.y) + 0.5)
+			_overlay_group.add_child(tile)
+
+func _make_flat_tile_mesh(col: Color, tile_size: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = Vector2(tile_size, tile_size)
+	mi.mesh = p
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = mat
+	return mi
+
+# =========================================================================
+# 7. TOKENS SPAWN & SYNC
+# =========================================================================
+func _spawn_default_tokens() -> void:
+	_clear_group(_unit_group)
+	tokens_by_id.clear()
+	if map_data == null:
+		return
+
+	var sp0: Vector2i = map_data.hero_spawns[0] if map_data.hero_spawns.size() > 0 else Vector2i(6, 6)
+	var sp1: Vector2i = map_data.hero_spawns[1] if map_data.hero_spawns.size() > 1 else Vector2i(8, 7)
+
+	# 默认与 GameState 遭遇战名单对齐：优先用高清 8 帧像素小人
+	var roster: Array[Dictionary] = [
+		{"id": "pc_paladin", "name": "奥德里克", "team": "player", "grid_pos": sp0, "hp": 44, "max_hp": 44, "ac": 18, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_paladin.png", "sprite_sheet": HERO_FIGHTER_TEX, "facing": 1},
+		{"id": "pc_wizard",  "name": "艾尔德林", "team": "player", "grid_pos": sp1, "hp": 32, "max_hp": 32, "ac": 14, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_wizard.png",  "sprite_sheet": HERO_WIZARD_TEX, "facing": -1},
+	]
+	# 若 GameState 中有怪物，按安全空位放入立牌
+	var enemy_spots: Array[Vector2i] = [Vector2i(9, 4), Vector2i(10, 6), Vector2i(4, 3)]
+	if map_data.biome == "dungeon":
+		enemy_spots = [Vector2i(6, 3), Vector2i(8, 3), Vector2i(7, 4)]
+	elif map_data.biome == "forest":
+		enemy_spots = [Vector2i(11, 11), Vector2i(4, 5), Vector2i(8, 4)]
+	elif map_data.biome == "desert":
+		enemy_spots = [Vector2i(10, 3), Vector2i(9, 6), Vector2i(5, 4)]
+
+	roster.append({"id": "npc_goblin", "name": "哥布林弓手", "team": "enemy", "grid_pos": enemy_spots[0], "hp": 14, "max_hp": 14, "ac": 15, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_goblin.png", "facing": -1})
+	roster.append({"id": "npc_orc",    "name": "兽人狂战",   "team": "enemy", "grid_pos": enemy_spots[1], "hp": 30, "max_hp": 30, "ac": 13, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_orc.png", "facing": -1})
+
+	var bus: Node = get_node_or_null("/root/ActionBus")
+	for cfg in roster:
+		var tok := PvttTacticalToken.new()
+		_unit_group.add_child(tok)
+		tok.setup(cfg, Callable(self, "_sample_walkable_height"))
+		tok.step_reached.connect(_on_token_step_reached)
+		tok.path_finished.connect(_on_token_path_finished)
+		tokens_by_id[tok.instance_id] = tok
+		if bus != null and bus.has_method("register_token_hp"):
+			bus.call("register_token_hp", tok.instance_id, tok.current_hp, tok.max_hp, tok.temp_hp)
+
+	selected_token_id = "pc_paladin"
+	_refresh_token_selection()
+
+func _sample_walkable_height(gp: Vector2i) -> float:
+	if map_data == null:
+		return 0.22
+	return map_data.get_walkable_height_at(gp)
+
+func _refresh_token_selection() -> void:
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		var tok: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		tok.is_selected = (tid == selected_token_id)
+
+# =========================================================================
+# 8. CAMERA, INPUT & 3D RAYCAST INTERACTION
+# =========================================================================
+func _process(delta: float) -> void:
+	var dt: float = minf(delta, 0.05)
+	_time_acc += dt
+
+	# 相机平滑旋转
+	if absf(_cam_target_angle - _cam_current_angle) > 0.001:
+		_cam_current_angle = lerpf(_cam_current_angle, _cam_target_angle, minf(1.0, dt * 8.0))
+		_update_camera_transform()
+
+	# 开关门绕轴平滑动画
+	for d in _door_anim_targets:
+		var pivot: Node3D = d["pivot"] as Node3D
+		var widx: int = int(d["wall_index"])
+		if is_instance_valid(pivot) and map_data != null and widx < map_data.walls.size():
+			var is_open: bool = bool(map_data.walls[widx].get("doorOpen", false))
+			var target_rot: float = -PI * 0.48 if is_open else 0.0
+			pivot.rotation.y = lerpf(pivot.rotation.y, target_rot, minf(1.0, dt * 10.0))
+
+	# 火焰闪烁与祭坛脉冲光源
+	for item in _animated_lights:
+		var lnode: OmniLight3D = item["light"] as OmniLight3D
+		if not is_instance_valid(lnode):
+			continue
+		var base_e: float = float(item["base"])
+		var ph: float = float(item["phase"])
+		if str(item["mode"]) == "flicker":
+			lnode.light_energy = base_e * (0.86 + sin(_time_acc * 11.0 + ph) * 0.10 + sin(_time_acc * 19.0 + ph) * 0.06)
+		else:
+			lnode.light_energy = base_e * (0.75 + sin(_time_acc * 3.2 + ph) * 0.25)
+
+func _update_camera_transform() -> void:
+	if _camera == null:
+		return
+	var offset := Vector3(
+		cos(_cam_current_angle) * cos(_cam_elev) * _cam_dist,
+		sin(_cam_elev) * _cam_dist,
+		sin(_cam_current_angle) * cos(_cam_elev) * _cam_dist
+	)
+	_camera.position = _cam_pan + offset
+	_camera.look_at(_cam_pan, Vector3.UP)
+
+func rotate_camera_90(dir: int = 1) -> void:
+	_cam_target_angle += float(dir) * (PI * 0.5)
+	if auto_cutaway:
+		_build_walls()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc: Key = (event as InputEventKey).keycode
+		if kc == KEY_Q:
+			rotate_camera_90(-1)
+		elif kc == KEY_E:
+			rotate_camera_90(1)
+
+func _gui_input(event: InputEvent) -> void:
+	if map_data == null or _camera == null:
+		return
+
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_cam_size = clampf(_cam_size - 0.85, 5.5, 20.0)
+			_camera.size = _cam_size
+			accept_event()
+			return
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_cam_size = clampf(_cam_size + 0.85, 5.5, 20.0)
+			_camera.size = _cam_size
+			accept_event()
+			return
+		elif mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+			if mb.pressed and tool_mode == ToolMode.SPELL_TARGET and mb.button_index == MOUSE_BUTTON_RIGHT:
+				cancel_spell_targeting()
+				accept_event()
+				return
+			_is_panning = mb.pressed
+			_last_mouse = mb.position
+			accept_event()
+			return
+		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_handle_left_click(mb.position, mb.shift_pressed)
+			accept_event()
+			return
+
+	elif event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if _is_panning:
+			var delta_m: Vector2 = mm.position - _last_mouse
+			_last_mouse = mm.position
+			var scale_f: float = _cam_size / maxf(240.0, size.y)
+			var fwd := Vector3(-cos(_cam_current_angle), 0.0, -sin(_cam_current_angle))
+			var right := Vector3(-fwd.z, 0.0, fwd.x)
+			_cam_pan += right * (-delta_m.x * scale_f) + fwd * (delta_m.y * scale_f * 1.35)
+			_update_camera_transform()
+			accept_event()
+			return
+		_update_hover(mm.position)
+
+func _screen_to_world_grid(screen_pos: Vector2) -> Dictionary:
+	## 从正交相机发射射线，与当前地形/木台高度求交（迭代收敛 3 次精准命中二层木台）
+	var ray_orig: Vector3 = _camera.project_ray_origin(screen_pos)
+	var ray_dir: Vector3 = _camera.project_ray_normal(screen_pos)
+	if absf(ray_dir.y) < 0.0001:
+		return {"hit": false}
+
+	var est_y: float = 0.22
+	var hit_pt := Vector3.ZERO
+	for _iter in range(4):
+		var t: float = (est_y - ray_orig.y) / ray_dir.y
+		hit_pt = ray_orig + ray_dir * t
+		if hit_pt.x >= 0.0 and hit_pt.z >= 0.0 and hit_pt.x < float(map_data.map_size.x) and hit_pt.z < float(map_data.map_size.y):
+			est_y = map_data.get_surface_height_world(hit_pt.x, hit_pt.z)
+
+	var gp := Vector2i(int(floor(hit_pt.x)), int(floor(hit_pt.z)))
+	if not map_data.is_in_bounds(gp):
+		return {"hit": false}
+	return {"hit": true, "point": hit_pt, "grid": gp}
+
+func _pick_door_at_screen(screen_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_dist: float = 34.0
+	for d in _door_anim_targets:
+		var wp: Vector3 = d["world_pos"] as Vector3
+		var sp: Vector2 = _camera.unproject_position(wp)
+		var dist: float = sp.distance_to(screen_pos)
+		if dist < best_dist:
+			best_dist = dist
+			best_idx = int(d["wall_index"])
+	return best_idx
+
+func _pick_token_at_screen(screen_pos: Vector2) -> PvttTacticalToken:
+	var best_tok: PvttTacticalToken = null
+	var best_dist: float = 42.0
+	for tok_var in tokens_by_id.values():
+		var tok: PvttTacticalToken = tok_var as PvttTacticalToken
+		var sp: Vector2 = _camera.unproject_position(tok.get_world_center())
+		var dist: float = sp.distance_to(screen_pos)
+		if dist < best_dist:
+			best_dist = dist
+			best_tok = tok
+	return best_tok
+
+func _update_hover(screen_pos: Vector2) -> void:
+	var res: Dictionary = _screen_to_world_grid(screen_pos)
+	if not bool(res.get("hit", false)):
+		_hover_grid = Vector2i(-1, -1)
+		_hover_cursor_mesh.visible = false
+		return
+	var gp: Vector2i = res["grid"] as Vector2i
+	if gp != _hover_grid:
+		_hover_grid = gp
+		_hover_cursor_mesh.visible = true
+		_hover_cursor_mesh.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.032, float(gp.y) + 0.5)
+		if tool_mode == ToolMode.SPELL_TARGET:
+			_rebuild_aoe_overlay()
+
+func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
+	# 1. 法术瞄准确认
+	if tool_mode == ToolMode.SPELL_TARGET:
+		var hit_s: Dictionary = _screen_to_world_grid(screen_pos)
+		if not bool(hit_s.get("hit", false)):
+			return
+		var target_gp: Vector2i = hit_s["grid"] as Vector2i
+		var caster_tok: PvttTacticalToken = get_token(selected_token_id)
+		if caster_tok != null:
+			caster_tok.play_attack_anim(hit_s["point"] as Vector3)
+		var aoe_cells: Array[Vector2i] = _get_aoe_cells(target_gp, _pending_spell)
+		var affected: Array[String] = []
+		for tid_var in tokens_by_id.keys():
+			var tid: String = str(tid_var)
+			var t: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+			if aoe_cells.has(t.grid_pos):
+				affected.append(tid)
+				t.play_hit_flash()
+		var sname: String = str(_pending_spell.get("name", "")).to_lower()
+		if sname.contains("火") or sname.contains("fire"):
+			var reacts: Array[String] = map_data.apply_fire_reaction(target_gp, 1)
+			if not reacts.is_empty():
+				_build_surfaces()
+		var target_screen: Vector2 = _camera.unproject_position(Vector3(float(target_gp.x) + 0.5, map_data.get_walkable_height_at(target_gp) + 0.4, float(target_gp.y) + 0.5))
+		var act_copy: Dictionary = _pending_spell.duplicate(true)
+		tool_mode = ToolMode.SELECT_MOVE
+		_pending_spell.clear()
+		_rebuild_aoe_overlay()
+		spell_target_confirmed.emit(act_copy, target_gp, target_screen, affected)
+		return
+
+	# 2. 优先检测点击门（或 Shift+点击附近门）
+	var door_idx: int = _pick_door_at_screen(screen_pos)
+	if door_idx >= 0 and door_idx < map_data.walls.size():
+		var w: Dictionary = map_data.walls[door_idx]
+		var now_open: bool = not bool(w.get("doorOpen", false))
+		w["doorOpen"] = now_open
+		map_data.walls[door_idx] = w
+		_emit_log("🚪 %s（寻路与视线已更新）" % ("已推开门" if now_open else "已关上门"))
+		return
+
+	# 3. 检测点击 Token 选中
+	var clicked_tok: PvttTacticalToken = _pick_token_at_screen(screen_pos)
+	if clicked_tok != null and not shift_pressed:
+		selected_token_id = clicked_tok.instance_id
+		_active_path_preview.clear()
+		_rebuild_aoe_overlay()
+		_refresh_token_selection()
+		token_selected.emit(selected_token_id)
+		return
+
+	# 4. 点击地板：执行 3D 多层 A* 寻路移动
+	var hit: Dictionary = _screen_to_world_grid(screen_pos)
+	if not bool(hit.get("hit", false)):
+		return
+	var target_cell: Vector2i = hit["grid"] as Vector2i
+
+	if shift_pressed:
+		var toggled: Dictionary = map_data.toggle_door_near(target_cell)
+		if bool(toggled.get("toggled", false)):
+			_emit_log("🚪 %s" % ("已推开门" if bool(toggled.get("open", false)) else "已关上门"))
+		return
+
+	var active_tok: PvttTacticalToken = get_token(selected_token_id)
+	if active_tok == null:
+		return
+
+	var blocked: Dictionary = {}
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		if tid == active_tok.instance_id:
+			continue
+		var ot: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		if ot.current_hp > 0:
+			blocked[ot.grid_pos] = true
+
+	var path_res: Dictionary = map_data.find_path_3d(active_tok.grid_pos, target_cell, blocked)
+	if not bool(path_res.get("ok", false)):
+		_emit_log("⛔ 无法抵达 (%d,%d)：被墙体、关闭的门、深水阻挡，或需要走楼梯/爬梯。" % [target_cell.x, target_cell.y])
+		return
+
+	var path: Array[Vector2i] = path_res["path"] as Array[Vector2i]
+	var cost_ft: int = int(path_res.get("cost_ft", 0))
+	_active_path_preview = path.duplicate()
+	_rebuild_aoe_overlay()
+	active_tok.start_path_walk(path)
+	_emit_log("👣 %s 寻路移动至 (%d,%d) · 消耗 %d ft" % [active_tok.display_name, target_cell.x, target_cell.y, cost_ft])
+
+func _on_token_step_reached(tok: PvttTacticalToken, cell: Vector2i) -> void:
+	if not _active_path_preview.is_empty() and _active_path_preview[0] == cell:
+		_active_path_preview.remove_at(0)
+		_rebuild_aoe_overlay()
+
+func _on_token_path_finished(tok: PvttTacticalToken, final_cell: Vector2i) -> void:
+	_active_path_preview.clear()
+	_rebuild_aoe_overlay()
+	var bus: Node = get_node_or_null("/root/ActionBus")
+	if bus != null and bus.has_method("dispatch"):
+		bus.call("dispatch", {
+			"type": "move_token",
+			"instance_id": tok.instance_id,
+			"to_grid": final_cell,
+			"skip_undo": true,
+		})
+
+func _emit_log(msg: String) -> void:
+	var bus: Node = get_node_or_null("/root/ActionBus")
+	if bus != null and bus.has_signal("combat_log_emitted"):
+		bus.emit_signal("combat_log_emitted", msg)
+
+# =========================================================================
+# 9. PUBLIC API CONTRACT (PlaytableHUD / ActionBus / CampaignSaveManager)
+# =========================================================================
+func set_tool_mode(mode: ToolMode) -> void:
 	tool_mode = mode
-	if mode == ToolMode.MEASURE:
-		var sel := get_token(_selected_token_id)
-		_measure_origin = sel.grid_pos if sel != null else Vector2i(4, 9)
-	queue_redraw()
+	if mode != ToolMode.SPELL_TARGET:
+		_pending_spell.clear()
+	_rebuild_aoe_overlay()
 
 func toggle_grid() -> bool:
 	show_grid = not show_grid
-	queue_redraw()
+	_rebuild_grid_overlay()
 	return show_grid
 
 func toggle_fog() -> bool:
 	show_fog = not show_fog
-	queue_redraw()
 	return show_fog
 
 func toggle_cutaway() -> bool:
-	cutaway_layers = not cutaway_layers
-	queue_redraw()
-	return cutaway_layers
+	auto_cutaway = not auto_cutaway
+	_build_walls()
+	return auto_cutaway
 
-func begin_spell_targeting(action_data: Dictionary) -> void:
-	_pending_spell_action = action_data.duplicate(true)
+func begin_spell_targeting(action: Dictionary) -> void:
+	_pending_spell = action.duplicate(true)
 	tool_mode = ToolMode.SPELL_TARGET
-	_update_aoe_preview()
-	queue_redraw()
+	_rebuild_aoe_overlay()
 
 func cancel_spell_targeting() -> void:
-	if tool_mode == ToolMode.SPELL_TARGET:
-		_pending_spell_action.clear()
-		_pending_aoe_cells.clear()
-		tool_mode = ToolMode.SELECT_MOVE
-		_update_token_highlights()
-		spell_target_cancelled.emit()
-		queue_redraw()
+	_pending_spell.clear()
+	tool_mode = ToolMode.SELECT_MOVE
+	_rebuild_aoe_overlay()
+	spell_target_cancelled.emit()
 
-# --- ActionBus / CampaignSaveManager 地图契约 ---
+func get_token(token_id: String) -> PvttTacticalToken:
+	if tokens_by_id.has(token_id):
+		return tokens_by_id[token_id] as PvttTacticalToken
+	return null
 
-func get_token(instance_id: String) -> PvttTacticalToken:
-	return tokens_by_id.get(instance_id, null) as PvttTacticalToken
+func get_token_screen_pos(token_id: String) -> Vector2:
+	var tok: PvttTacticalToken = get_token(token_id)
+	if tok != null and _camera != null:
+		return _camera.unproject_position(tok.get_world_center())
+	return size * 0.5
 
-func get_all_tokens() -> Array[PvttTacticalToken]:
-	var out: Array[PvttTacticalToken] = []
-	for t in tokens_by_id.values():
-		if t is PvttTacticalToken:
-			out.append(t as PvttTacticalToken)
-	return out
+func get_caster_screen_pos() -> Vector2:
+	return get_token_screen_pos(selected_token_id)
 
-func has_token_line_of_sight(caster_id: String, target_id: String) -> bool:
-	if _loader == null:
+func has_token_line_of_sight(attacker_id: String, target_id: String) -> bool:
+	var a: PvttTacticalToken = get_token(attacker_id)
+	var b: PvttTacticalToken = get_token(target_id)
+	if a == null or b == null or map_data == null:
 		return true
-	var a := get_token(caster_id)
-	var b := get_token(target_id)
-	if a == null or b == null:
-		return true
-	return _loader.has_line_of_sight(a.grid_pos, b.grid_pos)
+	return map_data.has_line_of_sight(a.grid_pos, b.grid_pos)
 
-func get_token_distance_ft(a_id: String, b_id: String) -> int:
-	var a := get_token(a_id)
-	var b := get_token(b_id)
+func get_token_distance_ft(attacker_id: String, target_id: String) -> int:
+	var a: PvttTacticalToken = get_token(attacker_id)
+	var b: PvttTacticalToken = get_token(target_id)
 	if a == null or b == null:
 		return 0
-	var unit_ft := _loader.grid_unit_ft if _loader != null else 5
-	return maxi(absi(a.grid_pos.x - b.grid_pos.x), absi(a.grid_pos.y - b.grid_pos.y)) * unit_ft
+	var dx: int = absi(a.grid_pos.x - b.grid_pos.x)
+	var dz: int = absi(a.grid_pos.y - b.grid_pos.y)
+	return maxi(dx, dz) * 5
 
-func _is_cell_walkable(cell: Vector2i) -> bool:
-	return _loader != null and _loader.is_in_bounds(cell)
+func compute_auto_cover(_attacker_id: String, _target_id: String) -> String:
+	return "none"
 
-func _is_cell_occupied_by_other(cell: Vector2i, ignore_id: String = "") -> bool:
-	for cid in tokens_by_id.keys():
-		if str(cid) == ignore_id:
+func _is_cell_walkable(gp: Vector2i) -> bool:
+	if map_data == null or not map_data.is_in_bounds(gp):
+		return false
+	return not map_data.is_deep_water_at(float(gp.x) + 0.5, float(gp.y) + 0.5)
+
+func _is_cell_occupied_by_other(gp: Vector2i, ignore_id: String) -> bool:
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		if tid == ignore_id:
 			continue
-		var tok := tokens_by_id[cid] as PvttTacticalToken
-		if tok != null and tok.grid_pos == cell:
+		var tok: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		if tok.current_hp > 0 and tok.grid_pos == gp:
 			return true
 	return false
 
-func refresh_visibility() -> void:
-	queue_redraw()
+func interact_component(_comp_id: String, _actor_id: String) -> Dictionary:
+	return {"ok": false}
 
-func get_caster_screen_pos(actor_id: String = "") -> Vector2:
-	var id := actor_id if not actor_id.is_empty() else str(GameState.get_active_combatant().get("id", GameState.player_id))
-	var tok := get_token(id)
+func trigger_map_portal(_portal_id: String) -> Dictionary:
+	return {"ok": false}
+
+func _get_aoe_cells(center: Vector2i, action: Dictionary) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var rad_ft: int = int(action.get("aoe_radius_ft", 0))
+	var rad_tiles: int = maxi(0, rad_ft / 5)
+	if rad_tiles <= 0:
+		if map_data.is_in_bounds(center):
+			cells.append(center)
+		return cells
+	for dz in range(-rad_tiles, rad_tiles + 1):
+		for dx in range(-rad_tiles, rad_tiles + 1):
+			if dx * dx + dz * dz <= rad_tiles * rad_tiles:
+				var gp := Vector2i(center.x + dx, center.y + dz)
+				if map_data.is_in_bounds(gp):
+					cells.append(gp)
+	return cells
+
+func _on_bus_hp_changed(instance_id: String, new_hp: int, max_hp_val: int) -> void:
+	var tok: PvttTacticalToken = get_token(instance_id)
 	if tok != null:
-		return grid_to_screen_center(tok.grid_pos)
-	return size * 0.5
+		tok.set_hp(new_hp, max_hp_val)
 
-# --- 45° 等距投影坐标换算（严丝合缝贴合 1280x760 HD-2D 底图） ---
-
-func _get_backdrop_rect() -> Rect2:
-	var tex_sz := _backdrop_tex.get_size() if _backdrop_tex != null else Vector2(1280.0, 760.0)
-	var scale_f := minf(maxf(1.0, size.x) / maxf(1.0, tex_sz.x), maxf(1.0, size.y) / maxf(1.0, tex_sz.y))
-	var draw_sz := tex_sz * scale_f
-	var draw_pos := (size - draw_sz) * 0.5
-	return Rect2(draw_pos, draw_sz)
-
-func _iso_corner(gx: float, gz: float) -> Vector2:
-	var br := _get_backdrop_rect()
-	var n := ISO_ORIGIN_N + ISO_STEP_X_N * gx + ISO_STEP_Z_N * gz
-	return br.position + Vector2(n.x * br.size.x, n.y * br.size.y)
-
-func _iso_diamond(gx: int, gz: int, inset: float = 0.0) -> PackedVector2Array:
-	return PackedVector2Array([
-		_iso_corner(float(gx) + inset, float(gz) + inset),
-		_iso_corner(float(gx + 1) - inset, float(gz) + inset),
-		_iso_corner(float(gx + 1) - inset, float(gz + 1) - inset),
-		_iso_corner(float(gx) + inset, float(gz + 1) - inset),
-	])
-
-func grid_to_screen_center(gp: Vector2i) -> Vector2:
-	return _iso_corner(float(gp.x) + 0.5, float(gp.y) + 0.5)
-
-func screen_to_grid(pos: Vector2) -> Vector2i:
-	if _loader == null:
-		return Vector2i(-1, -1)
-	var br := _get_backdrop_rect()
-	if br.size.x <= 1.0 or br.size.y <= 1.0:
-		return Vector2i(-1, -1)
-	var rel := Vector2((pos.x - br.position.x) / br.size.x, (pos.y - br.position.y) / br.size.y) - ISO_ORIGIN_N
-	var det := ISO_STEP_X_N.x * ISO_STEP_Z_N.y - ISO_STEP_X_N.y * ISO_STEP_Z_N.x
-	if absf(det) < 0.0000001:
-		return Vector2i(-1, -1)
-	var gx_f := (rel.x * ISO_STEP_Z_N.y - rel.y * ISO_STEP_Z_N.x) / det
-	var gz_f := (ISO_STEP_X_N.x * rel.y - ISO_STEP_X_N.y * rel.x) / det
-	var gp := Vector2i(int(floor(gx_f)), int(floor(gz_f)))
-	if not _loader.is_in_bounds(gp):
-		return Vector2i(-1, -1)
-	return gp
-
-# --- 内部同步与布局 ---
-
-func _spawn_combatant_tokens() -> void:
-	for ch in get_children():
-		if ch is PvttTacticalToken:
-			remove_child(ch)
-			ch.queue_free()
-	tokens_by_id.clear()
-
-	for c in GameState.combatants:
-		var cid := str(c["id"])
-		var spawn_gp: Vector2i = DEFAULT_SPAWNS.get(cid, Vector2i(6, 7))
-		var tok := PvttTacticalToken.new()
-		tok.setup_from_combatant(c, spawn_gp, float(tile_size_px))
-		tok.clicked.connect(_on_token_clicked)
-		add_child(tok)
-		tokens_by_id[cid] = tok
-	_layout_all_tokens()
-	_update_token_highlights()
-
-func _layout_all_tokens() -> void:
-	var cell_px := _iso_corner(1.0, 0.0).distance_to(_iso_corner(0.0, 0.0))
-	tile_size_px = maxi(32, int(round(cell_px * 1.15)))
-	for tok in tokens_by_id.values():
-		if tok is PvttTacticalToken:
-			var t := tok as PvttTacticalToken
-			var dim := float(tile_size_px) * 1.15
-			t.custom_minimum_size = Vector2(dim, dim)
-			t.size = Vector2(dim, dim)
-			t._layout_sprite()
-			var cpos := grid_to_screen_center(t.grid_pos)
-			t.position = cpos - Vector2(dim * 0.5, dim * 0.74)
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
-		_layout_all_tokens()
-		queue_redraw()
-
-func _on_token_clicked(token_id: String) -> void:
-	if tool_mode == ToolMode.SPELL_TARGET:
-		var tok := get_token(token_id)
-		if tok != null:
-			_hover_grid = tok.grid_pos
-			_update_aoe_preview()
-			_confirm_spell_target()
-		return
-	_select_token(token_id)
-
-func _select_token(token_id: String) -> void:
-	if not tokens_by_id.has(token_id):
-		return
-	_selected_token_id = token_id
-	var tok := get_token(token_id)
-	if tok != null and tool_mode == ToolMode.MEASURE:
-		_measure_origin = tok.grid_pos
-	_recompute_reachable()
-	_update_token_highlights()
-	token_selected.emit(token_id)
-	queue_redraw()
-
-func _update_token_highlights() -> void:
-	var active_id := str(GameState.get_active_combatant().get("id", ""))
-	var target_set: Dictionary = {}
-	if tool_mode == ToolMode.SPELL_TARGET:
-		for cell in _pending_aoe_cells:
-			target_set[cell] = true
-	for cid in tokens_by_id.keys():
-		var tok: PvttTacticalToken = tokens_by_id[cid]
-		tok.set_highlight_state(
-			str(cid) == _selected_token_id,
-			str(cid) == active_id,
-			target_set.has(tok.grid_pos)
-		)
-
-func _recompute_reachable() -> void:
-	_reachable_cells.clear()
-	if _loader == null or _selected_token_id.is_empty():
-		return
-	var tok := get_token(_selected_token_id)
-	if tok == null:
-		return
-	var max_ft := maxi(5, tok.remaining_speed_ft)
-	var queue: Array[Vector2i] = [tok.grid_pos]
-	_reachable_cells[tok.grid_pos] = 0
-	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	while not queue.is_empty():
-		var cur: Vector2i = queue.pop_front()
-		var cur_cost: int = int(_reachable_cells[cur])
-		for d: Vector2i in dirs:
-			var nxt: Vector2i = cur + d
-			if not _loader.is_in_bounds(nxt):
-				continue
-			if _loader.is_edge_blocked(cur, nxt, false):
-				continue
-			var surf := str(_loader.surfaces.get(nxt, ""))
-			var step_cost := 10 if (surf == "oil" or surf == "water" or surf == "ice") else 5
-			var new_cost := cur_cost + step_cost
-			if new_cost <= max_ft and (not _reachable_cells.has(nxt) or new_cost < int(_reachable_cells[nxt])):
-				_reachable_cells[nxt] = new_cost
-				queue.append(nxt)
-
-func _update_aoe_preview() -> void:
-	_pending_aoe_cells.clear()
-	if _loader == null or _pending_spell_action.is_empty():
-		return
-	var center := _hover_grid
-	if not _loader.is_in_bounds(center):
-		_update_token_highlights()
-		return
-	var shape := str(_pending_spell_action.get("aoe_shape", "single"))
-	var radius_tiles := int(_pending_spell_action.get("aoe_radius_tiles", 0))
-	match shape:
-		"sphere":
-			for gx in range(center.x - radius_tiles, center.x + radius_tiles + 1):
-				for gz in range(center.y - radius_tiles, center.y + radius_tiles + 1):
-					var gp := Vector2i(gx, gz)
-					if _loader.is_in_bounds(gp) and Vector2(gx - center.x, gz - center.y).length() <= float(radius_tiles) + 0.35:
-						_pending_aoe_cells.append(gp)
-		"cube":
-			var half := maxi(1, radius_tiles)
-			for gx in range(center.x - half, center.x + half + 1):
-				for gz in range(center.y - half, center.y + half + 1):
-					var gp := Vector2i(gx, gz)
-					if _loader.is_in_bounds(gp):
-						_pending_aoe_cells.append(gp)
-		_:
-			_pending_aoe_cells.append(center)
-	_update_token_highlights()
-
-func _confirm_spell_target() -> void:
-	if _pending_spell_action.is_empty() or _loader == null or not _loader.is_in_bounds(_hover_grid):
-		return
-	var act := _pending_spell_action.duplicate(true)
-	var target_grid := _hover_grid
-	var hit_ids: Array[String] = []
-	var cell_set: Dictionary = {}
-	for gp in _pending_aoe_cells:
-		cell_set[gp] = true
-	for cid in tokens_by_id.keys():
-		var tok: PvttTacticalToken = tokens_by_id[cid]
-		if cell_set.has(tok.grid_pos):
-			hit_ids.append(str(cid))
-
-	var reactions: Array[String] = []
-	if str(act.get("dmg_type", "")) == "火焰":
-		var r := maxi(1, int(act.get("aoe_radius_tiles", 1)))
-		reactions = _loader.apply_fire_reaction(target_grid, r)
-
-	var caster_screen := get_caster_screen_pos()
-	var target_screen := grid_to_screen_center(target_grid)
-
-	var active_tok := get_token(str(GameState.get_active_combatant().get("id", GameState.player_id)))
-	if active_tok != null:
-		active_tok.play_anim("attack", target_screen.x - caster_screen.x)
-
-	_pending_spell_action.clear()
-	_pending_aoe_cells.clear()
-	tool_mode = ToolMode.SELECT_MOVE
-	_update_token_highlights()
-	queue_redraw()
-	spell_target_confirmed.emit(act, caster_screen, target_screen, target_grid, hit_ids, reactions)
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		var gp := screen_to_grid((event as InputEventMouseMotion).position)
-		if gp != _hover_grid:
-			_hover_grid = gp
-			if tool_mode == ToolMode.SPELL_TARGET:
-				_update_aoe_preview()
-			queue_redraw()
-	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			if tool_mode == ToolMode.SPELL_TARGET:
-				cancel_spell_targeting()
-				accept_event()
-			return
-		if mb.button_index != MOUSE_BUTTON_LEFT:
-			return
-		var gp := screen_to_grid(mb.position)
-		if _loader == null or not _loader.is_in_bounds(gp):
-			return
-
-		if tool_mode == ToolMode.SPELL_TARGET:
-			_hover_grid = gp
-			_update_aoe_preview()
-			_confirm_spell_target()
-			accept_event()
-			return
-
-		if tool_mode == ToolMode.MEASURE:
-			_measure_origin = gp
-			queue_redraw()
-			accept_event()
-			return
-
-		if mb.shift_pressed:
-			var door := _loader.toggle_door_near(gp)
-			if not door.is_empty():
-				var is_open := bool(door.get("doorOpen", false))
-				if ActionBus != null:
-					ActionBus.dispatch({
-						"type": "TOGGLE_DOOR",
-						"prop_id": "door_%d_%d" % [int(door["x"]), int(door["z"])],
-						"is_open": is_open,
-					})
-				_recompute_reachable()
-				queue_redraw()
-				accept_event()
-				return
-
-		var sel := get_token(_selected_token_id)
-		if sel != null and _reachable_cells.has(gp) and gp != sel.grid_pos:
-			if not _is_cell_occupied_by_other(gp, sel.instance_id):
-				var move_cost := int(_reachable_cells[gp])
-				sel.remaining_speed_ft = maxi(0, sel.remaining_speed_ft - move_cost)
-				if ActionBus != null:
-					ActionBus.dispatch({
-						"type": "MOVE_TOKEN",
-						"instance_id": sel.instance_id,
-						"to_grid": gp,
-					})
-				else:
-					_move_token_visual(sel.instance_id, gp)
-				accept_event()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if tool_mode == ToolMode.SPELL_TARGET and event.is_action_pressed("ui_cancel"):
-		cancel_spell_targeting()
-		get_viewport().set_input_as_handled()
-
-func _on_bus_token_moved(instance_id: String, to_grid: Vector2i) -> void:
-	_move_token_visual(instance_id, to_grid)
-
-func _move_token_visual(instance_id: String, to_grid: Vector2i) -> void:
-	var tok := get_token(instance_id)
-	if tok == null:
-		return
-	var old_screen := grid_to_screen_center(tok.grid_pos)
-	var new_screen := grid_to_screen_center(to_grid)
-	tok.play_anim("walk", new_screen.x - old_screen.x)
-	tok.set_grid_pos(to_grid, float(tile_size_px))
-	var target_pos := new_screen - Vector2(tok.size.x * 0.5, tok.size.y * 0.74)
-	var tw := create_tween()
-	tw.tween_property(tok, "position", target_pos, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.finished.connect(func(): tok.play_anim("idle"))
-	_recompute_reachable()
-	queue_redraw()
-
-func _on_bus_door_toggled(_prop_id: String, _is_open: bool) -> void:
-	_recompute_reachable()
-	queue_redraw()
-
-func _on_vitals_changed(actor_id: String) -> void:
-	var tok := get_token(actor_id)
-	var c := GameState.get_combatant(actor_id)
-	if tok != null and not c.is_empty():
-		tok.update_hp(int(c["hp"]), int(c["max_hp"]))
-		tok.update_temp_hp(int(c.get("temp_hp", 0)))
-
-func _on_turn_changed(_round_num: int, _active_idx: int) -> void:
-	var active_id := str(GameState.get_active_combatant().get("id", ""))
-	var tok := get_token(active_id)
+func _on_bus_conditions_changed(instance_id: String, conds: Array, _exh: int) -> void:
+	var tok: PvttTacticalToken = get_token(instance_id)
 	if tok != null:
-		tok.remaining_speed_ft = tok.base_speed_ft
-		_select_token(active_id)
-	else:
-		_update_token_highlights()
-		queue_redraw()
+		tok.set_conditions(conds)
 
-func _on_conditions_changed(actor_id: String, conditions: Array, exhaustion_level: int) -> void:
-	var tok := get_token(actor_id)
-	if tok != null:
-		tok.update_conditions(conditions, exhaustion_level)
-
-# --- 等距绘制：HD-2D 底图 + 45° 菱形网格 / 地表 / 门窗 / 迷雾 / AoE ---
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), PvttTokens.COL_OBSIDIAN, true)
-	if _backdrop_tex != null:
-		draw_texture_rect(_backdrop_tex, _get_backdrop_rect(), false)
-	draw_rect(Rect2(Vector2.ZERO, size), _biome_tint, true)
-
-	if _loader == null:
-		return
-
-	var cols := _loader.map_size.x
-	var rows := _loader.map_size.y
-
-	# 1. Elemental Surfaces (isometric diamonds)
-	for gp_var in _loader.surfaces.keys():
-		var gp: Vector2i = gp_var
-		var stype := str(_loader.surfaces[gp_var])
-		var scol := Color(0.12, 0.10, 0.09, 0.42)
-		match stype:
-			"fire": scol = Color(0.95, 0.35, 0.10, 0.48)
-			"water": scol = Color(0.18, 0.52, 0.78, 0.40)
-			"ice": scol = Color(0.62, 0.88, 0.98, 0.40)
-			"steam": scol = Color(0.85, 0.88, 0.92, 0.35)
-		draw_colored_polygon(_iso_diamond(gp.x, gp.y, 0.06), scol)
-
-	# 2. Reachable 5ft Movement Cells (isometric emerald diamonds)
-	if tool_mode == ToolMode.SELECT_MOVE and not _reachable_cells.is_empty():
-		for gp_var in _reachable_cells.keys():
-			var gp: Vector2i = gp_var
-			draw_colored_polygon(_iso_diamond(gp.x, gp.y, 0.06), Color(0.31, 0.55, 0.38, 0.22))
-
-	# 3. 5ft Isometric Grid Lines
-	if show_grid:
-		var gcol := Color(0.85, 0.65, 0.34, 0.22)
-		for gx in range(cols + 1):
-			draw_line(_iso_corner(float(gx), 0.0), _iso_corner(float(gx), float(rows)), gcol, 1.0, true)
-		for gz in range(rows + 1):
-			draw_line(_iso_corner(0.0, float(gz)), _iso_corner(float(cols), float(gz)), gcol, 1.0, true)
-
-	# 4. Interactive Doors & Windows (drawn along isometric tile edges)
-	for w in _loader.walls:
-		var wx := int(w.get("x", 0))
-		var wz := int(w.get("z", 0))
-		var dir := str(w.get("dir", "n")).to_lower()
-		var opening := str(w.get("opening", "none")).to_lower()
-		if opening == "none":
-			continue
-		var door_open := bool(w.get("doorOpen", false))
-		var a := _iso_corner(float(wx), float(wz))
-		var b := _iso_corner(float(wx + 1), float(wz))
-		match dir:
-			"s":
-				a = _iso_corner(float(wx), float(wz + 1))
-				b = _iso_corner(float(wx + 1), float(wz + 1))
-			"w":
-				a = _iso_corner(float(wx), float(wz))
-				b = _iso_corner(float(wx), float(wz + 1))
-			"e":
-				a = _iso_corner(float(wx + 1), float(wz))
-				b = _iso_corner(float(wx + 1), float(wz + 1))
-		if opening == "door":
-			var dcol := PvttTokens.COL_EMERALD if door_open else PvttTokens.COL_BRASS_BRIGHT
-			draw_line(a, b, dcol, 2.5 if door_open else 4.5, true)
-		elif opening == "window":
-			draw_line(a, b, PvttTokens.COL_ARCANE, 3.0, true)
-
-	# 5. Fog of War (LOS-blocked isometric diamonds)
-	if show_fog:
-		var origin_tok := get_token(_selected_token_id)
-		var origin_gp := origin_tok.grid_pos if origin_tok != null else Vector2i(4, 9)
-		for gx in range(cols):
-			for gz in range(rows):
-				var gp := Vector2i(gx, gz)
-				if not _loader.has_line_of_sight(origin_gp, gp):
-					draw_colored_polygon(_iso_diamond(gx, gz, 0.0), Color(0.05, 0.04, 0.03, 0.72))
-
-	# 6. Spell AoE Targeting Preview (isometric diamonds)
-	if tool_mode == ToolMode.SPELL_TARGET and not _pending_aoe_cells.is_empty():
-		var is_harm := str(_pending_spell_action.get("kind", "")) in ["save", "attack", "auto"]
-		var fill_col := Color(0.72, 0.23, 0.23, 0.36) if is_harm else Color(0.34, 0.71, 0.83, 0.36)
-		var border_col := PvttTokens.COL_CRIMSON if is_harm else PvttTokens.COL_ARCANE
-		for gp in _pending_aoe_cells:
-			var pts := _iso_diamond(gp.x, gp.y, 0.04)
-			draw_colored_polygon(pts, fill_col)
-			pts.append(pts[0])
-			draw_polyline(pts, border_col, 1.5, true)
-
-	# 7. Hover Isometric Diamond & 5ft Measure Line
-	if _loader.is_in_bounds(_hover_grid):
-		var hpts := _iso_diamond(_hover_grid.x, _hover_grid.y, 0.02)
-		hpts.append(hpts[0])
-		draw_polyline(hpts, PvttTokens.COL_BRASS_BRIGHT, 2.0, true)
-		if tool_mode == ToolMode.MEASURE and _loader.is_in_bounds(_measure_origin):
-			var p_from := grid_to_screen_center(_measure_origin)
-			var p_to := grid_to_screen_center(_hover_grid)
-			draw_line(p_from, p_to, PvttTokens.COL_BRASS_BRIGHT, 2.5, true)
-			var dist_tiles := maxi(absi(_hover_grid.x - _measure_origin.x), absi(_hover_grid.y - _measure_origin.y))
-			var dist_ft := dist_tiles * _loader.grid_unit_ft
-			var mid := (p_from + p_to) * 0.5 + Vector2(8, -8)
-			var font := ThemeDB.fallback_font
-			if font != null:
-				draw_string(font, mid, "%d ft" % dist_ft, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PvttTokens.COL_BRASS_BRIGHT)
+func _on_gs_turn_changed(active_id: String, _round_num: int) -> void:
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		var tok: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		tok.is_active_turn = (tid == active_id)
+	if tokens_by_id.has(active_id):
+		selected_token_id = active_id
+		_refresh_token_selection()

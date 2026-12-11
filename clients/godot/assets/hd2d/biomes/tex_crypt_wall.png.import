@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwhiip7dag22v"
-path="res://.godot/imported/wizard_sheet.png-67702bfde0e52fba323aaf5652588d0a.ctex"
+uid="uid://b28adx4l7u2mg"
+path="res://.godot/imported/tex_crypt_wall.png-0ee540f08395a765be44e6b0973b8ddd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/wizard_sheet.png"
-dest_files=["res://.godot/imported/wizard_sheet.png-67702bfde0e52fba323aaf5652588d0a.ctex"]
+source_file="res://assets/hd2d/biomes/tex_crypt_wall.png"
+dest_files=["res://.godot/imported/tex_crypt_wall.png-0ee540f08395a765be44e6b0973b8ddd.ctex"]
 
 [params]
 

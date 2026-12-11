@@ -283,7 +283,7 @@ func _build_left_tool_rail() -> void:
 		v.add_child(btn)
 		_tool_buttons.append(btn)
 	_select_tool(0)
-	_set_toggle_btn_visual(4, true) # 5ft grid defaults to ON
+	_set_toggle_btn_visual(4, false) # 5ft grid defaults to OFF
 
 func _build_right_log_drawer() -> void:
 	_log_drawer = PanelContainer.new()
@@ -848,16 +848,16 @@ func _on_tool_rail_pressed(idx: int) -> void:
 				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.DRAW)
 		3:
 			if _tactical_map != null:
-				var on := _tactical_map.toggle_fog()
+				var on: bool = _tactical_map.toggle_fog()
 				_set_toggle_btn_visual(3, on)
 				_append_log_card("地图", "战争迷雾", "已%s动态视线迷雾（基于当前选中 Token）。" % ("开启" if on else "关闭"), "#56B4D3")
 		4:
 			if _tactical_map != null:
-				var on := _tactical_map.toggle_grid()
+				var on: bool = _tactical_map.toggle_grid()
 				_set_toggle_btn_visual(4, on)
 		5:
 			if _tactical_map != null:
-				var on := _tactical_map.toggle_cutaway()
+				var on: bool = _tactical_map.toggle_cutaway()
 				_set_toggle_btn_visual(5, on)
 				_append_log_card("地图", "楼层切墙", "高台/二层切墙已%s。" % ("开启" if on else "关闭"), "#D8A657")
 		6:

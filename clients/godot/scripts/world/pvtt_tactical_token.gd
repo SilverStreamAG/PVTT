@@ -1,252 +1,339 @@
-extends Control
+extends Node3D
 class_name PvttTacticalToken
-## PVTT 2D 等距像素战棋 Token（全身序列帧动画 + BG3 鎏金底座环 + 血条）
-## 完整实现 ActionBus / CombatWorkflowCPR / CampaignSaveManager 所需的 Token 接口契约。
+## PVTT HD-2D 3D 战术 Token 实体
+## - 拥有 8 帧高清像素精灵表（fighter_8f_hd.png / wizard_8f_hd.png）的角色：以 NearestFilter Billboard Sprite3D 驱动 Idle/Walk/Attack 动画
+## - 暂无 8 帧精灵表的敌方/NPC：以立牌式 portrait 头像渲染，与 3D 深度排序完全统一
 
-signal clicked(token_id: String)
+signal token_clicked(token: PvttTacticalToken)
+signal step_reached(token: PvttTacticalToken, grid_cell: Vector2i)
+signal path_finished(token: PvttTacticalToken, final_cell: Vector2i)
 
-const FIGHTER_SHEET := "res://assets/sprites/fighter_sheet.png"
-const WIZARD_SHEET := "res://assets/sprites/wizard_sheet.png"
-
-const ANIM_SPECS := {
-	"fighter": {"idle": [0, 4, 6.0], "walk": [1, 4, 9.0], "attack": [2, 6, 14.0]},
-	"wizard": {"idle": [0, 4, 6.0], "walk": [1, 4, 9.0], "attack": [3, 6, 12.0]},
-}
+const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/fighter_8f_hd.png"
+const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_8f_hd.png"
 
 var instance_id: String = ""
-var asset_id: String = ""
-var character_ref: String = ""
-var token_name: String = ""
-var faction: String = "player" # "player" | "enemy" | "neutral"
+var display_name: String = ""
+var team: String = "player" # "player" | "enemy" | "npc"
 var grid_pos: Vector2i = Vector2i.ZERO
-var size_tiles: int = 1
-var hp: int = 10
-var max_hp: int = 10
+var elevation_ft: int = 0
+var current_hp: int = 30
+var max_hp: int = 30
 var temp_hp: int = 0
-var ac: int = 10
+var ac: int = 15
+var speed_ft: int = 30
 var base_speed_ft: int = 30
 var remaining_speed_ft: int = 30
-var elevation_ft: int = 0
-var conditions: Array = []
-var exhaustion_level: int = 0
-var turn_resources: Dictionary = {"action": true, "bonus": true, "reaction": true}
-var character_data: Dictionary = {}
+var remaining_move_ft: int = 30
+var conditions: Array[String] = []
+var character_data: CharacterData = null
+var portrait_path: String = ""
+var sprite_sheet_path: String = ""
+var uses_8f_sprite: bool = false
 
-var _portrait_tex: Texture2D
-var _sprite: Sprite2D
-var _role_key: String = "fighter"
-var _use_sheet: bool = false
-var _anim_state: String = "idle"
-var _anim_timer: float = 0.0
+var is_active_turn: bool = false:
+	set(v):
+		is_active_turn = v
+		_refresh_ring_visual()
+var is_selected: bool = false:
+	set(v):
+		is_selected = v
+		_refresh_ring_visual()
+
+# 3D 路径行走与 8 帧动画状态
+var _walk_path: Array[Vector2i] = []
+var _height_sampler: Callable = Callable()
+var _anim_state: String = "idle" # "idle" | "walk" | "attack"
 var _anim_frame: int = 0
-var _is_selected: bool = false
-var _is_active_turn: bool = false
-var _is_targeted: bool = false
-var _tile_px: float = 54.0
+var _anim_timer: float = 0.0
+var _facing: int = 1 # 1 = right, -1 = left
+var _pulse_time: float = 0.0
+var _hit_flash_time: float = 0.0
 
-func setup_from_combatant(c: Dictionary, start_grid: Vector2i, tile_px: float) -> void:
-	instance_id = str(c.get("id", "token"))
-	token_name = str(c.get("name", instance_id))
-	faction = "player" if bool(c.get("ally", false)) else "enemy"
-	grid_pos = start_grid
-	hp = int(c.get("hp", 10))
-	max_hp = maxi(1, int(c.get("max_hp", 10)))
-	temp_hp = int(c.get("temp_hp", 0))
-	ac = int(c.get("ac", 10))
-	base_speed_ft = int(c.get("speed_ft", 30))
-	remaining_speed_ft = base_speed_ft
-	conditions = (c.get("conditions", []) as Array).duplicate()
-	exhaustion_level = int(c.get("exhaustion_level", 0))
-	turn_resources = (c.get("action_economy", {"action": true, "bonus": true, "reaction": true}) as Dictionary).duplicate(true)
-	asset_id = str(c.get("portrait", ""))
-	if not asset_id.is_empty() and ResourceLoader.exists(asset_id):
-		_portrait_tex = load(asset_id)
+# 3D 视觉节点
+var _sprite: Sprite3D
+var _ring_mesh: MeshInstance3D
+var _ring_mat: StandardMaterial3D
+var _shadow_mesh: MeshInstance3D
+var _hp_bg: MeshInstance3D
+var _hp_fill: MeshInstance3D
+var _hp_fill_mat: StandardMaterial3D
 
-	_tile_px = tile_px
-	var dim := Vector2(tile_px * 1.15, tile_px * 1.15)
-	custom_minimum_size = dim
-	size = dim
-	tooltip_text = "%s (HP %d/%d, AC %d)" % [token_name, hp, max_hp, ac]
-	mouse_filter = Control.MOUSE_FILTER_PASS
+func _ready() -> void:
+	_build_visuals()
 
-	_setup_animated_sprite()
-	queue_redraw()
+func setup(cfg: Dictionary, height_sampler: Callable = Callable()) -> void:
+	instance_id = str(cfg.get("id", ""))
+	display_name = str(cfg.get("name", "Unit"))
+	team = str(cfg.get("team", "player"))
+	var gp_var: Variant = cfg.get("grid_pos", Vector2i.ZERO)
+	if gp_var is Vector2i:
+		grid_pos = gp_var as Vector2i
+	max_hp = maxi(1, int(cfg.get("max_hp", 30)))
+	current_hp = clampi(int(cfg.get("hp", max_hp)), 0, max_hp)
+	temp_hp = maxi(0, int(cfg.get("temp_hp", 0)))
+	ac = int(cfg.get("ac", 15))
+	speed_ft = maxi(5, int(cfg.get("speed_ft", 30)))
+	base_speed_ft = speed_ft
+	remaining_speed_ft = speed_ft
+	remaining_move_ft = speed_ft
+	portrait_path = str(cfg.get("portrait", ""))
+	sprite_sheet_path = str(cfg.get("sprite_sheet", ""))
+	_facing = int(cfg.get("facing", 1 if team == "player" else -1))
+	_height_sampler = height_sampler
 
-func _setup_animated_sprite() -> void:
-	if _sprite != null:
-		_sprite.queue_free()
-		_sprite = null
-	_use_sheet = false
+	# 自动匹配高清 8 帧像素小人
+	if sprite_sheet_path.is_empty():
+		var lid: String = instance_id.to_lower()
+		var lname: String = display_name.to_lower()
+		if lid.contains("paladin") or lid.contains("fighter") or lname.contains("战士") or lname.contains("圣骑士") or lname.contains("奥德里克"):
+			sprite_sheet_path = HERO_FIGHTER_TEX
+		elif lid.contains("wizard") or lid.contains("mage") or lid.contains("ranger") or lname.contains("法师") or lname.contains("游侠") or lname.contains("艾尔德林") or lname.contains("西尔维娅"):
+			sprite_sheet_path = HERO_WIZARD_TEX
 
-	var cls_str := str(character_data.get("class", "")).to_lower()
-	var is_caster := (instance_id == "eldrin" or instance_id == "sylvia" or "wizard" in asset_id or "ranger" in asset_id or "wizard" in cls_str)
-	var is_martial := (instance_id == "aldrich" or instance_id == "orc_berserker" or instance_id == "goblin_archer" or "paladin" in asset_id or "orc" in asset_id or "goblin" in asset_id)
+	uses_8f_sprite = (not sprite_sheet_path.is_empty()) and ResourceLoader.exists(sprite_sheet_path)
 
-	var sheet_path := ""
-	var vframes := 3
-	if is_caster and ResourceLoader.exists(WIZARD_SHEET):
-		sheet_path = WIZARD_SHEET
-		_role_key = "wizard"
-		vframes = 4
-	elif is_martial and ResourceLoader.exists(FIGHTER_SHEET):
-		sheet_path = FIGHTER_SHEET
-		_role_key = "fighter"
-		vframes = 3
+	if is_inside_tree():
+		_build_visuals()
+		snap_to_grid(grid_pos)
 
-	if not sheet_path.is_empty():
-		var tex := load(sheet_path) as Texture2D
-		if tex != null:
-			_sprite = Sprite2D.new()
-			_sprite.texture = tex
-			_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_sprite.hframes = 6
-			_sprite.vframes = vframes
-			_sprite.frame = 0
-			_sprite.flip_h = (faction == "enemy")
-			if faction == "enemy":
-				_sprite.modulate = Color(1.0, 0.78, 0.72, 1.0)
-			add_child(_sprite)
-			_use_sheet = true
-			_layout_sprite()
+func _build_visuals() -> void:
+	for c in get_children():
+		c.queue_free()
 
-func _layout_sprite() -> void:
-	if _sprite == null:
-		return
-	var scale_f := clampf(size.x / 34.0, 1.25, 2.5)
-	_sprite.scale = Vector2(scale_f, scale_f)
-	_sprite.position = Vector2(size.x * 0.5, size.y * 0.54)
+	# 1. 脚底柔和阴影盘
+	_shadow_mesh = MeshInstance3D.new()
+	var shad_cyl := CylinderMesh.new()
+	shad_cyl.top_radius = 0.34
+	shad_cyl.bottom_radius = 0.34
+	shad_cyl.height = 0.02
+	shad_cyl.radial_segments = 16
+	_shadow_mesh.mesh = shad_cyl
+	var shad_mat := StandardMaterial3D.new()
+	shad_mat.albedo_color = Color(0.05, 0.04, 0.03, 0.48)
+	shad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shadow_mesh.material_override = shad_mat
+	_shadow_mesh.position = Vector3(0.0, 0.015, 0.0)
+	add_child(_shadow_mesh)
+
+	# 2. 脚底圆环（阵营/选中/当前回合脉冲）
+	_ring_mesh = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.33
+	torus.outer_radius = 0.42
+	torus.rings = 24
+	torus.ring_segments = 8
+	_ring_mesh.mesh = torus
+	_ring_mesh.scale = Vector3(1.0, 0.16, 1.0)
+	_ring_mesh.position = Vector3(0.0, 0.035, 0.0)
+	_ring_mat = StandardMaterial3D.new()
+	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ring_mesh.material_override = _ring_mat
+	add_child(_ring_mesh)
+
+	# 3. 角色主体 Sprite3D
+	_sprite = Sprite3D.new()
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_sprite.alpha_scissor_threshold = 0.25
+	_sprite.shaded = false
+
+	if uses_8f_sprite:
+		var tex: Texture2D = load(sprite_sheet_path) as Texture2D
+		_sprite.texture = tex
+		_sprite.hframes = 8
+		_sprite.vframes = 2
+		_sprite.frame_coords = Vector2i(0, 0)
+		# 128px 帧高 -> 1.55 世界单位高（与 hd2d-map-toolkit sp.scale.set(1.55, 1.55, 1) 一致）
+		_sprite.pixel_size = 1.55 / 128.0
+		_sprite.position = Vector3(0.0, 0.72, 0.0)
+	else:
+		# 暂无 8 帧精灵表的单位：立牌式头像（待后续补齐怪物精灵表）
+		if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path):
+			var ptex: Texture2D = load(portrait_path) as Texture2D
+			_sprite.texture = ptex
+			var th: float = float(maxi(1, ptex.get_height()))
+			_sprite.pixel_size = 0.92 / th
+		_sprite.position = Vector3(0.0, 0.52, 0.0)
+
+	_sprite.flip_h = _facing < 0
+	add_child(_sprite)
+
+	# 4. 轻量 3D 头顶血条（不挡角色）
+	var bar_y: float = 1.44 if uses_8f_sprite else 1.12
+	_hp_bg = MeshInstance3D.new()
+	var bg_box := BoxMesh.new()
+	bg_box.size = Vector3(0.74, 0.07, 0.02)
+	_hp_bg.mesh = bg_box
+	var bg_mat := StandardMaterial3D.new()
+	bg_mat.albedo_color = Color(0.08, 0.06, 0.05, 0.85)
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_bg.material_override = bg_mat
+	_hp_bg.position = Vector3(0.0, bar_y, 0.0)
+	add_child(_hp_bg)
+
+	_hp_fill = MeshInstance3D.new()
+	var fill_box := BoxMesh.new()
+	fill_box.size = Vector3(0.70, 0.045, 0.025)
+	_hp_fill.mesh = fill_box
+	_hp_fill_mat = StandardMaterial3D.new()
+	_hp_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hp_fill_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hp_fill.material_override = _hp_fill_mat
+	_hp_fill.position = Vector3(0.0, bar_y, 0.0)
+	add_child(_hp_fill)
+
+	_refresh_ring_visual()
+	_refresh_hp_visual()
+
+func snap_to_grid(gp: Vector2i) -> void:
+	grid_pos = gp
+	var wy: float = _sample_height(gp)
+	position = Vector3(float(gp.x) + 0.5, wy, float(gp.y) + 0.5)
+	elevation_ft = int(round(wy / PvttMapV4Loader.LAYER_H * 5.0))
+
+func set_grid_pos(gp: Vector2i) -> void:
+	_walk_path.clear()
+	snap_to_grid(gp)
+
+func start_path_walk(path: Array[Vector2i]) -> void:
+	_walk_path = path.duplicate()
+	if not _walk_path.is_empty():
+		_anim_state = "walk"
+		_anim_frame = 0
+		_anim_timer = 0.0
+
+func play_attack_anim(target_world: Vector3 = Vector3.ZERO) -> void:
+	if target_world != Vector3.ZERO:
+		var dx: float = target_world.x - position.x
+		if absf(dx) > 0.05:
+			_facing = 1 if dx >= 0.0 else -1
+			if _sprite != null:
+				_sprite.flip_h = _facing < 0
+	if uses_8f_sprite:
+		_anim_state = "attack"
+		_anim_frame = 0
+		_anim_timer = 0.0
+
+func play_hit_flash() -> void:
+	_hit_flash_time = 0.22
+
+func set_hp(new_hp: int, new_max: int = -1, new_temp: int = -1) -> void:
+	if new_max > 0:
+		max_hp = new_max
+	current_hp = clampi(new_hp, 0, max_hp)
+	if new_temp >= 0:
+		temp_hp = new_temp
+	_refresh_hp_visual()
+
+func set_conditions(conds: Array) -> void:
+	conditions.clear()
+	for c in conds:
+		conditions.append(str(c))
+
+func get_world_center() -> Vector3:
+	return position + Vector3(0.0, 0.72 if uses_8f_sprite else 0.50, 0.0)
+
+func _sample_height(gp: Vector2i) -> float:
+	if _height_sampler.is_valid():
+		return float(_height_sampler.call(gp))
+	return 0.22
 
 func _process(delta: float) -> void:
-	if not _use_sheet or _sprite == null:
-		return
-	var role_map: Dictionary = ANIM_SPECS.get(_role_key, ANIM_SPECS["fighter"])
-	var spec: Array = role_map.get(_anim_state, role_map["idle"])
-	var row: int = int(spec[0])
-	var count: int = int(spec[1])
-	var fps: float = float(spec[2])
-	_anim_timer += delta * fps
-	if _anim_timer >= 1.0:
-		var steps := int(_anim_timer)
-		_anim_timer -= float(steps)
-		if _anim_state == "attack" and _anim_frame + steps >= count:
-			_anim_state = "idle"
-			_anim_frame = 0
+	var dt: float = minf(delta, 0.05)
+	_pulse_time += dt
+
+	# 1. 沿 3D 路径平滑行走（与 hd2d-map-toolkit L2333-L2348 一致）
+	if not _walk_path.is_empty():
+		var nxt: Vector2i = _walk_path[0]
+		var tx: float = float(nxt.x) + 0.5
+		var tz: float = float(nxt.y) + 0.5
+		var ty: float = _sample_height(nxt)
+		var dx: float = tx - position.x
+		var dz: float = tz - position.z
+		var dist: float = sqrt(dx * dx + dz * dz)
+		var move_speed: float = 3.8
+		if absf(dx) > 0.01:
+			_facing = 1 if dx >= 0.0 else -1
+			if _sprite != null:
+				_sprite.flip_h = _facing < 0
+		if dist <= move_speed * dt:
+			position = Vector3(tx, ty, tz)
+			grid_pos = nxt
+			elevation_ft = int(round(ty / PvttMapV4Loader.LAYER_H * 5.0))
+			_walk_path.remove_at(0)
+			step_reached.emit(self, nxt)
+			if _walk_path.is_empty():
+				if _anim_state == "walk":
+					_anim_state = "idle"
+					_anim_frame = 0
+				path_finished.emit(self, grid_pos)
 		else:
-			_anim_frame = (_anim_frame + steps) % count
-	_sprite.frame_coords = Vector2i(_anim_frame, row)
+			position.x += (dx / dist) * move_speed * dt
+			position.z += (dz / dist) * move_speed * dt
+			position.y = lerpf(position.y, ty, minf(1.0, dt * 10.0))
+		if _anim_state != "attack":
+			_anim_state = "walk"
 
-func play_anim(state_name: String, facing_x: float = 0.0) -> void:
-	_anim_state = state_name
-	_anim_frame = 0
-	_anim_timer = 0.0
-	if _sprite != null and absf(facing_x) > 1.0:
-		_sprite.flip_h = facing_x < 0.0
+	# 2. 8 帧像素动画更新（行 0 = idle/walk，行 1 = attack）
+	if uses_8f_sprite and _sprite != null:
+		_anim_timer += dt
+		var fps: float = 14.0 if _anim_state == "attack" else (11.0 if _anim_state == "walk" else 3.0)
+		if _anim_timer >= 1.0 / fps:
+			_anim_timer = 0.0
+			if _anim_state == "attack":
+				_anim_frame += 1
+				if _anim_frame >= 8:
+					_anim_state = "idle"
+					_anim_frame = 0
+			elif _anim_state == "walk":
+				_anim_frame = (_anim_frame + 1) % 8
+			else:
+				_anim_frame = (_anim_frame + 1) % 2
+		var row: int = 1 if _anim_state == "attack" else 0
+		_sprite.frame_coords = Vector2i(_anim_frame, row)
 
-func set_grid_pos(new_pos: Vector2i, tile_px: float = 54.0) -> void:
-	grid_pos = new_pos
-	_tile_px = tile_px
-	_layout_sprite()
-	queue_redraw()
+	# 3. 脚底选中/当前回合脉冲
+	if _ring_mesh != null:
+		if is_selected or is_active_turn:
+			var pulse: float = 1.0 + sin(_pulse_time * 5.0) * 0.06
+			_ring_mesh.scale = Vector3(pulse, 0.16, pulse)
+		else:
+			_ring_mesh.scale = Vector3(0.95, 0.16, 0.95)
 
-func update_hp(new_hp: int, new_max: int) -> void:
-	hp = clampi(new_hp, 0, maxi(1, new_max))
-	max_hp = maxi(1, new_max)
-	tooltip_text = "%s (HP %d/%d, AC %d)" % [token_name, hp, max_hp, ac]
-	queue_redraw()
+	# 4. 受击闪白
+	if _hit_flash_time > 0.0 and _sprite != null:
+		_hit_flash_time = maxf(0.0, _hit_flash_time - dt)
+		_sprite.modulate = Color(1.9, 0.55, 0.55, 1.0) if _hit_flash_time > 0.0 else (Color(0.55, 0.55, 0.55, 0.7) if current_hp <= 0 else Color.WHITE)
 
-func update_temp_hp(new_temp: int) -> void:
-	temp_hp = maxi(0, new_temp)
-	queue_redraw()
-
-func update_conditions(new_conds: Array, new_exh: int) -> void:
-	conditions = new_conds.duplicate()
-	exhaustion_level = clampi(new_exh, 0, 6)
-	queue_redraw()
-
-func set_highlight_state(selected: bool, active_turn: bool, targeted: bool = false) -> void:
-	_is_selected = selected
-	_is_active_turn = active_turn
-	_is_targeted = targeted
-	queue_redraw()
-
-func get_turn_resources_snapshot() -> Dictionary:
-	return turn_resources.duplicate(true)
-
-func to_token_data() -> Dictionary:
-	return {
-		"instance_id": instance_id,
-		"asset_id": asset_id,
-		"character_ref": character_ref,
-		"name": token_name,
-		"faction": faction,
-		"grid_pos": grid_pos,
-		"size_tiles": size_tiles,
-		"hp": hp,
-		"max_hp": max_hp,
-		"temp_hp": temp_hp,
-		"ac": ac,
-		"base_speed_ft": base_speed_ft,
-		"remaining_speed_ft": remaining_speed_ft,
-		"elevation_ft": elevation_ft,
-		"conditions": conditions.duplicate(),
-		"exhaustion_level": exhaustion_level,
-		"turn_resources": turn_resources.duplicate(true),
-	}
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit(instance_id)
-
-func _draw() -> void:
-	var foot_center := Vector2(size.x * 0.5, size.y * 0.74)
-	var rx := size.x * 0.34
-	var ry := size.y * 0.16
-	var ring_col := PvttTokens.COL_EMERALD if faction == "player" else PvttTokens.COL_CRIMSON
-
-	# Ground drop shadow ellipse
-	_draw_iso_ellipse(foot_center + Vector2(0, 2.0), rx * 1.05, ry * 1.05, Color(0.03, 0.02, 0.02, 0.55), true)
-
-	# Selection / active-turn / target halo
-	if _is_targeted:
-		_draw_iso_ellipse(foot_center, rx * 1.28, ry * 1.28, PvttTokens.COL_CRIMSON, false, 2.5)
-	elif _is_active_turn:
-		_draw_iso_ellipse(foot_center, rx * 1.24, ry * 1.24, PvttTokens.COL_BRASS_BRIGHT, false, 2.5)
-	elif _is_selected:
-		_draw_iso_ellipse(foot_center, rx * 1.18, ry * 1.18, PvttTokens.COL_ARCANE, false, 2.0)
-
-	# Faction ring under feet
-	_draw_iso_ellipse(foot_center, rx, ry, ring_col, false, 2.2)
-
-	# Fallback medallion portrait for creatures without sprite sheet (e.g., Warg)
-	if not _use_sheet:
-		var center := Vector2(size.x * 0.5, size.y * 0.48)
-		var radius := minf(size.x, size.y) * 0.34
-		draw_circle(center, radius, PvttTokens.COL_WALNUT)
-		if _portrait_tex != null:
-			var icon_sz := radius * 1.5
-			draw_texture_rect(_portrait_tex, Rect2(center - Vector2(icon_sz * 0.5, icon_sz * 0.5), Vector2(icon_sz, icon_sz)), false)
-		draw_arc(center, radius, 0.0, TAU, 28, ring_col, 2.5, true)
-		draw_arc(center, radius - 1.8, 0.0, TAU, 28, PvttTokens.COL_BRASS, 1.0, true)
-
-	# Mini HP bar below feet
-	var bar_w := size.x * 0.68
-	var bar_h := 4.5
-	var bar_pos := Vector2((size.x - bar_w) * 0.5, size.y - 6.0)
-	draw_rect(Rect2(bar_pos, Vector2(bar_w, bar_h)), Color(0.07, 0.06, 0.05, 0.92), true)
-	var hp_ratio := clampf(float(hp) / maxf(1.0, float(max_hp)), 0.0, 1.0)
-	draw_rect(Rect2(bar_pos, Vector2(bar_w * hp_ratio, bar_h)), ring_col, true)
-	if temp_hp > 0:
-		var temp_ratio := clampf(float(temp_hp) / maxf(1.0, float(max_hp)), 0.0, 0.45)
-		draw_rect(Rect2(bar_pos + Vector2(0, -2.0), Vector2(bar_w * temp_ratio, 1.8)), PvttTokens.COL_ARCANE, true)
-	draw_rect(Rect2(bar_pos, Vector2(bar_w, bar_h)), PvttTokens.COL_BRASS_DIM, false, 1.0)
-
-func _draw_iso_ellipse(center: Vector2, rx: float, ry: float, col: Color, filled: bool, width: float = 1.5) -> void:
-	var pts := PackedVector2Array()
-	var segs := 28
-	for i in range(segs + (0 if filled else 1)):
-		var ang := float(i) / float(segs) * TAU
-		pts.append(center + Vector2(cos(ang) * rx, sin(ang) * ry))
-	if filled:
-		draw_colored_polygon(pts, col)
+func _refresh_ring_visual() -> void:
+	if _ring_mat == null:
+		return
+	if is_selected:
+		_ring_mat.albedo_color = Color("#F6C95E")
+		_ring_mat.albedo_color.a = 0.92
+	elif is_active_turn:
+		_ring_mat.albedo_color = Color("#56B4D3")
+		_ring_mat.albedo_color.a = 0.85
+	elif team == "enemy":
+		_ring_mat.albedo_color = Color("#C94A4A")
+		_ring_mat.albedo_color.a = 0.72
 	else:
-		draw_polyline(pts, col, width, true)
+		_ring_mat.albedo_color = Color("#5BA872")
+		_ring_mat.albedo_color.a = 0.68
+
+func _refresh_hp_visual() -> void:
+	if _hp_fill == null or _hp_fill_mat == null:
+		return
+	var ratio: float = clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	_hp_fill.scale.x = maxf(0.01, ratio)
+	_hp_fill.visible = ratio > 0.0
+	if team == "enemy":
+		_hp_fill_mat.albedo_color = Color("#D64B4B")
+	else:
+		_hp_fill_mat.albedo_color = Color("#4EBA72") if ratio > 0.35 else Color("#E69A3A")
+	if _sprite != null and _hit_flash_time <= 0.0:
+		_sprite.modulate = Color(0.55, 0.55, 0.55, 0.7) if current_hp <= 0 else Color.WHITE

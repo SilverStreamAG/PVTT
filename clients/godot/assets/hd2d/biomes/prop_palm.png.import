@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cprd2pxkb6kv1"
-path="res://.godot/imported/fighter_sheet.png-0f1ee5fff7637ff20be4ae3344a42b21.ctex"
+uid="uid://cpp1jdmcqi501"
+path="res://.godot/imported/prop_palm.png-82a0929f6eacc9d204e2f774ea2cea68.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fighter_sheet.png"
-dest_files=["res://.godot/imported/fighter_sheet.png-0f1ee5fff7637ff20be4ae3344a42b21.ctex"]
+source_file="res://assets/hd2d/biomes/prop_palm.png"
+dest_files=["res://.godot/imported/prop_palm.png-82a0929f6eacc9d204e2f774ea2cea68.ctex"]
 
 [params]
 
