@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     自动从 Google Drive (G:\我的云端硬盘\PVTT) 查找最新的增量 .bundle 补丁，
-    拉取合并到本地 main 分支，并同步推送到 GitHub origin/main。
+    清理本地工作区后拉取合并到本地 main 分支，并同步推送到 GitHub origin/main。
 .EXAMPLE
     .\sync_from_drive.ps1
     .\sync_from_drive.ps1 -NoPush
@@ -37,10 +37,14 @@ if (-not $latest) {
 
 Write-Host "[PVTT 同步] 发现最新补丁包: $($latest.Name) ($($latest.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss')))" -ForegroundColor Cyan
 
+Write-Host "[PVTT 同步] 正在清理本地工作区 (git checkout . && git clean -f -fd) ..." -ForegroundColor Yellow
+git checkout .
+git clean -f -fd
+
 Write-Host "[PVTT 同步] 正在合并到 $Branch ..." -ForegroundColor Yellow
 git pull "$($latest.FullName)" $Branch
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[错误] git pull 失败，请检查工作区是否有未提交改动或冲突。" -ForegroundColor Red
+    Write-Host "[错误] git pull 失败，请检查分支状态或冲突。" -ForegroundColor Red
     exit $LASTEXITCODE
 }
 
