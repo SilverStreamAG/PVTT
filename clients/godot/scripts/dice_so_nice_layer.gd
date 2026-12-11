@@ -6,58 +6,48 @@ class_name DiceSoNiceLayer
 const DICE_THEMES := {
 	"sapphire": {
 		"name": "深海苍蓝",
-		"gem_dark": Color("#041126"),
-		"gem_body": Color("#0B2E5C"),
-		"gem_vein": Color("#1CA0CC"),
-		"gem_light": Color("#B6F0FF"),
-		"edge_metal": Color("#DEC074"),
-		"edge_metal_strength": 0.82,
-		"ink": Color("#FCE9B2"),
-		"outline": Color("#0A1320"),
+		"gem_dark": Color("#0b1838"),
+		"gem_body": Color("#154f84"),
+		"gem_vein": Color("#28aec4"),
+		"gem_light": Color("#b2f0df"),
+		"bevel_brass": Color("#B38A51"),
+		"wire_gold": Color("#F3CA86"),
 	},
-	"brass": {
-		"name": "鎏金琥珀",
-		"gem_dark": Color("#211104"),
-		"gem_body": Color("#63320A"),
-		"gem_vein": Color("#D98624"),
-		"gem_light": Color("#FFE6A6"),
-		"edge_metal": Color("#E3C275"),
-		"edge_metal_strength": 0.86,
-		"ink": Color("#FFF4D2"),
-		"outline": Color("#241304"),
+	"emerald": {
+		"name": "冰川翠玉",
+		"gem_dark": Color("#062f36"),
+		"gem_body": Color("#147869"),
+		"gem_vein": Color("#67d6a4"),
+		"gem_light": Color("#eff9bd"),
+		"bevel_brass": Color("#B38A51"),
+		"wire_gold": Color("#F3CA86"),
 	},
 	"crimson": {
 		"name": "绯红石榴",
-		"gem_dark": Color("#240409"),
-		"gem_body": Color("#6B0F1E"),
-		"gem_vein": Color("#D93244"),
-		"gem_light": Color("#FFC2A8"),
-		"edge_metal": Color("#D8B064"),
-		"edge_metal_strength": 0.80,
-		"ink": Color("#FCE19C"),
-		"outline": Color("#220508"),
+		"gem_dark": Color("#310e27"),
+		"gem_body": Color("#77304b"),
+		"gem_vein": Color("#d75d69"),
+		"gem_light": Color("#ffd99b"),
+		"bevel_brass": Color("#B38A51"),
+		"wire_gold": Color("#F3CA86"),
 	},
-	"emerald": {
-		"name": "林间祖母绿",
-		"gem_dark": Color("#041E14"),
-		"gem_body": Color("#0D4F36"),
-		"gem_vein": Color("#25B57A"),
-		"gem_light": Color("#B8FFE0"),
-		"edge_metal": Color("#DFC178"),
-		"edge_metal_strength": 0.80,
-		"ink": Color("#F8E5B0"),
-		"outline": Color("#071C12"),
+	"brass": {
+		"name": "鎏金琥珀",
+		"gem_dark": Color("#281305"),
+		"gem_body": Color("#70380e"),
+		"gem_vein": Color("#df8f2e"),
+		"gem_light": Color("#fff0b5"),
+		"bevel_brass": Color("#B38A51"),
+		"wire_gold": Color("#F3CA86"),
 	},
 	"arcane": {
 		"name": "秘法紫晶",
-		"gem_dark": Color("#120826"),
-		"gem_body": Color("#34186B"),
-		"gem_vein": Color("#8A52F0"),
-		"gem_light": Color("#D6C2FF"),
-		"edge_metal": Color("#C9D6E8"),
-		"edge_metal_strength": 0.84,
-		"ink": Color("#A6EEFF"),
-		"outline": Color("#0B0618"),
+		"gem_dark": Color("#190a36"),
+		"gem_body": Color("#482182"),
+		"gem_vein": Color("#9a62f0"),
+		"gem_light": Color("#e5d4ff"),
+		"bevel_brass": Color("#9BA8B8"),
+		"wire_gold": Color("#E0EAF5"),
 	},
 }
 
@@ -121,42 +111,40 @@ func _build_3d_overlay() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#DDEEFF")
-	sky_mat.sky_horizon_color = Color("#7A94B5")
-	sky_mat.ground_bottom_color = Color("#121722")
-	sky_mat.ground_horizon_color = Color("#343E52")
-	sky_mat.sun_angle_max = 18.0
+	sky_mat.sky_top_color = Color("#1C2F45")
+	sky_mat.sky_horizon_color = Color("#2C4259")
+	sky_mat.ground_bottom_color = Color("#080E16")
+	sky_mat.ground_horizon_color = Color("#162230")
+	sky_mat.sun_angle_max = 12.0
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.65
-	env.ambient_light_energy = 0.72
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_energy = 0.65
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.08
 	env_node.environment = env
 	_viewport.add_child(env_node)
 
-	# 3-Point Studio Gem Lighting: Warm Key + Cool Rim + Subtle Gold Fill
+	# Cetus 3-Point Jeweler Studio Rig: Warm Key + Cool Cyan Rim + Soft Blue Fill
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-58, 32, 0)
-	key_light.light_color = Color("#FFF3DE")
-	key_light.light_energy = 1.85
+	key_light.look_at_from_position(Vector3(-3.7, 5.4, 4.6), Vector3.ZERO, Vector3.UP)
+	key_light.light_color = Color("#FFE6C7")
+	key_light.light_energy = 2.05
 	key_light.shadow_enabled = true
 	_viewport.add_child(key_light)
 
-	var rim_light := OmniLight3D.new()
-	rim_light.position = Vector3(-6.2, 6.8, -4.2)
-	rim_light.light_color = Color("#7CDDF5")
-	rim_light.light_energy = 2.6
-	rim_light.omni_range = 24.0
+	var rim_light := DirectionalLight3D.new()
+	rim_light.look_at_from_position(Vector3(3.6, 1.1, -2.2), Vector3.ZERO, Vector3.UP)
+	rim_light.light_color = Color("#8ADDE2")
+	rim_light.light_energy = 1.35
 	_viewport.add_child(rim_light)
 
-	var fill_light := OmniLight3D.new()
-	fill_light.position = Vector3(5.8, 5.2, 4.0)
-	fill_light.light_color = Color("#FFCA8A")
-	fill_light.light_energy = 1.4
-	fill_light.omni_range = 22.0
+	var fill_light := DirectionalLight3D.new()
+	fill_light.look_at_from_position(Vector3(-0.9, -1.1, 3.1), Vector3.ZERO, Vector3.UP)
+	fill_light.light_color = Color("#A2C5F1")
+	fill_light.light_energy = 0.62
 	_viewport.add_child(fill_light)
 
 	# Top-down Perspective Camera looking at the invisible glass dice table
