@@ -273,12 +273,12 @@ func _recompute_reachable() -> void:
 	var max_ft := maxi(5, tok.remaining_speed_ft)
 	var queue: Array[Vector2i] = [tok.grid_pos]
 	_reachable_cells[tok.grid_pos] = 0
-	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
 		var cur_cost: int = int(_reachable_cells[cur])
-		for d in dirs:
-			var nxt := cur + d
+		for d: Vector2i in dirs:
+			var nxt: Vector2i = cur + d
 			if not _loader.is_in_bounds(nxt):
 				continue
 			if _loader.is_edge_blocked(cur, nxt, false):
