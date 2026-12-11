@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>D&D 5r · BG3-HD2D 关卡工具（44项统一高精像素素材版）</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #14171f; color: #e8e2d5; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #viewport { position: relative; flex: 1; height: 100%; overflow: hidden; background: #14171f; }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .panel-scroll::-webkit-scrollbar { width: 5px; }
+  .panel-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 106, 0.35); border-radius: 99px; }
+  .tool-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 5px 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03); color: #d6cfc2; font-size: 11px; cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .tool-btn:hover { background: rgba(212, 175, 106, 0.14); border-color: rgba(212, 175, 106, 0.45); }
+  .tool-btn.active { background: rgba(212, 175, 106, 0.24); border-color: #e6b85c; color: #fff6df; box-shadow: 0 0 0 1px rgba(230,184,92,0.35); }
+  .tool-thumb { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; border-radius: 4px; }
+  .biome-pill {
+    padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #cfc7b8;
+    transition: all 0.15s ease;
+  }
+  .biome-pill:hover { background: rgba(255,255,255,0.1); }
+  .biome-pill.active { background: linear-gradient(135deg, #b88234, #d9a44c); color: #19140c; border-color: #f4d084; }
+  .mode-tab {
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; color: #b8b2a6; transition: all 0.15s;
+  }
+  .mode-tab.active { background: #2e3748; color: #f6e7c5; border-color: rgba(230,184,92,0.5); }
+  .sub-tab {
+    flex: 1; padding: 6px 2px; font-size: 11px; font-weight: 600; text-align: center; cursor: pointer;
+    color: #9fa4b0; border-bottom: 2px solid transparent; transition: all 0.12s;
+  }
+  .sub-tab.active { color: #f5d287; border-bottom-color: #e6b85c; background: rgba(230,184,92,0.08); }
+  .layer-btn {
+    flex: 1; padding: 4px 0; border-radius: 6px; font-size: 11px; font-weight: 600; text-align: center;
+    cursor: pointer; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #bbb5a8;
+  }
+  .layer-btn.active { background: #c58f38; color: #16120a; border-color: #f5d287; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+    font-size: 11px; background: rgba(18, 22, 31, 0.84); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(6px);
+  }
+  .toggle-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.07); font-size: 11px; cursor: pointer;
+  }
+  .toggle-pill input { accent-color: #e6b85c; cursor: pointer; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(8,10,15,0.72); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+</style>
+</head>
+<body class="flex flex-col h-screen w-screen">
+
+<!-- Top Header Bar -->
+<header class="h-12 shrink-0 bg-[#1a1f2b] border-b border-white/10 px-3 flex items-center justify-between gap-2 z-20">
+  <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"></span>
+      <span class="font-bold text-sm tracking-wide text-amber-100">BG3-HD2D 地编</span>
+    </div>
+    <div class="h-5 w-px bg-white/10"></div>
+    <div class="flex items-center gap-1">
+      <button class="biome-pill active" data-biome="tavern">🍺 暖光酒馆</button>
+      <button class="biome-pill" data-biome="dungeon">🕯️ 幽暗地牢</button>
+      <button class="biome-pill" data-biome="forest">🌲 林间溪谷</button>
+      <button class="biome-pill" data-biome="desert">🏜️ 沙海绿洲</button>
+    </div>
+  </div>
+
+  <div class="flex items-center bg-[#121620] p-1 rounded-lg border border-white/10 gap-1">
+    <button id="btnModeEdit" class="mode-tab active">地编模式</button>
+    <button id="btnModePlay" class="mode-tab">试玩测试</button>
+  </div>
+
+  <div class="flex items-center gap-1.5">
+    <button id="btnBakeAI" class="px-2.5 py-1 rounded bg-emerald-600/80 hover:bg-emerald-500 text-xs font-semibold text-white">⚡ 烘焙 AI Grid</button>
+    <button id="btnRotL" title="逆时针旋转视角 90°" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-xs">↺</button>
+    <button id="btnRotR" title="顺时针旋转视角 90°" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-xs">↻</button>
+    <button id="btnExport" class="px-2.5 py-1 rounded bg-amber-600/90 hover:bg-amber-500 text-xs font-semibold text-stone-950">导出 JSON</button>
+  </div>
+</header>
+
+<!-- Main Workspace -->
+<div class="flex flex-1 min-h-0">
+  <aside id="leftSidebar" class="w-72 shrink-0 bg-[#171c26] border-r border-white/10 flex flex-col min-h-0">
+    <!-- Edit Mode Panel -->
+    <div id="editPanel" class="flex-1 flex flex-col min-h-0">
+      <div class="flex border-b border-white/10 bg-[#131720] shrink-0">
+        <button class="sub-tab active" data-subtab="build">建筑与地表</button>
+        <button class="sub-tab" data-subtab="props">物件与贴花</button>
+        <button class="sub-tab" data-subtab="rules">规则与大纲</button>
+      </div>
+
+      <!-- Sub-Tab 1: Wall Construction (4 Wall Styles + Hand-Pixelled Doors/Windows) & 9 Seamless Floors -->
+      <div id="tabBuild" class="flex-1 overflow-y-auto panel-scroll p-3 space-y-3">
+        <div class="p-2 rounded-lg bg-white/[0.03] border border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-amber-200">楼层 & Fade Group</span>
+            <span id="layerHeightLabel" class="text-[10px] text-stone-400">当前 L0 (0ft)</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button class="layer-btn active" data-layer="0">L0 (0ft)</button>
+            <button class="layer-btn" data-layer="1">L1 (5ft)</button>
+            <button class="layer-btn" data-layer="2">L2 (10ft)</button>
+          </div>
+          <label class="toggle-pill">
+            <span>Fade Group 淡出高层建筑</span>
+            <input type="checkbox" id="chkFadeGroup" />
+          </label>
+          <label class="toggle-pill" title="自动将面向镜头的前墙切低为剖面矮墙，避免遮挡室内与楼梯">
+            <span>✂️ 前墙自动切低 (Cutaway)</span>
+            <input type="checkbox" id="chkCutaway" checked />
+          </label>
+          <label class="toggle-pill" title="室外建筑显示完整屋顶，角色进入室内自动淡出">
+            <span>🏠 自动屋顶封盖 (进屋淡出)</span>
+            <input type="checkbox" id="chkRoofs" checked />
+          </label>
+        </div>
+
+        <!-- Wall Construction: 4 Wall Materials + Embedded Hand-Pixelled Doors & Windows -->
+        <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/25 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-amber-200">Wall Construction (4材墙+门窗)</span>
+            <span id="stairSnapBadge" class="text-[10px] text-emerald-300">楼梯自动吸附</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button class="tool-btn active" data-tool="wall_plaster"><img class="tool-thumb !w-6 !h-6" data-src="tex_plaster_wall" alt="泥墙"/><span class="text-[10px]">木骨泥墙</span></button>
+            <button class="tool-btn" data-tool="wall_wood"><img class="tool-thumb !w-6 !h-6" data-src="tex_mahogany" alt="木墙"/><span class="text-[10px]">红木墙</span></button>
+            <button class="tool-btn" data-tool="wall_stone"><img class="tool-thumb !w-6 !h-6" data-src="tex_cliff" alt="石墙"/><span class="text-[10px]">风化石墙</span></button>
+            <button class="tool-btn" data-tool="wall_crypt"><img class="tool-thumb !w-6 !h-6" data-src="tex_crypt_wall" alt="黑曜墙"/><span class="text-[10px]">黑曜砖墙</span></button>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button class="tool-btn" data-tool="embed_door_wood"><img class="tool-thumb !w-6 !h-6" data-src="arch_door_wood" alt="木门"/><span class="text-[10px]">嵌橡木门</span></button>
+            <button class="tool-btn" data-tool="embed_door_iron"><img class="tool-thumb !w-6 !h-6" data-src="arch_door_iron" alt="铁门"/><span class="text-[10px]">嵌铁栅门</span></button>
+            <button class="tool-btn" data-tool="embed_win_tavern"><img class="tool-thumb !w-6 !h-6" data-src="arch_win_tavern" alt="暖窗"/><span class="text-[10px]">嵌暖光窗</span></button>
+            <button class="tool-btn" data-tool="embed_win_stone"><img class="tool-thumb !w-6 !h-6" data-src="arch_win_stone" alt="石窗"/><span class="text-[10px]">嵌石箭窗</span></button>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button class="tool-btn" data-tool="stair_wood"><span class="text-sm">🪜</span><span class="text-[10px]">木楼梯</span></button>
+            <button class="tool-btn" data-tool="stair_stone"><span class="text-sm">🏛️</span><span class="text-[10px]">石阶梯</span></button>
+            <button class="tool-btn" data-tool="deck_wood"><img class="tool-thumb !w-6 !h-6" data-src="tex_wood" alt="木台"/><span class="text-[10px]">架空木台</span></button>
+            <button class="tool-btn" data-tool="erase_wall"><span class="text-sm">✂️</span><span class="text-[10px]">拆墙/桥</span></button>
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            <button class="tool-btn" data-tool="bridge_wood"><span class="text-sm">🌉</span><span class="text-[10px]">木拱栈桥</span></button>
+            <button class="tool-btn" data-tool="bridge_stone"><span class="text-sm">🪨</span><span class="text-[10px]">石拱桥</span></button>
+            <button class="tool-btn" data-tool="bridge_sandstone"><span class="text-sm">🏜️</span><span class="text-[10px]">砂岩桥</span></button>
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            <button class="tool-btn" data-tool="fence_wood" title="D&D 5r 半掩体 (+2 AC)，不挡视线"><span class="text-sm">🪵</span><span class="text-[10px]">木护栏(半掩)</span></button>
+            <button class="tool-btn" data-tool="parapet_stone" title="D&D 5r 半掩体 (+2 AC)，不挡视线"><span class="text-sm">🧱</span><span class="text-[10px]">石垛口(半掩)</span></button>
+            <button class="tool-btn" data-tool="parapet_sand" title="D&D 5r 半掩体 (+2 AC)，不挡视线"><span class="text-sm">🏜️</span><span class="text-[10px]">砂岩矮墙</span></button>
+          </div>
+          <div class="grid grid-cols-2 gap-1">
+            <button class="tool-btn" data-tool="ladder_wood" title="贴墙/高台垂直攀爬梯 (消耗2倍移动力)"><span class="text-sm">🪜</span><span class="text-[10px]">贴墙木爬梯</span></button>
+            <button class="tool-btn" data-tool="ladder_vine" title="贴崖/石墙攀爬藤蔓 (消耗2倍移动力)"><span class="text-sm">🌿</span><span class="text-[10px]">攀爬藤蔓</span></button>
+          </div>
+          <div class="grid grid-cols-2 gap-1">
+            <button class="tool-btn" data-tool="barricade_wood" title="可破坏木栅 (HP 15 · 易燃 · 火球可炸毁)"><span class="text-sm">🚧</span><span class="text-[10px]">可破坏木栅</span></button>
+            <button class="tool-btn" data-tool="cracked_wall" title="裂纹暗墙 (HP 20 · 爆破打通密室)"><span class="text-sm">💥</span><span class="text-[10px]">裂纹暗墙</span></button>
+          </div>
+          <div class="grid grid-cols-2 gap-1">
+            <button class="tool-btn" data-tool="mech_lever" title="交互拉杆 · 自动联动开关最近铁闸/木门"><span class="text-sm">🕹️</span><span class="text-[10px]">联动拉杆</span></button>
+            <button class="tool-btn" data-tool="mech_plate" title="压力踏板 · 踩踏触发联动铁闸/门"><span class="text-sm">🔲</span><span class="text-[10px]">压力踏板</span></button>
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            <button class="tool-btn" data-tool="embed_torch" title="壁挂火把 · 吸附墙面并自带动态暖光(水可扑灭)"><span class="text-sm">🔥</span><span class="text-[10px]">壁挂火把</span></button>
+            <button class="tool-btn" data-tool="roof_shingle" title="木瓦坡顶 · 室外显示，角色进屋自动淡出"><span class="text-sm">🏠</span><span class="text-[10px]">木瓦屋顶</span></button>
+            <button class="tool-btn" data-tool="roof_stone" title="石砌平顶 · 室外显示，角色进屋自动淡出"><span class="text-sm">🏛️</span><span class="text-[10px]">石砌屋顶</span></button>
+          </div>
+        </div>
+
+        <!-- 9 Seamless Multi-Biome Floor & Terrain Brushes -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">多生态无缝地表笔刷 (9材质)</span>
+            <label class="flex items-center gap-1 text-[10px] text-stone-300 cursor-pointer"><input type="checkbox" id="chkSoftBrush" checked class="accent-amber-400"/>柔边</label>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="tool-btn" data-tool="brush_grass"><img class="tool-thumb !w-7 !h-7" data-src="tex_grass" alt="草地"/><span>森林草地</span></button>
+            <button class="tool-btn" data-tool="brush_dirt"><img class="tool-thumb !w-7 !h-7" data-src="tex_dirt" alt="泥路"/><span>泥沙小径</span></button>
+            <button class="tool-btn" data-tool="brush_sand"><img class="tool-thumb !w-7 !h-7" data-src="tex_sand" alt="沙漠"/><span>沙漠暖沙</span></button>
+            <button class="tool-btn" data-tool="brush_sandstone"><img class="tool-thumb !w-7 !h-7" data-src="tex_sandstone" alt="砂岩"/><span>沙漠砂岩</span></button>
+            <button class="tool-btn" data-tool="brush_wood"><img class="tool-thumb !w-7 !h-7" data-src="tex_wood" alt="杉木"/><span>暖杉木板</span></button>
+            <button class="tool-btn" data-tool="brush_mahogany"><img class="tool-thumb !w-7 !h-7" data-src="tex_mahogany" alt="红木"/><span>深红木板</span></button>
+            <button class="tool-btn" data-tool="brush_dungeon"><img class="tool-thumb !w-7 !h-7" data-src="tex_dungeon" alt="青石"/><span>地牢苔石</span></button>
+            <button class="tool-btn" data-tool="brush_snowstone"><img class="tool-thumb !w-7 !h-7" data-src="tex_snowstone" alt="雪石"/><span>寒霜雪石</span></button>
+            <button class="tool-btn" data-tool="brush_marble"><img class="tool-thumb !w-7 !h-7" data-src="tex_marble" alt="大理石"/><span>神殿白玉</span></button>
+            <button class="tool-btn" data-tool="brush_water"><div class="w-7 h-7 rounded bg-teal-500/80 border border-teal-200/50"></div><span>开挖溪水</span></button>
+            <button class="tool-btn" data-tool="brush_hill"><div class="w-7 h-7 rounded bg-emerald-800/80 border border-emerald-300/40 flex items-center justify-center text-xs">⛰️</div><span>隆起沙丘</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 2: 20 Unified HD-Pixel Props & Hand-Pixelled Decals -->
+      <div id="tabProps" class="hidden flex-1 overflow-y-auto panel-scroll p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-1.5 text-[11px] text-amber-200 cursor-pointer">
+            <input type="checkbox" id="chkFreePlace" checked class="accent-amber-400"/> 自由摆放 + 自然缩放
+          </label>
+          <button class="text-[10px] px-2 py-0.5 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-400/30" data-tool="erase_prop">删物件</button>
+        </div>
+
+        <div>
+          <div class="text-[10px] text-stone-400 mb-1">高精像素过渡贴花 (Decals)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="tool-btn" data-tool="decal_rug"><img class="tool-thumb" data-src="decal_rug" alt="红毯"/><span>织锦红毯</span></button>
+            <button class="tool-btn" data-tool="decal_leaves"><img class="tool-thumb" data-src="decal_leaves" alt="落叶"/><span>秋日落叶</span></button>
+            <button class="tool-btn" data-tool="decal_lily"><img class="tool-thumb" data-src="decal_lily" alt="荷叶"/><span>荷叶睡莲</span></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[10px] text-amber-300/80 mb-1">🏜️ 沙漠 & 🌲 森林物件</div>
+          <div class="grid grid-cols-3 gap-1.5 mb-2">
+            <button class="tool-btn" data-tool="prop_palm"><img class="tool-thumb" data-src="prop_palm" alt="椰枣"/><span>绿洲椰枣</span></button>
+            <button class="tool-btn" data-tool="prop_obelisk"><img class="tool-thumb" data-src="prop_obelisk" alt="方尖碑"/><span>砂岩遗碑</span></button>
+            <button class="tool-btn" data-tool="prop_pine"><img class="tool-thumb" data-src="prop_pine" alt="松树"/><span>迎客松</span></button>
+            <button class="tool-btn" data-tool="prop_maple"><img class="tool-thumb" data-src="prop_maple" alt="红枫"/><span>朱红枫树</span></button>
+            <button class="tool-btn" data-tool="prop_ginkgo"><img class="tool-thumb" data-src="prop_ginkgo" alt="银杏"/><span>鎏金银杏</span></button>
+            <button class="tool-btn" data-tool="prop_boulder"><img class="tool-thumb" data-src="prop_boulder" alt="苔石"/><span>苔藓山石</span></button>
+            <button class="tool-btn" data-tool="prop_lantern"><img class="tool-thumb" data-src="prop_lantern" alt="石灯"/><span>庭院石灯</span></button>
+            <button class="tool-btn" data-tool="prop_shrine"><img class="tool-thumb" data-src="prop_shrine" alt="木牌"/><span>林间木牌</span></button>
+          </div>
+          <div class="text-[10px] text-amber-300/80 mb-1">🍺 酒馆物件</div>
+          <div class="grid grid-cols-3 gap-1.5 mb-2">
+            <button class="tool-btn" data-tool="prop_table"><img class="tool-thumb" data-src="prop_table" alt="圆桌"/><span>橡木圆桌</span></button>
+            <button class="tool-btn" data-tool="prop_bar"><img class="tool-thumb" data-src="prop_bar" alt="吧台"/><span>酒馆吧台</span></button>
+            <button class="tool-btn" data-tool="prop_barrels"><img class="tool-thumb" data-src="prop_barrels" alt="酒桶"/><span>橡木酒桶</span></button>
+            <button class="tool-btn" data-tool="prop_bookshelf"><img class="tool-thumb" data-src="prop_bookshelf" alt="书架"/><span>藏书架</span></button>
+            <button class="tool-btn" data-tool="prop_hearth"><img class="tool-thumb" data-src="prop_hearth" alt="壁炉"/><span>暖火壁炉</span></button>
+            <button class="tool-btn" data-tool="prop_railing"><img class="tool-thumb" data-src="prop_railing" alt="栏杆"/><span>雕花栏杆</span></button>
+          </div>
+          <div class="text-[10px] text-sky-300/80 mb-1">🕯️ 地牢物件</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="tool-btn" data-tool="prop_pillar"><img class="tool-thumb" data-src="prop_pillar" alt="石柱"/><span>苔藓石柱</span></button>
+            <button class="tool-btn" data-tool="prop_brazier"><img class="tool-thumb" data-src="prop_brazier" alt="火盆"/><span>烈焰火盆</span></button>
+            <button class="tool-btn" data-tool="prop_altar"><img class="tool-thumb" data-src="prop_altar" alt="祭坛"/><span>符文祭坛</span></button>
+            <button class="tool-btn" data-tool="prop_chest"><img class="tool-thumb" data-src="prop_chest" alt="宝箱"/><span>铁箍宝箱</span></button>
+            <button class="tool-btn" data-tool="prop_rubble"><img class="tool-thumb" data-src="prop_rubble" alt="碎石"/><span>断柱遗骸</span></button>
+            <button class="tool-btn" data-tool="prop_gate"><img class="tool-thumb" data-src="prop_gate" alt="铁门"/><span>地牢铁栅</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Tab 3: AI Grid, Hand-Pixelled Surfaces, Triggers & Outliner -->
+      <div id="tabRules" class="hidden flex-1 overflow-y-auto panel-scroll p-3 space-y-3">
+        <div class="p-2.5 rounded-lg bg-orange-500/10 border border-orange-400/25 space-y-1.5">
+          <div class="text-[11px] font-semibold text-orange-200">Surface 元素地表 (高精像素图)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button class="tool-btn" data-tool="surf_fire"><img class="tool-thumb" data-src="surf_fire" alt="火焰"/><span>燃烧火焰</span></button>
+            <button class="tool-btn" data-tool="surf_oil"><img class="tool-thumb" data-src="surf_oil" alt="油脂"/><span>易燃油面</span></button>
+            <button class="tool-btn" data-tool="surf_ice"><img class="tool-thumb" data-src="surf_ice" alt="寒冰"/><span>滑冰困难</span></button>
+            <button class="tool-btn" data-tool="surf_water"><span>💧</span><span>水洼</span></button>
+            <button class="tool-btn" data-tool="surf_steam"><span>☁️</span><span>浓雾遮蔽</span></button>
+            <button class="tool-btn" data-tool="surf_erase"><span>🧹</span><span>清地表</span></button>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-purple-500/10 border border-purple-400/25 space-y-1.5">
+          <div class="text-[11px] font-semibold text-purple-200">Trigger 规则与遭遇触发区</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button class="tool-btn" data-tool="trig_trap"><span>⚠️ 陷阱区 (DC13)</span></button>
+            <button class="tool-btn" data-tool="trig_ambush"><span>⚔️ 伏击遭遇区</span></button>
+            <button class="tool-btn" data-tool="trig_shadow"><span>🌑 暗影隐匿区</span></button>
+            <button class="tool-btn" data-tool="trig_erase"><span>🧹 清除触发区</span></button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">World Outliner 图层大纲</div>
+          <label class="toggle-pill"><span>显示 AI Grid 导航层</span><input type="checkbox" id="chkAIGrid" /></label>
+          <label class="toggle-pill"><span>显示 5ft 战术网格线</span><input type="checkbox" id="chkGrid" /></label>
+          <label class="toggle-pill"><span>显示 墙体与门窗</span><input type="checkbox" id="outWalls" checked /></label>
+          <label class="toggle-pill"><span>显示 架空木台与楼梯</span><input type="checkbox" id="outDecks" checked /></label>
+          <label class="toggle-pill"><span>显示 高精像素物件</span><input type="checkbox" id="outProps" checked /></label>
+          <label class="toggle-pill"><span>显示 元素地表 (Surface)</span><input type="checkbox" id="outSurfaces" checked /></label>
+          <label class="toggle-pill"><span>显示 触发区 (Triggers)</span><input type="checkbox" id="outTriggers" checked /></label>
+        </div>
+
+        <div id="aiGridStats" class="p-2 rounded bg-black/30 border border-white/10 text-[10px] text-emerald-300 font-mono leading-relaxed">
+          AI Grid: 等待烘焙...
+        </div>
+      </div>
+    </div>
+
+    <!-- Play Mode Panel -->
+    <div id="playPanel" class="hidden flex-1 overflow-y-auto panel-scroll p-3 space-y-3">
+      <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
+        <div class="text-xs font-semibold text-emerald-200 mb-1">BG3 风格实时试玩</div>
+        <div class="text-[11px] text-stone-300 leading-relaxed">左键地面跨层寻路；<b>直接点击门体</b>可开关门并同步更新寻路与迷雾；火球术砸在油面会爆燃，砸在水面会蒸出水雾！</div>
+      </div>
+
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1.5">操控角色</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnHeroFighter" class="tool-btn active !py-2"><span>⚔️ 近战战士</span><span class="text-[10px] text-amber-300">速度 30ft</span></button>
+          <button id="btnHeroWizard" class="tool-btn !py-2"><span>🔮 奥术法师</span><span class="text-[10px] text-sky-300">速度 30ft</span></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1.5">D&D 5r 动作与法术</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button class="tool-btn active !flex-row !justify-start !px-3 !py-2 gap-2" data-action="move"><span>👣</span><span>跨层移动 / 点门开关</span></button>
+          <button class="tool-btn !flex-row !justify-start !px-3 !py-2 gap-2" data-action="slash"><span>⚔️</span><span>长剑挥砍 (近战 5ft)</span></button>
+          <button class="tool-btn !flex-row !justify-start !px-3 !py-2 gap-2" data-action="missile"><span>✨</span><span>魔法飞弹 (可穿窗)</span></button>
+          <button class="tool-btn !flex-row !justify-start !px-3 !py-2 gap-2" data-action="fireball"><span>🔥</span><span>火球术 (元素地表反应)</span></button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="toggle-pill"><span>战争迷雾 / 视线 (Fog of War)</span><input type="checkbox" id="chkFog" /></label>
+        <label class="toggle-pill"><span>遮挡物自动半透明</span><input type="checkbox" id="chkOcclusion" checked /></label>
+        <label class="toggle-pill"><span>显示 AI Grid 导航层</span><input type="checkbox" id="chkPlayAIGrid" /></label>
+        <label class="toggle-pill"><span>Fade Group 淡出上层建筑</span><input type="checkbox" id="chkPlayFade" /></label>
+      </div>
+
+      <div class="p-2.5 rounded-lg bg-black/30 border border-white/10 space-y-1 text-[11px]">
+        <div class="flex justify-between"><span class="text-stone-400">当前角色</span><span id="statHero" class="text-amber-200 font-semibold">近战战士</span></div>
+        <div class="flex justify-between"><span class="text-stone-400">高度 / 地表</span><span id="statElev" class="text-emerald-300">0.0ft · 普通</span></div>
+        <div class="flex justify-between"><span class="text-stone-400">上次移动消耗</span><span id="statCost" class="text-sky-300">0 ft</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main id="viewport">
+    <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-10">
+      <div class="chip"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="hudScene">暖光酒馆 · 统一高精像素素材版</span></div>
+      <div class="chip text-amber-200" id="hudCursor">坐标 (7.0, 7.0)</div>
+    </div>
+    <div class="absolute bottom-3 left-3 flex items-center gap-2 pointer-events-none z-10">
+      <div class="chip text-stone-300">左键操作 · 右键平移 · 滚轮缩放 · R 手动旋转楼梯</div>
+    </div>
+    <div id="toast" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-[#161b26]/95 border border-amber-400/40 text-xs text-amber-100 pointer-events-none opacity-0 transition-opacity duration-200 z-10"></div>
+  </main>
+</div>
+
+<!-- Export JSON Modal -->
+<div id="exportModal" class="modal-backdrop">
+  <div class="bg-[#1b212e] border border-white/15 rounded-xl w-[640px] max-w-[92vw] max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <div class="font-bold text-sm text-amber-100">导出 Godot 4 · BG3-HD2D 完整关卡 JSON (v4)</div>
+        <div class="text-[11px] text-stone-400">含 12 种材质通道、4 种墙体与嵌入式门窗、自动楼梯、AI Grid、元素地表与触发区</div>
+      </div>
+      <button id="btnCloseModal" class="text-stone-400 hover:text-white text-lg px-2">✕</button>
+    </div>
+    <textarea id="jsonPreview" readonly class="flex-1 min-h-[320px] bg-[#10141c] text-emerald-300 font-mono text-[11px] p-3 focus:outline-none resize-none"></textarea>
+    <div class="px-4 py-3 border-t border-white/10 flex justify-end gap-2">
+      <button id="btnCopyJson" class="px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs font-medium">复制 JSON</button>
+      <button id="btnDownloadJson" class="px-3.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold">下载 .json 文件</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. UNIFIED 44-ASSET HD-PIXEL REGISTRY (Inlined as Base64 Data URIs)
+// =========================================================================
+const ASSETS = {
+  // 12 Seamless Terrain & Wall Textures
+  tex_grass:        "__ASSET_TEX_GRASS__",
+  tex_dirt:         "__ASSET_TEX_DIRT__",
+  tex_sand:         "__ASSET_TEX_SAND__",
+  tex_sandstone:    "__ASSET_TEX_SANDSTONE__",
+  tex_wood:         "__ASSET_TEX_WOOD__",
+  tex_mahogany:     "__ASSET_TEX_MAHOGANY__",
+  tex_dungeon:      "__ASSET_TEX_DUNGEON__",
+  tex_snowstone:    "__ASSET_TEX_SNOWSTONE__",
+  tex_marble:       "__ASSET_TEX_MARBLE__",
+  tex_cliff:        "__ASSET_TEX_CLIFF__",
+  tex_plaster_wall: "__ASSET_TEX_PLASTER_WALL__",
+  tex_crypt_wall:   "__ASSET_TEX_CRYPT_WALL__",
+  // 4 Hand-Pixelled Architectural Doors & Windows
+  arch_door_wood:   "__ASSET_ARCH_DOOR_WOOD__",
+  arch_door_iron:   "__ASSET_ARCH_DOOR_IRON__",
+  arch_win_tavern:  "__ASSET_ARCH_WIN_TAVERN__",
+  arch_win_stone:   "__ASSET_ARCH_WIN_STONE__",
+  // 6 Hand-Pixelled Elemental Surfaces & Decals
+  surf_fire:        "__ASSET_SURF_FIRE__",
+  surf_oil:         "__ASSET_SURF_OIL__",
+  surf_ice:         "__ASSET_SURF_ICE__",
+  decal_rug:        "__ASSET_DECAL_RUG__",
+  decal_leaves:     "__ASSET_DECAL_LEAVES__",
+  decal_lily:       "__ASSET_DECAL_LILY__",
+  // 20 Unified Props (Forest, Tavern, Dungeon, Desert)
+  prop_pine:        "__ASSET_PROP_PINE__",
+  prop_maple:       "__ASSET_PROP_MAPLE__",
+  prop_ginkgo:      "__ASSET_PROP_GINKGO__",
+  prop_boulder:     "__ASSET_PROP_BOULDER__",
+  prop_lantern:     "__ASSET_PROP_LANTERN__",
+  prop_shrine:      "__ASSET_PROP_SHRINE__",
+  prop_palm:        "__ASSET_PROP_PALM__",
+  prop_obelisk:     "__ASSET_PROP_OBELISK__",
+  prop_table:       "__ASSET_PROP_TABLE__",
+  prop_bar:         "__ASSET_PROP_BAR__",
+  prop_barrels:     "__ASSET_PROP_BARRELS__",
+  prop_bookshelf:   "__ASSET_PROP_BOOKSHELF__",
+  prop_hearth:      "__ASSET_PROP_HEARTH__",
+  prop_railing:     "__ASSET_PROP_RAILING__",
+  prop_pillar:      "__ASSET_PROP_PILLAR__",
+  prop_brazier:     "__ASSET_PROP_BRAZIER__",
+  prop_altar:       "__ASSET_PROP_ALTAR__",
+  prop_chest:       "__ASSET_PROP_CHEST__",
+  prop_rubble:      "__ASSET_PROP_RUBBLE__",
+  prop_gate:        "__ASSET_PROP_GATE__",
+  // 2 8-Frame HD-Pixel Heroes
+  fighter_8f:       "__ASSET_FIGHTER_8F__",
+  wizard_8f:        "__ASSET_WIZARD_8F__",
+};
+document.querySelectorAll('img[data-src]').forEach(img => {
+  const k = img.getAttribute('data-src');
+  if (ASSETS[k]) img.src = ASSETS[k];
+});
+
+// =========================================================================
+// 2. CONSTANTS & SPECS (10 TERRAIN CHANNELS!)
+// =========================================================================
+const MAP_W = 14, MAP_H = 14, SUBDIV = 56, N = SUBDIV + 1;
+const LAYER_H = 0.68, WALL_H = 1.32, WATER_Y = 0.06;
+
+// 10 Terrain Channels for Bayer 4x4 seamless splatting
+const TERRAIN_KEYS = [
+  'tex_grass',     // 0
+  'tex_dirt',      // 1
+  'tex_sand',      // 2
+  'tex_sandstone', // 3
+  'tex_wood',      // 4
+  'tex_mahogany',  // 5
+  'tex_dungeon',   // 6
+  'tex_snowstone', // 7
+  'tex_marble',    // 8
+  'tex_cliff',     // 9
+];
+const NUM_MATS = TERRAIN_KEYS.length;
+
+const STAIR_DIRS = [
+  { name: '北↑', dx: 0, dz: -1, rotY: 0 },
+  { name: '东→', dx: 1, dz: 0,  rotY: -Math.PI / 2 },
+  { name: '南↓', dx: 0, dz: 1,  rotY: Math.PI },
+  { name: '西←', dx: -1, dz: 0, rotY: Math.PI / 2 },
+];
+
+const PROP_SPECS = {
+  prop_pine:      { scale: 2.55, occluder: true,  cover: false, light: null, label: '迎客松' },
+  prop_maple:     { scale: 2.45, occluder: true,  cover: false, light: null, label: '朱红枫树' },
+  prop_ginkgo:    { scale: 2.50, occluder: true,  cover: false, light: null, label: '鎏金银杏' },
+  prop_palm:      { scale: 2.55, occluder: true,  cover: false, light: null, label: '绿洲椰枣' },
+  prop_obelisk:   { scale: 2.25, occluder: true,  cover: true,  light: null, label: '砂岩遗碑' },
+  prop_boulder:   { scale: 1.35, occluder: false, cover: true,  light: null, label: '苔藓山石' },
+  prop_lantern:   { scale: 1.35, occluder: false, cover: false, light: { color: 0xffc66e, intensity: 1.5, dist: 4.8, yOff: 0.9 }, label: '庭院石灯' },
+  prop_shrine:    { scale: 1.60, occluder: false, cover: false, light: null, label: '林间木牌' },
+  prop_table:     { scale: 1.42, occluder: false, cover: true,  light: { color: 0xffb85c, intensity: 0.7, dist: 3.0, yOff: 0.65 }, label: '橡木圆桌' },
+  prop_bar:       { scale: 1.92, occluder: false, cover: true,  light: null, label: '酒馆吧台' },
+  prop_barrels:   { scale: 1.30, occluder: false, cover: true,  light: null, label: '橡木酒桶' },
+  prop_bookshelf: { scale: 1.80, occluder: true,  cover: true,  light: { color: 0xffc978, intensity: 0.6, dist: 2.8, yOff: 0.85 }, label: '藏书架' },
+  prop_hearth:    { scale: 2.15, occluder: true,  cover: true,  light: { color: 0xff7b29, intensity: 2.5, dist: 7.0, yOff: 0.75, flicker: true }, label: '暖火壁炉' },
+  prop_railing:   { scale: 1.48, occluder: false, cover: false, light: { color: 0xffcf77, intensity: 0.6, dist: 2.8, yOff: 0.8 }, label: '雕花栏杆' },
+  prop_pillar:    { scale: 2.35, occluder: true,  cover: true,  light: null, label: '苔藓石柱' },
+  prop_brazier:   { scale: 1.50, occluder: false, cover: false, light: { color: 0xff6e1f, intensity: 2.4, dist: 6.5, yOff: 0.95, flicker: true }, label: '烈焰火盆' },
+  prop_altar:     { scale: 1.82, occluder: false, cover: true,  light: { color: 0x38e2ff, intensity: 1.7, dist: 5.2, yOff: 0.6, pulse: true }, label: '符文祭坛' },
+  prop_chest:     { scale: 1.08, occluder: false, cover: false, light: null, label: '铁箍宝箱' },
+  prop_rubble:    { scale: 1.40, occluder: false, cover: true,  light: null, label: '断柱遗骸' },
+  prop_gate:      { scale: 2.25, occluder: true,  cover: true,  light: null, label: '地牢铁栅' },
+};
+
+const SURFACE_SPECS = {
+  fire:  { label: '🔥 燃烧火焰', tex: 'surf_fire', color: 0xff5a1f, opacity: 0.95, light: 0xff6a1a },
+  oil:   { label: '🛢️ 易燃油面', tex: 'surf_oil',  color: 0x26211c, opacity: 0.92, light: null },
+  ice:   { label: '❄️ 滑冰困难', tex: 'surf_ice',  color: 0x9be7ff, opacity: 0.90, light: null },
+  water: { label: '💧 水洼',     tex: null,        color: 0x38b6c7, opacity: 0.62, light: null },
+  steam: { label: '☁️ 浓雾遮蔽', tex: null,        color: 0xdce7ed, opacity: 0.68, light: null },
+};
+
+const TRIGGER_SPECS = {
+  trap:   { label: '⚠️ 陷阱触发区 (敏捷豁免 DC 13)', color: 0xf43f5e },
+  ambush: { label: '⚔️ 伏击遭遇区 (掷先攻！)', color: 0xa855f7 },
+  shadow: { label: '🌑 暗影隐匿区 (轻度遮蔽)', color: 0x6366f1 },
+};
+
+// =========================================================================
+// 3. THREE.JS HD-2D ORTHOGRAPHIC SCENE
+// =========================================================================
+const viewport = document.getElementById('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1c1512);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewport.appendChild(renderer.domElement);
+
+let frustumSize = 11.4;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
+let camTargetAngle = Math.PI / 4, camCurrentAngle = Math.PI / 4;
+let camPan = new THREE.Vector3(MAP_W / 2, 0.4, MAP_H / 2);
+
+function updateCameraProjection() {
+  const w = viewport.clientWidth || 800, h = viewport.clientHeight || 600, aspect = w / h;
+  camera.left = (-frustumSize * aspect) / 2; camera.right = (frustumSize * aspect) / 2;
+  camera.top = frustumSize / 2; camera.bottom = -frustumSize / 2;
+  camera.updateProjectionMatrix(); renderer.setSize(w, h);
+}
+function updateCameraTransform() {
+  const dist = 26, elev = Math.PI / 4.8;
+  camera.position.set(
+    camPan.x + Math.cos(camCurrentAngle) * Math.cos(elev) * dist,
+    camPan.y + Math.sin(elev) * dist,
+    camPan.z + Math.sin(camCurrentAngle) * Math.cos(elev) * dist
+  );
+  camera.lookAt(camPan);
+}
+window.addEventListener('resize', updateCameraProjection);
+updateCameraProjection();
+
+const hemiLight = new THREE.HemisphereLight(0xffdfa8, 0x3a251c, 0.72); scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0xffcf87, 0.92);
+dirLight.position.set(14, 22, 10); dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 2; dirLight.shadow.camera.far = 58;
+const sB = 13.5;
+dirLight.shadow.camera.left = -sB; dirLight.shadow.camera.right = sB;
+dirLight.shadow.camera.top = sB; dirLight.shadow.camera.bottom = -sB;
+dirLight.shadow.bias = -0.0008;
+scene.add(dirLight);
+
+const terrainGroup = new THREE.Group(), waterGroup = new THREE.Group(), deckGroup = new THREE.Group(),
+      wallGroup = new THREE.Group(), decalGroup = new THREE.Group(), surfaceGroup = new THREE.Group(),
+      triggerGroup = new THREE.Group(), aiGridGroup = new THREE.Group(), propGroup = new THREE.Group(),
+      gridGroup = new THREE.Group(), fogGroup = new THREE.Group(), unitGroup = new THREE.Group(), vfxGroup = new THREE.Group();
+scene.add(terrainGroup, waterGroup, deckGroup, wallGroup, decalGroup, surfaceGroup, triggerGroup, aiGridGroup, propGroup, gridGroup, fogGroup, unitGroup, vfxGroup);
+
+// =========================================================================
+// 4. PIXEL TEXTURES & 10-CHANNEL BAYER 4x4 ORGANIC TERRAIN BAKER
+// =========================================================================
+const texLoader = new THREE.TextureLoader();
+const loadedTextures = {};
+const tilePixelData = {};
+
+function getPixelTexture(key, repeat = false) {
+  const ck = key + (repeat ? '_rep' : '');
+  if (loadedTextures[ck]) return loadedTextures[ck];
+  const tex = texLoader.load(ASSETS[key]);
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  if (repeat) { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; }
+  loadedTextures[ck] = tex;
+  return tex;
+}
+
+function preloadTerrainPixels(onReady) {
+  let count = 0;
+  TERRAIN_KEYS.forEach(k => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      tilePixelData[k] = { data: ctx.getImageData(0, 0, img.width, img.height).data, w: img.width, h: img.height };
+      if (++count === TERRAIN_KEYS.length) onReady();
+    };
+    img.src = ASSETS[k];
+  });
+}
+
+const BAYER4 = [0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5].map(v => v / 16);
+function hash2(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return s - Math.floor(s); }
+function smoothNoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+const heightField = new Float32Array(N * N);
+const matWeights = new Float32Array(N * N * NUM_MATS);
+function idx2(ix, iz) { return iz * N + ix; }
+
+function sampleHeightWorld(wx, wz) {
+  const fx = Math.max(0, Math.min(SUBDIV, (wx / MAP_W) * SUBDIV)), fz = Math.max(0, Math.min(SUBDIV, (wz / MAP_H) * SUBDIV));
+  const x0 = Math.floor(fx), z0 = Math.floor(fz), x1 = Math.min(SUBDIV, x0 + 1), z1 = Math.min(SUBDIV, z0 + 1);
+  const tx = fx - x0, tz = fz - z0;
+  return (heightField[idx2(x0, z0)] * (1 - tx) + heightField[idx2(x1, z0)] * tx) * (1 - tz) +
+         (heightField[idx2(x0, z1)] * (1 - tx) + heightField[idx2(x1, z1)] * tx) * tz;
+}
+
+const SPLAT_RES = 512;
+const splatCanvas = document.createElement('canvas'); splatCanvas.width = SPLAT_RES; splatCanvas.height = SPLAT_RES;
+const splatCtx = splatCanvas.getContext('2d');
+const splatImageData = splatCtx.createImageData(SPLAT_RES, SPLAT_RES);
+const splatTexture = new THREE.CanvasTexture(splatCanvas);
+splatTexture.magFilter = THREE.NearestFilter; splatTexture.minFilter = THREE.NearestFilter; splatTexture.generateMipmaps = false;
+
+function sampleTileRGB(key, px, py) {
+  const t = tilePixelData[key];
+  const o = ((((py % t.h) + t.h) % t.h) * t.w + (((px % t.w) + t.w) % t.w)) * 4;
+  return [t.data[o], t.data[o + 1], t.data[o + 2]];
+}
+
+function bakeOrganicTerrainTexture() {
+  if (!tilePixelData.tex_grass) return;
+  const out = splatImageData.data;
+  for (let py = 0; py < SPLAT_RES; py++) {
+    const v = py / (SPLAT_RES - 1), fz = v * SUBDIV, z0 = Math.min(SUBDIV - 1, Math.floor(fz)), tz = fz - z0;
+    for (let px = 0; px < SPLAT_RES; px++) {
+      const u = px / (SPLAT_RES - 1), fx = u * SUBDIV, x0 = Math.min(SUBDIV - 1, Math.floor(fx)), tx = fx - x0;
+      const i00 = idx2(x0, z0), i10 = idx2(x0 + 1, z0), i01 = idx2(x0, z0 + 1), i11 = idx2(x0 + 1, z0 + 1);
+      const w00 = (1 - tx) * (1 - tz), w10 = tx * (1 - tz), w01 = (1 - tx) * tz, w11 = tx * tz;
+      const h = heightField[i00] * w00 + heightField[i10] * w10 + heightField[i01] * w01 + heightField[i11] * w11;
+      const slope = Math.hypot(Math.abs(heightField[i10] - heightField[i00]), Math.abs(heightField[i01] - heightField[i00]));
+      const bayer = BAYER4[(py & 3) * 4 + (px & 3)];
+      const jitter = (smoothNoise(u * 22, v * 22) - 0.5) * 0.22;
+
+      let bestMat = 0;
+      if (slope > 0.17 && currentBiome === 'forest') bestMat = 9; // cliff on steep forest slopes
+      else {
+        let m1 = 0, s1 = -1, m2 = 0, s2 = -1;
+        for (let c = 0; c < NUM_MATS; c++) {
+          const val = matWeights[i00 * NUM_MATS + c] * w00 + matWeights[i10 * NUM_MATS + c] * w10 +
+                      matWeights[i01 * NUM_MATS + c] * w01 + matWeights[i11 * NUM_MATS + c] * w11;
+          if (val > s1) { s2 = s1; m2 = m1; s1 = val; m1 = c; }
+          else if (val > s2) { s2 = val; m2 = c; }
+        }
+        bestMat = ((s1 / Math.max(0.0001, s1 + s2)) + jitter > bayer * 0.65 + 0.18) ? m1 : m2;
+      }
+
+      const sx = Math.floor(px * 1.05), sy = Math.floor(py * 1.05);
+      let rgb = sampleTileRGB(TERRAIN_KEYS[bestMat], sx, sy);
+
+      if (h < WATER_Y + 0.14) {
+        const wet = Math.max(0, Math.min(1, (WATER_Y + 0.14 - h) / 0.28));
+        const d = 1 - wet * 0.34;
+        rgb = [Math.round(rgb[0] * d * 0.92), Math.round(rgb[1] * d * 0.98), Math.round(rgb[2] * d * 1.04)];
+      } else {
+        const macro = 0.95 + smoothNoise(u * 6.0, v * 6.0) * 0.10;
+        rgb = [Math.min(255, Math.round(rgb[0] * macro)), Math.min(255, Math.round(rgb[1] * macro)), Math.min(255, Math.round(rgb[2] * macro))];
+      }
+      const off = (py * SPLAT_RES + px) * 4;
+      out[off] = rgb[0]; out[off + 1] = rgb[1]; out[off + 2] = rgb[2]; out[off + 3] = 255;
+    }
+  }
+  splatCtx.putImageData(splatImageData, 0, 0);
+  splatTexture.needsUpdate = true;
+}
+
+// Curved Water Shader
+const heightTexData = new Uint8Array(N * N * 4);
+const heightDataTex = new THREE.DataTexture(heightTexData, N, N, THREE.RGBAFormat);
+heightDataTex.magFilter = THREE.LinearFilter; heightDataTex.minFilter = THREE.LinearFilter;
+function updateHeightDataTexture() {
+  for (let i = 0; i < N * N; i++) {
+    const v = Math.round(Math.max(0, Math.min(1, (WATER_Y - heightField[i]) / 0.75)) * 255);
+    heightTexData[i * 4] = heightTexData[i * 4 + 1] = heightTexData[i * 4 + 2] = v;
+    heightTexData[i * 4 + 3] = 255;
+  }
+  heightDataTex.needsUpdate = true;
+}
+const waterUniforms = {
+  uTime: { value: 0 },
+  uDepthTex: { value: heightDataTex },
+  uShallowColor: { value: new THREE.Color(0x46c2c4) },
+  uDeepColor: { value: new THREE.Color(0x16556e) },
+  uFoamColor: { value: new THREE.Color(0xe6fbfa) },
+};
+const organicWaterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: waterUniforms,
+  vertexShader: `varying vec2 vUv; varying vec3 vWorldPos; void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vWorldPos=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+  fragmentShader: `
+    uniform float uTime; uniform sampler2D uDepthTex; uniform vec3 uShallowColor; uniform vec3 uDeepColor; uniform vec3 uFoamColor;
+    varying vec2 vUv; varying vec3 vWorldPos;
+    void main(){
+      float depth = texture2D(uDepthTex, vec2(vUv.x, 1.0 - vUv.y)).r;
+      if (depth <= 0.015) discard;
+      vec2 p = floor(vWorldPos.xz * 16.0) / 16.0;
+      float wave1 = sin(p.x * 4.5 + uTime * 2.0 + cos(p.y * 3.8));
+      float wave2 = cos(p.y * 5.8 - uTime * 1.6 + p.x * 2.7);
+      float sparkle = step(0.72, (wave1 + wave2) * 0.5);
+      float foamBand = smoothstep(0.24, 0.03, depth + sin(p.x * 7.0 + p.y * 6.0 + uTime * 2.6) * 0.035);
+      float foamPixel = step(0.42, foamBand);
+      vec3 baseWater = mix(uShallowColor, uDeepColor, smoothstep(0.15, 0.72, depth));
+      vec3 col = mix(baseWater, uFoamColor, clamp(foamPixel * 0.78 + sparkle * 0.32, 0.0, 0.92));
+      gl_FragColor = vec4(col, clamp(smoothstep(0.015, 0.14, depth) * 0.86 + foamPixel * 0.25, 0.0, 0.92));
+    }
+  `,
+});
+
+// =========================================================================
+// 5. DATA MODEL
+// =========================================================================
+let currentBiome = 'tavern';
+let mode = 'edit', activeLayer = 0, activeTool = 'wall_plaster', manualStairDir = null;
+let softBrush = true, freePlaceEnabled = true, fadeGroupEnabled = false, autoCutawayEnabled = true, showRoofsEnabled = true, showGrid = false, showAIGrid = false, occlusionEnabled = true, fogOfWarEnabled = false;
+
+// wall: { x, z, dir:'N'|'W', layer, style:'plaster'|'wood'|'stone'|'crypt', opening:'solid'|'door_wood'|'door_iron'|'win_tavern'|'win_stone', doorOpen:false }
+let walls = new Map();
+let decks = [], stairs = [], bridges = [], ladders = [], mechanisms = [], roofs = [], freeProps = [], freeDecals = [];
+let surfaces = new Map(), triggers = new Map(), aiGrid = new Map();
+let nextEntityId = 1, terrainMesh = null, raycastSurfaces = [], doorHitMeshes = [], doorAnimTargets = [], occluderSprites = [], animatedLights = [];
+
+function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
+function wallKey(x, z, dir, layer) { return `${x},${z},${dir},${layer}`; }
+function isDoorOpening(o) { return o === 'door_wood' || o === 'door_iron'; }
+function isWinOpening(o)  { return o === 'win_tavern' || o === 'win_stone'; }
+function isHalfCoverOpening(o) { return o === 'fence_wood' || o === 'parapet_stone' || o === 'parapet_sand'; }
+function isDestructibleOpening(o) { return o === 'barricade_wood' || o === 'cracked_wall'; }
+
+function getDeckHeightAt(wx, wz) {
+  let maxY = -99;
+  for (const d of decks) if (wx >= d.x0 && wx <= d.x1 && wz >= d.z0 && wz <= d.z1) maxY = Math.max(maxY, d.layer * LAYER_H + 0.16);
+  return maxY;
+}
+function getStairAt(gx, gz) { return stairs.find(s => Math.abs(s.x - (gx + 0.5)) < 0.65 && Math.abs(s.z - (gz + 0.5)) < 0.65) || null; }
+function getLadderAt(gx, gz) { return ladders.find(l => Math.abs(l.x - (gx + 0.5)) < 0.72 && Math.abs(l.z - (gz + 0.5)) < 0.72) || null; }
+function getBridgeHeightAt(wx, wz) {
+  let maxY = -99;
+  for (const b of bridges) {
+    const halfL = b.length * 0.5, halfW = b.width * 0.5;
+    const along = b.dir === 'NS' ? (wz - b.cz) : (wx - b.cx);
+    const across = b.dir === 'NS' ? (wx - b.cx) : (wz - b.cz);
+    if (Math.abs(along) <= halfL && Math.abs(across) <= halfW) {
+      const u = along / halfL; // -1 .. 1
+      const arch = b.archH * Math.max(0, 1 - u * u);
+      maxY = Math.max(maxY, b.baseY + arch);
+    }
+  }
+  return maxY;
+}
+function detectAutoBridgeSpan(wx, wz) {
+  // Scan N/S vs E/W to find the shorter water crossing between solid banks
+  function scanAxis(dx, dz) {
+    let neg = 0.5, pos = 0.5;
+    while (neg < 4.0 && sampleHeightWorld(wx - dx * neg, wz - dz * neg) < WATER_Y + 0.05) neg += 0.35;
+    while (pos < 4.0 && sampleHeightWorld(wx + dx * pos, wz + dz * pos) < WATER_Y + 0.05) pos += 0.35;
+    neg += 0.45; pos += 0.45;
+    const len = Math.max(3.2, Math.min(6.4, neg + pos));
+    const cx = wx + dx * ((pos - neg) * 0.5);
+    const cz = wz + dz * ((pos - neg) * 0.5);
+    const hA = sampleHeightWorld(wx - dx * neg, wz - dz * neg);
+    const hB = sampleHeightWorld(wx + dx * pos, wz + dz * pos);
+    return { len, cx, cz, baseY: Math.max(WATER_Y + 0.16, Math.min(hA, hB) + 0.08) };
+  }
+  const ns = scanAxis(0, 1), ew = scanAxis(1, 0);
+  if (ns.len <= ew.len) return { dir: 'NS', cx: ns.cx, cz: ns.cz, length: ns.len, baseY: ns.baseY };
+  return { dir: 'EW', cx: ew.cx, cz: ew.cz, length: ew.len, baseY: ew.baseY };
+}
+function getSurfaceHeightWorld(wx, wz) {
+  let y = Math.max(sampleHeightWorld(wx, wz), getDeckHeightAt(wx, wz), getBridgeHeightAt(wx, wz));
+  const st = stairs.find(s => Math.abs(s.x - wx) < 0.55 && Math.abs(s.z - wz) < 0.55);
+  if (st) y = Math.max(y, (st.layer - 0.5) * LAYER_H + 0.1);
+  return y;
+}
+function getWalkableHeightAt(gx, gz) { return Math.max(getSurfaceHeightWorld(gx + 0.5, gz + 0.5), WATER_Y - 0.12); }
+function isDeepWaterAt(wx, wz) { return Math.max(getDeckHeightAt(wx, wz), getBridgeHeightAt(wx, wz)) <= WATER_Y && (WATER_Y - sampleHeightWorld(wx, wz)) > 0.34; }
+function isShallowWaterAt(wx, wz) {
+  if (Math.max(getDeckHeightAt(wx, wz), getBridgeHeightAt(wx, wz)) > WATER_Y) return false;
+  const d = WATER_Y - sampleHeightWorld(wx, wz); return d > 0.04 && d <= 0.34;
+}
+
+// =========================================================================
+// 6. WALL/DOOR/WINDOW QUERIES & AI GRID
+// =========================================================================
+function getEdgeWallBetween(ax, az, bx, bz, layer = null) {
+  const dx = bx - ax, dz = bz - az;
+  let wx, wz, dir;
+  if (dx === 1 && dz === 0)       { wx = bx; wz = az; dir = 'W'; }
+  else if (dx === -1 && dz === 0) { wx = ax; wz = az; dir = 'W'; }
+  else if (dx === 0 && dz === 1)  { wx = ax; wz = bz; dir = 'N'; }
+  else if (dx === 0 && dz === -1) { wx = ax; wz = az; dir = 'N'; }
+  else return null;
+  if (layer !== null) return walls.get(wallKey(wx, wz, dir, layer)) || null;
+  for (let l = 0; l <= 2; l++) { const w = walls.get(wallKey(wx, wz, dir, l)); if (w) return w; }
+  return null;
+}
+
+function isEdgeBlockedForMovement(ax, az, bx, bz) {
+  const w = getEdgeWallBetween(ax, az, bx, bz);
+  if (!w) return false;
+  if (w.destroyed) return false;
+  if (isDoorOpening(w.opening) && w.doorOpen) return false;
+  return true;
+}
+
+function isEdgeBlockedForLOS(ax, az, bx, bz) {
+  const w = getEdgeWallBetween(ax, az, bx, bz);
+  if (!w) return false;
+  if (w.destroyed) return false;
+  if (isWinOpening(w.opening) || isHalfCoverOpening(w.opening) || w.opening === 'barricade_wood') return false;
+  if (isDoorOpening(w.opening) && w.doorOpen) return false;
+  return true;
+}
+function hasHalfCoverBetween(ax, az, bx, bz) {
+  const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
+  if (steps === 0) return false;
+  let cx = ax, cz = az;
+  for (let i = 1; i <= steps; i++) {
+    const nx = Math.round(ax + ((bx - ax) * i) / steps);
+    const nz = Math.round(az + ((bz - az) * i) / steps);
+    const w = getEdgeWallBetween(cx, cz, nx, nz);
+    if (w && isHalfCoverOpening(w.opening)) return true;
+    cx = nx; cz = nz;
+  }
+  return false;
+}
+
+function hasLineOfSight(ax, az, bx, bz) {
+  if (ax === bx && az === bz) return true;
+  const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az)) * 3;
+  let prevX = ax, prevZ = az;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, cx = Math.floor(ax + 0.5 + (bx - ax) * t), cz = Math.floor(az + 0.5 + (bz - az) * t);
+    if (cx !== prevX || cz !== prevZ) {
+      if (cx !== prevX && cz !== prevZ) {
+        if (isEdgeBlockedForLOS(prevX, prevZ, cx, prevZ) && isEdgeBlockedForLOS(prevX, prevZ, prevX, cz)) return false;
+      } else if (isEdgeBlockedForLOS(prevX, prevZ, cx, cz)) return false;
+      const sf = surfaces.get(`${cx},${cz}`);
+      if (sf && sf.type === 'steam' && !(cx === bx && cz === bz)) return false;
+      prevX = cx; prevZ = cz;
+    }
+  }
+  return true;
+}
+
+function computeAutoStairDir(wx, wz) {
+  if (manualStairDir !== null) return manualStairDir;
+  let bestDir = 0, bestDiff = -99;
+  STAIR_DIRS.forEach((d, idx) => {
+    const diff = getSurfaceHeightWorld(wx + d.dx * 0.9, wz + d.dz * 0.9) - getSurfaceHeightWorld(wx - d.dx * 0.9, wz - d.dz * 0.9);
+    if (diff > bestDiff) { bestDiff = diff; bestDir = idx; }
+  });
+  return bestDir;
+}
+
+
+function bakeAIGrid() {
+  aiGrid.clear();
+  let walkableCount = 0, difficultCount = 0, coverCount = 0, blockedEdges = 0;
+  for (let gz = 0; gz < MAP_H; gz++) {
+    for (let gx = 0; gx < MAP_W; gx++) {
+      const wx = gx + 0.5, wz = gz + 0.5, elev = getWalkableHeightAt(gx, gz);
+      const deep = isDeepWaterAt(wx, wz), shallow = isShallowWaterAt(wx, wz), surf = surfaces.get(`${gx},${gz}`);
+      const hasStair = !!getStairAt(gx, gz);
+      const difficult = shallow || (surf && (surf.type === 'ice' || surf.type === 'oil'));
+      const nearProp = freeProps.some(p => PROP_SPECS[p.type]?.cover && Math.hypot(p.x - wx, p.z - wz) < 0.82);
+      const nearWin = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dz]) => { const w = getEdgeWallBetween(gx, gz, gx + dx, gz + dz); return w && isWinOpening(w.opening); });
+      const cover = nearProp || nearWin, walkable = !deep;
+      if (walkable) walkableCount++; if (difficult) difficultCount++; if (cover) coverCount++;
+      aiGrid.set(`${gx},${gz}`, { gx, gz, elev, walkable, difficult, cover, hasStair });
+    }
+  }
+  walls.forEach(w => { if (!(isDoorOpening(w.opening) && w.doorOpen)) blockedEdges++; });
+  const el = document.getElementById('aiGridStats');
+  if (el) el.innerHTML = `AI Grid 已烘焙 · 可通行: ${walkableCount} | 困难: ${difficultCount} | 掩护: ${coverCount} | 阻挡边: ${blockedEdges} | 楼梯: ${stairs.length}`;
+  rebuildAIGridVisual();
+}
+
+function rebuildAIGridVisual() {
+  clearGroup(aiGridGroup);
+  if (!showAIGrid) return;
+  aiGrid.forEach(cell => {
+    const col = !cell.walkable ? 0xef4444 : (cell.hasStair ? 0xc084fc : (cell.difficult ? 0xf59e0b : 0x22c55e));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: cell.walkable ? 0.28 : 0.38, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(cell.gx + 0.5, cell.elev + 0.045, cell.gz + 0.5);
+    aiGridGroup.add(m);
+    if (cell.cover) {
+      const r = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }));
+      r.rotation.x = -Math.PI / 2; r.position.set(cell.gx + 0.5, cell.elev + 0.055, cell.gz + 0.5);
+      aiGridGroup.add(r);
+    }
+  });
+  walls.forEach(w => {
+    const col = isWinOpening(w.opening) ? 0x38bdf8 : (isDoorOpening(w.opening) && w.doorOpen ? 0x4ade80 : 0xf43f5e);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w.dir === 'N' ? 0.96 : 0.1, 0.06, w.dir === 'N' ? 0.1 : 0.96), new THREE.MeshBasicMaterial({ color: col }));
+    bar.position.set(w.dir === 'N' ? w.x + 0.5 : w.x, w.layer * LAYER_H + 0.3, w.dir === 'N' ? w.z : w.z + 0.5);
+    aiGridGroup.add(bar);
+  });
+}
+
+// =========================================================================
+// 7. BUILD 3D GEOMETRY (HAND-PIXELLED WALLS, DOORS, WINDOWS, SURFACES, DECALS)
+// =========================================================================
+function buildTerrainMesh() {
+  clearGroup(terrainGroup); clearGroup(waterGroup); raycastSurfaces = [];
+  const geo = new THREE.PlaneGeometry(MAP_W, MAP_H, SUBDIV, SUBDIV);
+  geo.rotateX(-Math.PI / 2); geo.translate(MAP_W / 2, 0, MAP_H / 2);
+  const pos = geo.attributes.position;
+  for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) pos.setY(iz * N + ix, heightField[idx2(ix, iz)]);
+  geo.computeVertexNormals();
+  bakeOrganicTerrainTexture(); updateHeightDataTexture();
+  terrainMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: splatTexture }));
+  terrainMesh.receiveShadow = true; terrainMesh.castShadow = true;
+  terrainGroup.add(terrainMesh); raycastSurfaces.push(terrainMesh);
+
+  const baseBox = new THREE.Mesh(new THREE.BoxGeometry(MAP_W + 0.04, 1.4, MAP_H + 0.04), new THREE.MeshLambertMaterial({ color: 0x262220 }));
+  baseBox.position.set(MAP_W / 2, -1.05, MAP_H / 2); terrainGroup.add(baseBox);
+
+  const wGeo = new THREE.PlaneGeometry(MAP_W, MAP_H, 1, 1);
+  wGeo.rotateX(-Math.PI / 2); wGeo.translate(MAP_W / 2, WATER_Y, MAP_H / 2);
+  waterGroup.add(new THREE.Mesh(wGeo, organicWaterMat));
+}
+
+function isRoofCurrentlyVisible(rf) {
+  if (!showRoofsEnabled || fadeGroupEnabled) return false;
+  const heroInside = Object.values(heroes).some(h => h && (h.gx + 0.5) >= rf.x0 && (h.gx + 0.5) <= rf.x1 && (h.gz + 0.5) >= rf.z0 && (h.gz + 0.5) <= rf.z1);
+  return !heroInside;
+}
+function isWallUnderVisibleRoof(w) {
+  const wx = w.dir === 'N' ? w.x + 0.5 : w.x;
+  const wz = w.dir === 'N' ? w.z : w.z + 0.5;
+  return roofs.some(rf => rf.layer === w.layer && isRoofCurrentlyVisible(rf) && wx >= rf.x0 - 0.1 && wx <= rf.x1 + 0.1 && wz >= rf.z0 - 0.1 && wz <= rf.z1 + 0.1);
+}
+function isFrontCutawayWall(w) {
+  if (!autoCutawayEnabled || isHalfCoverOpening(w.opening) || w.opening === 'barricade_wood' || w.destroyed) return false;
+  if (isWallUnderVisibleRoof(w)) return false; // Exterior building with visible roof MUST keep all 4 walls full height!
+  // Camera vector from scene center toward camera in XZ
+  const camX = Math.cos(camTargetAngle), camZ = Math.sin(camTargetAngle);
+  if (w.dir === 'N') {
+    if (camZ > 0.25) {
+      // Camera is South: cutaway if this wall is on the South (front) side of an enclosed room
+      for (const ow of walls.values()) {
+        if (ow.layer === w.layer && ow.dir === 'N' && ow.z < w.z && Math.abs(ow.x - w.x) <= 2) return true;
+      }
+    } else if (camZ < -0.25) {
+      // Camera is North: cutaway if this wall is on the North (front) side of an enclosed room
+      for (const ow of walls.values()) {
+        if (ow.layer === w.layer && ow.dir === 'N' && ow.z > w.z && Math.abs(ow.x - w.x) <= 2) return true;
+      }
+    }
+  } else if (w.dir === 'W') {
+    if (camX > 0.25) {
+      // Camera is East: cutaway if this wall is on the East (front) side of an enclosed room
+      for (const ow of walls.values()) {
+        if (ow.layer === w.layer && ow.dir === 'W' && ow.x < w.x && Math.abs(ow.z - w.z) <= 2) return true;
+      }
+    } else if (camX < -0.25) {
+      // Camera is West: cutaway if this wall is on the West (front) side of an enclosed room
+      for (const ow of walls.values()) {
+        if (ow.layer === w.layer && ow.dir === 'W' && ow.x > w.x && Math.abs(ow.z - w.z) <= 2) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function makeWorldUVWallMat(texKey, u0, u1, v0, v1, isFade, op) {
+  const tex = getPixelTexture(texKey, true).clone();
+  tex.needsUpdate = true;
+  tex.repeat.set(Math.max(0.01, u1 - u0), Math.max(0.01, v1 - v0));
+  tex.offset.set(u0, v0);
+  return new THREE.MeshLambertMaterial({ map: tex, transparent: isFade, opacity: op });
+}
+
+function makeWallSubBox(w, h, d, texKey, u0, u1, v0, v1, trimMat, isFade, op) {
+  const faceMat = makeWorldUVWallMat(texKey, u0, u1, v0, v1, isFade, op);
+  const mats = [trimMat, trimMat, trimMat, trimMat, faceMat, faceMat];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+  m.castShadow = !isFade;
+  m.receiveShadow = true;
+  return m;
+}
+
+function buildWalls() {
+  clearGroup(wallGroup); doorHitMeshes = []; doorAnimTargets = [];
+  const WALL_T = 0.28;
+  const PLINTH_H = 0.14;
+  const CAP_H = 0.10;
+  const CUTAWAY_H = 0.36;
+  const TILE_WORLD_MAP = { plaster: 2.55, wood: 1.85, stone: 1.85, crypt: 1.85 };
+  const TRIM_COL_MAP   = { plaster: 0x5c3c24, wood: 0x452916, stone: 0x6f675b, crypt: 0x2e3543 };
+  const PLINTH_COL_MAP = { plaster: 0x6e685f, wood: 0x3b2212, stone: 0x5c554a, crypt: 0x242a36 };
+  const CAP_COL_MAP    = { plaster: 0x4a2f1b, wood: 0x3d2312, stone: 0x857c6e, crypt: 0x434c5e };
+  const CUT_COL        = 0x201c1a;
+
+  const vertexInfo = new Map();
+  function addVertexDir(vx, vz, lay, dirChar, style, isCut, isHalf=false) {
+    const k = `${vx},${vz},${lay}`;
+    if (!vertexInfo.has(k)) vertexInfo.set(k, { vx, vz, lay, dirs: new Set(), styles: new Set(), allCut: true, allHalf: true, primaryStyle: style });
+    const info = vertexInfo.get(k);
+    info.dirs.add(dirChar);
+    info.styles.add(style);
+    if (!isCut) info.allCut = false;
+    if (!isHalf) info.allHalf = false;
+  }
+
+  walls.forEach(w => {
+    const isUpperFade = fadeGroupEnabled && w.layer > activeLayer;
+    const isCutaway = !isUpperFade && isFrontCutawayWall(w);
+    const op = isUpperFade ? 0.16 : 1.0;
+    const baseY = Math.max(0.2, w.layer * LAYER_H + 0.18);
+    const wallTexKey = { plaster: 'tex_plaster_wall', wood: 'tex_mahogany', stone: 'tex_cliff', crypt: 'tex_crypt_wall' }[w.style] || 'tex_plaster_wall';
+    const tileWorld = TILE_WORLD_MAP[w.style] || 2.0;
+
+    const trimMat   = new THREE.MeshLambertMaterial({ color: TRIM_COL_MAP[w.style] || 0x4f321c, transparent: isUpperFade, opacity: op });
+    const plinthMat = new THREE.MeshLambertMaterial({ color: PLINTH_COL_MAP[w.style] || 0x5a5248, transparent: isUpperFade, opacity: op });
+    const capMat    = new THREE.MeshLambertMaterial({ color: CAP_COL_MAP[w.style] || 0x6b4c32, transparent: isUpperFade, opacity: op });
+
+    const seg = new THREE.Group();
+    seg.position.set(w.dir === 'N' ? w.x + 0.5 : w.x, baseY, w.dir === 'N' ? w.z : w.z + 0.5);
+    if (w.dir === 'W') seg.rotation.y = Math.PI / 2;
+
+    const coord = (w.dir === 'N') ? w.x : w.z;
+    const uStart = (coord % tileWorld) / tileWorld;
+    const uSpan  = 1.0 / tileWorld;
+
+    if (isCutaway) {
+      const vTop = CUTAWAY_H / tileWorld;
+      if (isDoorOpening(w.opening)) {
+        // Low cutaway doorway jambs + floor threshold so front entrances remain clearly readable & clickable!
+        const jambW = 0.16;
+        const lj = makeWallSubBox(jambW, CUTAWAY_H, WALL_T, wallTexKey, uStart, uStart + jambW / tileWorld, 0, vTop, trimMat, isUpperFade, op);
+        lj.position.set(-0.5 + jambW / 2, CUTAWAY_H / 2, 0);
+        const rj = makeWallSubBox(jambW, CUTAWAY_H, WALL_T, wallTexKey, uStart + (1.0 - jambW) / tileWorld, uStart + uSpan, 0, vTop, trimMat, isUpperFade, op);
+        rj.position.set(0.5 - jambW / 2, CUTAWAY_H / 2, 0);
+        const capL = new THREE.Mesh(new THREE.BoxGeometry(jambW + 0.02, 0.06, WALL_T + 0.04), capMat); capL.position.set(-0.5 + jambW / 2, CUTAWAY_H + 0.03, 0);
+        const capR = new THREE.Mesh(new THREE.BoxGeometry(jambW + 0.02, 0.06, WALL_T + 0.04), capMat); capR.position.set(0.5 - jambW / 2, CUTAWAY_H + 0.03, 0);
+        const thresh = new THREE.Mesh(new THREE.BoxGeometry(1.0 - jambW * 2, 0.08, WALL_T + 0.04), trimMat); thresh.position.set(0, 0.04, 0);
+        thresh.userData = { isDoor: true, wallObj: w };
+        doorHitMeshes.push(thresh);
+        seg.add(lj, rj, capL, capR, thresh);
+      } else {
+        const body = makeWallSubBox(1.0, CUTAWAY_H, WALL_T, wallTexKey, uStart, uStart + uSpan, 0, vTop, trimMat, isUpperFade, op);
+        body.position.y = CUTAWAY_H / 2;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.06, WALL_T + 0.04), capMat);
+        cap.position.y = CUTAWAY_H + 0.03;
+        seg.add(body, cap);
+      }
+    } else if (w.destroyed) {
+      // Shattered rubble/splinters remaining on the floor after destruction
+      const debMat = new THREE.MeshLambertMaterial({ color: w.opening === 'barricade_wood' ? 0x6b4226 : 0x5c6069 });
+      for (const dx of [-0.30, 0.02, 0.28]) {
+        const deb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.26), debMat);
+        deb.position.set(dx, 0.06, (dx * 0.2)); deb.rotation.y = dx * 2.1;
+        seg.add(deb);
+      }
+    } else if (w.opening === 'barricade_wood') {
+      // Crossed nailed timber planks & sharpened stakes (HP 15, flammable!)
+      const plankMat = new THREE.MeshLambertMaterial({ color: 0x8a562d, transparent: isUpperFade, opacity: op });
+      const stakeMat = new THREE.MeshLambertMaterial({ color: 0x5c361a, transparent: isUpperFade, opacity: op });
+      for (const py of [0.22, 0.56, 0.90]) {
+        const pl = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.16, 0.10), plankMat);
+        pl.position.set(0, py, 0); pl.rotation.z = (py === 0.56 ? 0.10 : -0.07); pl.castShadow = !isUpperFade;
+        seg.add(pl);
+      }
+      for (const sx of [-0.34, 0.0, 0.34]) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.12, 0.12), stakeMat);
+        st.position.set(sx, 0.56, 0.02); st.rotation.z = sx * 0.35; st.castShadow = !isUpperFade;
+        seg.add(st);
+      }
+    } else if (w.opening === 'cracked_wall') {
+      // Masonry wall with unmistakable glowing/dark jagged fracture cracks (HP 20)
+      const bodyH = WALL_H - PLINTH_H - CAP_H;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.0, PLINTH_H, WALL_T + 0.05), plinthMat); plinth.position.y = PLINTH_H / 2;
+      const body = makeWallSubBox(1.0, bodyH, WALL_T, wallTexKey, uStart, uStart + uSpan, PLINTH_H / tileWorld, (PLINTH_H + bodyH) / tileWorld, trimMat, isUpperFade, op);
+      body.position.y = PLINTH_H + bodyH / 2;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, CAP_H, WALL_T + 0.06), capMat); cap.position.y = WALL_H - CAP_H / 2;
+      const crackMat = new THREE.MeshBasicMaterial({ color: 0x16141a });
+      const glowMat  = new THREE.MeshBasicMaterial({ color: 0xffa844 });
+      const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, WALL_T + 0.04), crackMat); c1.position.set(-0.08, 0.92, 0); c1.rotation.z = 0.32;
+      const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.58, WALL_T + 0.04), crackMat); c2.position.set(0.12, 0.62, 0); c2.rotation.z = -0.45;
+      const c3 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, WALL_T + 0.05), glowMat);  c3.position.set(0.02, 0.78, 0); c3.rotation.z = -0.18;
+      seg.add(plinth, body, cap, c1, c2, c3);
+    } else if (w.opening === 'solid') {
+      const bodyH = WALL_H - PLINTH_H - CAP_H;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.0, PLINTH_H, WALL_T + 0.05), plinthMat);
+      plinth.position.y = PLINTH_H / 2; plinth.receiveShadow = true;
+      const body = makeWallSubBox(1.0, bodyH, WALL_T, wallTexKey, uStart, uStart + uSpan, PLINTH_H / tileWorld, (PLINTH_H + bodyH) / tileWorld, trimMat, isUpperFade, op);
+      body.position.y = PLINTH_H + bodyH / 2;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, CAP_H, WALL_T + 0.06), capMat);
+      cap.position.y = WALL_H - CAP_H / 2; cap.castShadow = !isUpperFade;
+      seg.add(plinth, body, cap);
+    } else if (isDoorOpening(w.opening)) {
+      const jambW = 0.15, doorW = 1.0 - jambW * 2, doorH = WALL_H - 0.30;
+      const lj = makeWallSubBox(jambW, WALL_H - CAP_H, WALL_T, wallTexKey, uStart, uStart + jambW / tileWorld, 0, (WALL_H - CAP_H) / tileWorld, trimMat, isUpperFade, op);
+      lj.position.set(-0.5 + jambW / 2, (WALL_H - CAP_H) / 2, 0);
+      const rj = makeWallSubBox(jambW, WALL_H - CAP_H, WALL_T, wallTexKey, uStart + (1.0 - jambW) / tileWorld, uStart + uSpan, 0, (WALL_H - CAP_H) / tileWorld, trimMat, isUpperFade, op);
+      rj.position.set(0.5 - jambW / 2, (WALL_H - CAP_H) / 2, 0);
+      const lintelH = WALL_H - CAP_H - doorH;
+      const lintel = makeWallSubBox(doorW, lintelH, WALL_T, wallTexKey, uStart + jambW / tileWorld, uStart + (1.0 - jambW) / tileWorld, doorH / tileWorld, (WALL_H - CAP_H) / tileWorld, trimMat, isUpperFade, op);
+      lintel.position.set(0, doorH + lintelH / 2, 0);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, CAP_H, WALL_T + 0.06), capMat);
+      cap.position.y = WALL_H - CAP_H / 2;
+
+      const frameT = 0.055;
+      const fL = new THREE.Mesh(new THREE.BoxGeometry(frameT, doorH, WALL_T + 0.06), trimMat); fL.position.set(-doorW / 2 + frameT / 2, doorH / 2, 0);
+      const fR = new THREE.Mesh(new THREE.BoxGeometry(frameT, doorH, WALL_T + 0.06), trimMat); fR.position.set(doorW / 2 - frameT / 2, doorH / 2, 0);
+      const fT = new THREE.Mesh(new THREE.BoxGeometry(doorW, frameT * 1.4, WALL_T + 0.07), trimMat); fT.position.set(0, doorH - frameT * 0.7, 0);
+      seg.add(lj, rj, lintel, cap, fL, fR, fT);
+
+      const leafW = doorW - frameT * 2;
+      const leafH = doorH - frameT * 1.4;
+      const pivot = new THREE.Group();
+      pivot.position.set(-leafW / 2, 0, 0);
+      const rawDoorTex = getPixelTexture(w.opening === 'door_iron' ? 'arch_door_iron' : 'arch_door_wood', false).clone();
+      rawDoorTex.needsUpdate = true;
+      rawDoorTex.repeat.set(0.50, 0.74);
+      rawDoorTex.offset.set(0.25, 0.03);
+      const leafFaceMat = new THREE.MeshLambertMaterial({ map: rawDoorTex, transparent: w.opening === 'door_iron' || isUpperFade, alphaTest: 0.2, opacity: op });
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.07), [trimMat, trimMat, trimMat, trimMat, leafFaceMat, leafFaceMat]);
+      leaf.position.set(leafW / 2, leafH / 2, 0); leaf.castShadow = !isUpperFade;
+      leaf.userData = { isDoor: true, wallObj: w };
+      pivot.add(leaf);
+      pivot.rotation.y = w.doorOpen ? -Math.PI * 0.48 : 0;
+      seg.add(pivot);
+      doorHitMeshes.push(leaf);
+      doorAnimTargets.push({ pivot, wallObj: w });
+    } else if (isHalfCoverOpening(w.opening)) {
+      // D&D 5r Modular Half-Cover Fence / Stone Battlement Parapet (h=0.62, grants +2 AC, never blocks LOS)
+      if (w.opening === 'fence_wood') {
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 0.12), capMat); topRail.position.y = 0.60; topRail.castShadow = !isUpperFade;
+        const midRail = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.06, 0.09), trimMat); midRail.position.y = 0.30;
+        seg.add(topRail, midRail);
+        for (const bx of [-0.34, 0, 0.34]) {
+          const bal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.08), trimMat); bal.position.set(bx, 0.29, 0); bal.castShadow = !isUpperFade;
+          seg.add(bal);
+        }
+      } else {
+        const pH = 0.58;
+        const pTexKey = w.opening === 'parapet_sand' ? 'tex_sandstone' : 'tex_crypt_wall';
+        const pCapCol = w.opening === 'parapet_sand' ? 0xd4b483 : 0x7f8694;
+        const pCapMat = new THREE.MeshLambertMaterial({ color: pCapCol, transparent: isUpperFade, opacity: op });
+        const body = makeWallSubBox(1.0, pH, 0.24, pTexKey, uStart, uStart + uSpan, 0, pH / tileWorld, trimMat, isUpperFade, op);
+        body.position.y = pH / 2;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.09, 0.30), pCapMat); cap.position.y = pH + 0.045;
+        // Battlement merlon notches on stone parapet
+        const merlonL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.26), pCapMat); merlonL.position.set(-0.28, pH + 0.14, 0);
+        const merlonR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.26), pCapMat); merlonR.position.set(0.28, pH + 0.14, 0);
+        seg.add(body, cap, merlonL, merlonR);
+      }
+    } else if (isWinOpening(w.opening)) {
+      const jambW = 0.14, winW = 1.0 - jambW * 2, sillH = 0.42, winH = 0.80, topH = WALL_H - CAP_H - sillH - winH;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.0, PLINTH_H, WALL_T + 0.05), plinthMat);
+      plinth.position.y = PLINTH_H / 2;
+      const sill = makeWallSubBox(1.0, sillH - PLINTH_H, WALL_T, wallTexKey, uStart, uStart + uSpan, PLINTH_H / tileWorld, sillH / tileWorld, trimMat, isUpperFade, op);
+      sill.position.y = PLINTH_H + (sillH - PLINTH_H) / 2;
+      const topW = makeWallSubBox(1.0, topH, WALL_T, wallTexKey, uStart, uStart + uSpan, (sillH + winH) / tileWorld, (WALL_H - CAP_H) / tileWorld, trimMat, isUpperFade, op);
+      topW.position.y = sillH + winH + topH / 2;
+      const lj = makeWallSubBox(jambW, winH, WALL_T, wallTexKey, uStart, uStart + jambW / tileWorld, sillH / tileWorld, (sillH + winH) / tileWorld, trimMat, isUpperFade, op);
+      lj.position.set(-0.5 + jambW / 2, sillH + winH / 2, 0);
+      const rj = makeWallSubBox(jambW, winH, WALL_T, wallTexKey, uStart + (1.0 - jambW) / tileWorld, uStart + uSpan, sillH / tileWorld, (sillH + winH) / tileWorld, trimMat, isUpperFade, op);
+      rj.position.set(0.5 - jambW / 2, sillH + winH / 2, 0);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.02, CAP_H, WALL_T + 0.06), capMat);
+      cap.position.y = WALL_H - CAP_H / 2;
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.10, 0.07, WALL_T + 0.12), trimMat);
+      ledge.position.set(0, sillH + 0.02, 0);
+
+      const winTex = getPixelTexture(w.opening === 'win_stone' ? 'arch_win_stone' : 'arch_win_tavern', false).clone();
+      winTex.needsUpdate = true;
+      winTex.repeat.set(0.76, 0.80);
+      winTex.offset.set(0.12, 0.10);
+      const isTavernWin = w.opening === 'win_tavern';
+      const paneFaceMat = new THREE.MeshBasicMaterial({ map: winTex, transparent: true, alphaTest: 0.15, opacity: isUpperFade ? 0.2 : 1.0 });
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.06), [trimMat, trimMat, trimMat, trimMat, paneFaceMat, paneFaceMat]);
+      pane.position.set(0, sillH + winH / 2, 0);
+      seg.add(plinth, sill, topW, lj, rj, cap, ledge, pane);
+
+      if (!isUpperFade) {
+        const wl = new THREE.PointLight(isTavernWin ? 0xffbe55 : 0x99d6ff, isTavernWin ? 1.25 : 0.85, 4.4, 1.8);
+        wl.position.set(0, sillH + winH / 2, 0.38);
+        seg.add(wl);
+      }
+    }
+    // Wall-mounted wrought-iron sconce torch + D&D 5r flickering dynamic warm PointLight!
+    if (w.hasTorch && !isCutaway && !w.destroyed) {
+      const sconceMat = new THREE.MeshLambertMaterial({ color: 0x2c303a, transparent: isUpperFade, opacity: op });
+      const stickMat  = new THREE.MeshLambertMaterial({ color: 0x5c3a21, transparent: isUpperFade, opacity: op });
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.16), sconceMat);
+      bracket.position.set(0, 1.05, WALL_T * 0.5 + 0.06);
+      const stick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.30, 0.06), stickMat);
+      stick.position.set(0, 1.18, WALL_T * 0.5 + 0.13); stick.rotation.x = 0.25;
+      seg.add(bracket, stick);
+      if (w.torchLit !== false) {
+        const flame = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.11), new THREE.MeshBasicMaterial({ color: 0xffb838 }));
+        flame.position.set(0, 1.36, WALL_T * 0.5 + 0.17);
+        seg.add(flame);
+        if (!isUpperFade) {
+          const tl = new THREE.PointLight(0xffae42, 1.45, 5.2, 1.7);
+          tl.position.set(0, 1.38, WALL_T * 0.5 + 0.34);
+          seg.add(tl);
+          animatedLights.push({ light: tl, base: 1.45, mode: 'flicker', phase: w.x * 1.9 + w.z * 2.7 });
+        }
+      }
+    }
+    wallGroup.add(seg);
+
+    if (w.dir === 'N') {
+      const ih = isHalfCoverOpening(w.opening);
+      addVertexDir(w.x, w.z, w.layer, 'E', w.style, isCutaway, ih);
+      addVertexDir(w.x + 1, w.z, w.layer, 'W', w.style, isCutaway, ih);
+    } else {
+      const ih = isHalfCoverOpening(w.opening);
+      addVertexDir(w.x, w.z, w.layer, 'S', w.style, isCutaway, ih);
+      addVertexDir(w.x, w.z + 1, w.layer, 'N', w.style, isCutaway, ih);
+    }
+  });
+
+  vertexInfo.forEach(info => {
+    const hasH = info.dirs.has('E') || info.dirs.has('W');
+    const hasV = info.dirs.has('N') || info.dirs.has('S');
+    const isStructuralCorner = info.dirs.size === 1 || info.dirs.size >= 3 || (hasH && hasV) || info.styles.size > 1;
+    if (!isStructuralCorner) return;
+
+    const isUpperFade = fadeGroupEnabled && info.lay > activeLayer;
+    const op = isUpperFade ? 0.16 : 1.0;
+    const pH = info.allHalf ? 0.70 : (info.allCut ? (CUTAWAY_H + 0.06) : (WALL_H + 0.06));
+    const col = info.allCut ? (CAP_COL_MAP[info.primaryStyle] || 0x6b4c32) : (TRIM_COL_MAP[info.primaryStyle] || 0x5c3c24);
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, pH, 0.34),
+      new THREE.MeshLambertMaterial({ color: col, transparent: isUpperFade, opacity: op })
+    );
+    pillar.position.set(info.vx, Math.max(0.2, info.lay * LAYER_H + 0.18) + pH / 2, info.vz);
+    pillar.castShadow = !isUpperFade;
+    wallGroup.add(pillar);
+  });
+}
+
+function triggerMechanism(mech) {
+  if (!mech) return 0;
+  mech.activated = !mech.activated;
+  let toggled = 0;
+  walls.forEach(w => {
+    if (isDoorOpening(w.opening) && ((mech.linkId && w.linkId === mech.linkId) || (!mech.linkId && Math.hypot(w.x - mech.gx, w.z - mech.gz) <= 5.5))) {
+      w.doorOpen = mech.activated;
+      toggled++;
+    }
+  });
+  buildWalls();
+  buildSurfacesAndTriggers();
+  bakeAIGrid();
+  showToast(mech.activated ? `⚙️ 机关已触发 · 联动开启 ${toggled} 扇门闸` : `⚙️ 机关已复位 · 关闭 ${toggled} 扇门闸`);
+  return toggled;
+}
+
+function damageDestructibleWallsNear(gx, gz, radius, dmg) {
+  let broken = 0;
+  walls.forEach(w => {
+    if (!isDestructibleOpening(w.opening) || w.destroyed) return;
+    const wx = w.dir === 'N' ? w.x + 0.5 : w.x;
+    const wz = w.dir === 'N' ? w.z : w.z + 0.5;
+    if (Math.hypot(wx - (gx + 0.5), wz - (gz + 0.5)) <= radius) {
+      w.hp = Math.max(0, (w.hp ?? (w.opening === 'barricade_wood' ? 15 : 20)) - dmg);
+      if (w.hp <= 0) { w.destroyed = true; broken++; }
+    }
+  });
+  if (broken > 0) { buildWalls(); bakeAIGrid(); }
+  return broken;
+}
+
+function buildSurfacesAndTriggers() {
+  clearGroup(surfaceGroup); clearGroup(triggerGroup);
+
+  surfaces.forEach((sf, key) => {
+    const [gx, gz] = key.split(',').map(Number);
+    const spec = SURFACE_SPECS[sf.type]; if (!spec) return;
+    const h = getWalkableHeightAt(gx, gz);
+
+    if (spec.tex) {
+      // Real Nano Banana HD-Pixel Surface (Fire, Oil, Ice!)
+      const mat = new THREE.MeshBasicMaterial({ map: getPixelTexture(spec.tex, false), transparent: true, alphaTest: 0.15, opacity: spec.opacity, depthWrite: false });
+      if (sf.type === 'fire') {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPixelTexture('surf_fire', false), transparent: true, alphaTest: 0.15 }));
+        sp.scale.set(1.25, 1.25, 1);
+        sp.position.set(gx + 0.5, h + 0.45, gz + 0.5);
+        surfaceGroup.add(sp);
+      } else {
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 1.28), mat);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(gx + 0.5, h + 0.038, gz + 0.5);
+        surfaceGroup.add(plane);
+      }
+    } else {
+      const geo = sf.type === 'steam' ? new THREE.SphereGeometry(0.55, 10, 8) : new THREE.CircleGeometry(0.56, 12);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: spec.opacity, depthWrite: false }));
+      if (sf.type !== 'steam') m.rotation.x = -Math.PI / 2;
+      m.position.set(gx + 0.5, h + (sf.type === 'steam' ? 0.55 : 0.035), gz + 0.5);
+      surfaceGroup.add(m);
+    }
+
+    if (spec.light) {
+      const pl = new THREE.PointLight(spec.light, 1.6, 4.4, 1.8);
+      pl.position.set(gx + 0.5, h + 0.55, gz + 0.5);
+      surfaceGroup.add(pl);
+      animatedLights.push({ light: pl, base: 1.6, mode: 'flicker', phase: gx * 2.1 + gz * 3.7 });
+    }
+  });
+
+  triggers.forEach((tr, key) => {
+    const [gx, gz] = key.split(',').map(Number);
+    const spec = TRIGGER_SPECS[tr.type]; if (!spec) return;
+    const frame = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.45, 4), new THREE.MeshBasicMaterial({ color: spec.color, side: THREE.DoubleSide, transparent: true, opacity: mode === 'edit' ? 0.85 : 0.25, depthWrite: false }));
+    frame.rotation.x = -Math.PI / 2; frame.rotation.z = Math.PI / 4;
+    frame.position.set(gx + 0.5, getWalkableHeightAt(gx, gz) + 0.04, gz + 0.5);
+    triggerGroup.add(frame);
+  });
+
+  // 3D Interactive Levers & Pressure Plates (BG3 Linked Mechanisms)
+  mechanisms.forEach(m => {
+    const h = getWalkableHeightAt(m.gx, m.gz);
+    const g = new THREE.Group();
+    g.position.set(m.gx + 0.5, h, m.gz + 0.5);
+    if (m.type === 'pressure_plate') {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.72), new THREE.MeshLambertMaterial({ color: 0x525966 }));
+      base.position.y = m.activated ? 0.015 : 0.04;
+      const rune = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), new THREE.MeshBasicMaterial({ color: m.activated ? 0x34d399 : 0xf59e0b }));
+      rune.position.y = m.activated ? 0.02 : 0.045;
+      g.add(base, rune);
+    } else {
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.36), new THREE.MeshLambertMaterial({ color: 0x4b515e }));
+      ped.position.y = 0.08;
+      const rod = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), new THREE.MeshLambertMaterial({ color: 0x9aa3b2 }));
+      rod.position.set(0, 0.38, 0); rod.rotation.z = m.activated ? -0.55 : 0.55;
+      const knob = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), new THREE.MeshBasicMaterial({ color: m.activated ? 0x34d399 : 0xef4444 }));
+      knob.position.set(m.activated ? 0.18 : -0.18, 0.64, 0);
+      g.add(ped, rod, knob);
+    }
+    triggerGroup.add(g);
+  });
+}
+
+function buildDecksAndProps() {
+  clearGroup(deckGroup); clearGroup(decalGroup); clearGroup(propGroup); clearGroup(gridGroup);
+  occluderSprites = []; animatedLights = [];
+  raycastSurfaces = terrainMesh ? [terrainMesh] : [];
+
+  decks.forEach(d => {
+    const isUpperFade = fadeGroupEnabled && d.layer > activeLayer;
+    const op = isUpperFade ? 0.16 : 1.0;
+    const w = d.x1 - d.x0, depth = d.z1 - d.z0, cx = (d.x0 + d.x1) / 2, cz = (d.z0 + d.z1) / 2, topY = d.layer * LAYER_H;
+    const texKey = { wood: 'tex_wood', mahogany: 'tex_mahogany', marble: 'tex_marble', sandstone: 'tex_sandstone', cliff: 'tex_cliff' }[d.style] || 'tex_dungeon';
+    const topTex = getPixelTexture(texKey, true).clone(); topTex.needsUpdate = true;
+    topTex.repeat.set(Math.max(1, w * 0.48), Math.max(1, depth * 0.48));
+    const slabH = d.stilts ? 0.16 : Math.max(0.24, topY + 0.16);
+    const slabY = d.stilts ? topY + 0.08 : (topY + 0.16) / 2;
+    const topMat = new THREE.MeshLambertMaterial({ map: topTex, transparent: isUpperFade, opacity: op });
+    const sideMat = new THREE.MeshLambertMaterial({ color: d.style === 'wood' || d.style === 'mahogany' ? 0x7d5333 : (d.style === 'sandstone' || d.style === 'marble' ? 0xc29e74 : 0x7c7a76), transparent: isUpperFade, opacity: op });
+    const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(w, slabH, depth), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+    deckMesh.position.set(cx, slabY, cz); deckMesh.castShadow = !isUpperFade; deckMesh.receiveShadow = true;
+    deckGroup.add(deckMesh);
+    if (!isUpperFade) raycastSurfaces.push(deckMesh);
+
+    if (d.stilts && topY > 0.1 && !isUpperFade) {
+      const postMat = new THREE.MeshLambertMaterial({ color: 0x5c3c24 });
+      const postH = topY + 0.35;
+      const stepX = Math.max(1.4, w / Math.max(2, Math.round(w / 1.6)));
+      const stepZ = Math.max(1.4, depth / Math.max(2, Math.round(depth / 1.6)));
+      for (let px = d.x0 + 0.18; px <= d.x1 - 0.14; px += stepX) {
+        for (let pz = d.z0 + 0.18; pz <= d.z1 - 0.14; pz += stepZ) {
+          if (!(px < d.x0 + 0.5 || px > d.x1 - 0.5 || pz < d.z0 + 0.5 || pz > d.z1 - 0.5)) continue;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, postH, 0.14), postMat);
+          post.position.set(px, topY - postH / 2 + 0.04, pz); post.castShadow = true;
+          deckGroup.add(post);
+        }
+      }
+    }
+  });
+
+  stairs.forEach(st => {
+    const isUpperFade = fadeGroupEnabled && st.layer > activeLayer + 1;
+    const g = new THREE.Group();
+    const tex = getPixelTexture(st.style === 'stair_wood' ? 'tex_wood' : (currentBiome === 'desert' ? 'tex_sandstone' : 'tex_dungeon'), true);
+    const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: isUpperFade, opacity: isUpperFade ? 0.2 : 1.0 });
+    const baseY = (st.layer - 1) * LAYER_H;
+    for (let i = 0; i < 4; i++) {
+      const sh = LAYER_H * ((i + 1) / 4), sd = 0.25;
+      const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(1.04, sh + 0.08, sd + 0.02), mat);
+      stepMesh.position.set(0, sh / 2, 0.5 - sd * (i + 0.5)); stepMesh.castShadow = !isUpperFade; stepMesh.receiveShadow = true;
+      g.add(stepMesh); if (!isUpperFade) raycastSurfaces.push(stepMesh);
+    }
+    g.position.set(st.x, baseY, st.z); g.rotation.y = STAIR_DIRS[st.dirIdx].rotY;
+    deckGroup.add(g);
+  });
+
+  // Real Hand-Pixelled Ground Decals!
+  // Modular Arched Bridges (wood, stone, sandstone) with side balustrades/parapets, corner posts & piers!
+  bridges.forEach(b => {
+    const g = new THREE.Group();
+    g.position.set(b.cx, 0, b.cz);
+    if (b.dir === 'EW') g.rotation.y = Math.PI / 2;
+
+    const isWood = b.style === 'bridge_wood';
+    const isSand = b.style === 'bridge_sandstone';
+    const deckTexKey = isWood ? 'tex_wood' : (isSand ? 'tex_sandstone' : 'tex_dungeon');
+    const railCol = isWood ? 0x5c3820 : (isSand ? 0xb59163 : 0x626873);
+    const capCol  = isWood ? 0x452714 : (isSand ? 0xd4b483 : 0x7f8694);
+    const pierCol = isWood ? 0x472a17 : (isSand ? 0x8f6f47 : 0x454a54);
+
+    const deckTex = getPixelTexture(deckTexKey, true).clone(); deckTex.needsUpdate = true;
+    deckTex.repeat.set(Math.max(1, b.width * 0.55), 0.45);
+    const deckMat = new THREE.MeshLambertMaterial({ map: deckTex });
+    const railMat = new THREE.MeshLambertMaterial({ color: railCol });
+    const capMat  = new THREE.MeshLambertMaterial({ color: capCol });
+    const pierMat = new THREE.MeshLambertMaterial({ color: pierCol });
+
+    const SEGS = 7;
+    const segL = b.length / SEGS;
+    const halfL = b.length * 0.5, halfW = b.width * 0.5;
+    for (let i = 0; i < SEGS; i++) {
+      const z0 = -halfL + i * segL, z1 = z0 + segL, zm = (z0 + z1) * 0.5;
+      const u0 = z0 / halfL, u1 = z1 / halfL, um = zm / halfL;
+      const y0 = b.baseY + b.archH * Math.max(0, 1 - u0 * u0);
+      const y1 = b.baseY + b.archH * Math.max(0, 1 - u1 * u1);
+      const ym = (y0 + y1) * 0.5;
+      const slopeAng = Math.atan2(y1 - y0, segL);
+      const trueLen = Math.hypot(segL, y1 - y0) + 0.04;
+
+      // Arched deck plank/masonry slab
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(b.width, 0.16, trueLen), [railMat, railMat, deckMat, pierMat, railMat, railMat]);
+      slab.position.set(0, ym - 0.08, zm);
+      slab.rotation.x = -slopeAng;
+      slab.castShadow = true; slab.receiveShadow = true;
+      g.add(slab);
+      raycastSurfaces.push(slab);
+
+      // Side balustrades / stone parapets following the arch!
+      for (const side of [-1, 1]) {
+        const sx = side * (halfW - 0.09);
+        if (isWood) {
+          // Wooden handrail + lower rail + vertical balusters
+          const topR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, trueLen), capMat);
+          topR.position.set(sx, ym + 0.52, zm); topR.rotation.x = -slopeAng; topR.castShadow = true;
+          const midR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, trueLen), railMat);
+          midR.position.set(sx, ym + 0.26, zm); midR.rotation.x = -slopeAng;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.54, 0.10), railMat);
+          post.position.set(sx, ym + 0.25, zm); post.castShadow = true;
+          g.add(topR, midR, post);
+        } else {
+          // Solid carved stone / sandstone low parapet wall + coping cap
+          const par = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, trueLen), railMat);
+          par.position.set(sx, ym + 0.21, zm); par.rotation.x = -slopeAng; par.castShadow = true;
+          const cop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, trueLen), capMat);
+          cop.position.set(sx, ym + 0.44, zm); cop.rotation.x = -slopeAng;
+          g.add(par, cop);
+        }
+      }
+    }
+
+    // 4 Sturdy Bridge-End Newel Posts / Stone Bollards + Submerged Support Piers
+    for (const sz of [-halfL + 0.12, halfL - 0.12]) {
+      for (const side of [-1, 1]) {
+        const sx = side * (halfW - 0.09);
+        const postH = isWood ? 0.72 : 0.62;
+        const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.22, postH, 0.22), capMat);
+        bollard.position.set(sx, b.baseY + postH * 0.5 - 0.04, sz); bollard.castShadow = true;
+        g.add(bollard);
+        if (isWood) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+          lamp.position.set(sx, b.baseY + postH + 0.05, sz);
+          g.add(lamp);
+        }
+      }
+    }
+    // Submerged support piers reaching down into the riverbed
+    for (const pz of [-halfL * 0.46, halfL * 0.46]) {
+      const pu = pz / halfL;
+      const py = b.baseY + b.archH * Math.max(0, 1 - pu * pu) - 0.12;
+      const pierH = py + 0.45;
+      for (const side of [-1, 1]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(isWood ? 0.18 : 0.34, pierH, isWood ? 0.18 : 0.38), pierMat);
+        pier.position.set(side * (halfW - 0.22), py - pierH * 0.5, pz);
+        g.add(pier);
+      }
+    }
+    deckGroup.add(g);
+  });
+
+  // Wall/Deck-Snapping Ladders & Climbable Vines
+  ladders.forEach(ld => {
+    const g = new THREE.Group();
+    const baseY = Math.max(0.18, (ld.layer - 1) * LAYER_H + 0.16);
+    const totalH = LAYER_H + 0.34;
+    g.position.set(ld.x, baseY, ld.z);
+    const rotMap = { N: 0, E: -Math.PI / 2, S: Math.PI, W: Math.PI / 2 };
+    g.rotation.y = rotMap[ld.dir] || 0;
+
+    if (ld.style === 'ladder_vine') {
+      const vineMat = new THREE.MeshLambertMaterial({ color: 0x2f7d3a });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0x52a849 });
+      for (const rx of [-0.20, 0.0, 0.20]) {
+        const stem = new THREE.Mesh(new THREE.BoxGeometry(0.08, totalH, 0.07), vineMat);
+        stem.position.set(rx, totalH * 0.5, 0.04); stem.castShadow = true;
+        g.add(stem);
+      }
+      for (let i = 0; i < 5; i++) {
+        const tendril = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.10), leafMat);
+        tendril.position.set((i % 2 === 0 ? 0.04 : -0.04), 0.18 + i * (totalH / 5.2), 0.06);
+        g.add(tendril);
+      }
+    } else {
+      const railMat = new THREE.MeshLambertMaterial({ color: 0x59371e });
+      const rungMat = new THREE.MeshLambertMaterial({ color: 0x875832 });
+      for (const rx of [-0.24, 0.24]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, totalH, 0.08), railMat);
+        rail.position.set(rx, totalH * 0.5, 0.06); rail.rotation.x = 0.14; rail.castShadow = true;
+        g.add(rail);
+      }
+      for (let i = 0; i < 5; i++) {
+        const ry = 0.18 + i * ((totalH - 0.24) / 4.5);
+        const rung = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.06), rungMat);
+        rung.position.set(0, ry, 0.06 + (ry - totalH * 0.5) * -0.14); rung.castShadow = true;
+        g.add(rung);
+      }
+    }
+    deckGroup.add(g);
+  });
+
+  // Modular Roofs (pitched shingle roof / flat stone cornice roof) — auto-fade when a hero enters!
+  if (showRoofsEnabled) {
+    roofs.forEach(rf => {
+      if (!isRoofCurrentlyVisible(rf)) return;
+      const ov = rf.overhang ?? 0.36;
+      const w = (rf.x1 - rf.x0) + ov * 2, dLen = (rf.z1 - rf.z0) + ov * 2;
+      const cx = (rf.x0 + rf.x1) * 0.5, cz = (rf.z0 + rf.z1) * 0.5;
+      const baseY = Math.max(0.2, rf.layer * LAYER_H + 0.18) + WALL_H;
+      const g = new THREE.Group();
+      g.position.set(cx, baseY, cz);
+
+      if (rf.style === 'roof_shingle') {
+        // True 4-sided sloped hip roof (real pitched roof planes, timber eaves fascia & ridge beam!)
+        const roofH = Math.min(1.45, Math.max(0.95, Math.min(w, dLen) * 0.36));
+        const shTex = getPixelTexture('tex_mahogany', true).clone(); shTex.needsUpdate = true;
+        shTex.repeat.set(Math.max(2, w * 0.6), Math.max(2, dLen * 0.6));
+        const shMat = new THREE.MeshLambertMaterial({ map: shTex, color: 0xb87654 });
+        const trimM = new THREE.MeshLambertMaterial({ color: 0x3b2214 });
+
+        // Timber eaves fascia rim sitting flush on top of all 4 full-height walls
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.12, dLen + 0.06), trimM);
+        fascia.position.y = 0.04; fascia.castShadow = true;
+        g.add(fascia);
+
+        // 4-sided pitched pyramid/hip roof using ConeGeometry(r, h, 4) rotated 45 deg and scaled to (w, dLen)!
+        if (THREE.ConeGeometry) {
+          const pyr = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, roofH, 4), shMat);
+          pyr.rotation.y = Math.PI / 4;
+          pyr.scale.set(w, 1, dLen);
+          pyr.position.y = 0.08 + roofH * 0.5;
+          pyr.castShadow = true; pyr.receiveShadow = true;
+          g.add(pyr);
+        }
+        // Timber ridge finial cap along the peak
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.32, Math.abs(w - dLen) * 0.8 + 0.28), 0.14, 0.18), trimM);
+        ridge.position.y = 0.08 + roofH; g.add(ridge);
+      } else {
+        // Flat stone/sandstone cornice roof slab with parapet lip
+        const stMat = new THREE.MeshLambertMaterial({ color: currentBiome === 'desert' ? 0xc29e74 : 0x525866 });
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, dLen), stMat);
+        slab.position.y = 0.11; slab.castShadow = true; slab.receiveShadow = true;
+        g.add(slab);
+      }
+      deckGroup.add(g);
+    });
+  }
+
+  freeDecals.forEach(d => {
+    const baseY = d.yOverride !== undefined ? d.yOverride : (d.type === 'decal_lily' ? WATER_Y + 0.02 : getSurfaceHeightWorld(d.x, d.z) + 0.026);
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(d.scale, d.scale),
+      new THREE.MeshLambertMaterial({ map: getPixelTexture(d.type, false), transparent: true, alphaTest: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+    );
+    plane.rotation.x = -Math.PI / 2; plane.rotation.z = d.rotY || 0;
+    plane.position.set(d.x, baseY, d.z); plane.receiveShadow = true;
+    decalGroup.add(plane);
+  });
+
+  freeProps.forEach(p => {
+    const spec = PROP_SPECS[p.type]; if (!spec) return;
+    const baseY = p.yOverride !== undefined ? p.yOverride : getSurfaceHeightWorld(p.x, p.z);
+    const isUpperFade = fadeGroupEnabled && baseY > activeLayer * LAYER_H + 0.4;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPixelTexture(p.type, false), transparent: true, alphaTest: 0.25, opacity: isUpperFade ? 0.14 : 1.0 }));
+    const s = spec.scale * (p.scale || 1.0);
+    sp.scale.set(p.flipX ? -s : s, s, 1);
+    sp.position.set(p.x, baseY + s * 0.45, p.z);
+    sp.userData = { propId: p.id, occluder: spec.occluder, baseOpacity: isUpperFade ? 0.14 : 1.0 };
+    propGroup.add(sp);
+    if (spec.occluder && !isUpperFade) occluderSprites.push(sp);
+
+    if (!isUpperFade) {
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(s * 0.25, 14), new THREE.MeshBasicMaterial({ color: 0x0a0d12, transparent: true, opacity: 0.30, depthWrite: false }));
+      sh.rotation.x = -Math.PI / 2; sh.position.set(p.x, baseY + 0.02, p.z); propGroup.add(sh);
+      if (spec.light) {
+        const pl = new THREE.PointLight(spec.light.color, spec.light.intensity, spec.light.dist, 1.7);
+        pl.position.set(p.x, baseY + spec.light.yOff, p.z); propGroup.add(pl);
+        if (spec.light.flicker || spec.light.pulse) animatedLights.push({ light: pl, base: spec.light.intensity, mode: spec.light.flicker ? 'flicker' : 'pulse', phase: p.x * 2.9 + p.z * 4.3 });
+      }
+    }
+  });
+
+  if (showGrid) {
+    const gh = new THREE.GridHelper(MAP_W, MAP_W, 0xe6b85c, 0xffffff);
+    gh.position.set(MAP_W / 2, activeLayer * LAYER_H + 0.04, MAP_H / 2);
+    gh.material.opacity = 0.20; gh.material.transparent = true; gridGroup.add(gh);
+  }
+
+  buildWalls();
+  buildSurfacesAndTriggers();
+  bakeAIGrid();
+  updateFogOfWar();
+}
+
+function updateFogOfWar() {
+  clearGroup(fogGroup);
+  if (!fogOfWarEnabled || mode !== 'play') return;
+  const ah = heroes[activeHeroIdx];
+  for (let gz = 0; gz < MAP_H; gz++) {
+    for (let gx = 0; gx < MAP_W; gx++) {
+      if (!(Math.hypot(gx - ah.gx, gz - ah.gz) <= 6.2 && hasLineOfSight(ah.gx, ah.gz, gx, gz))) {
+        const tile = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), new THREE.MeshBasicMaterial({ color: 0x090b10, transparent: true, opacity: 0.78, depthWrite: false }));
+        tile.rotation.x = -Math.PI / 2; tile.position.set(gx + 0.5, getWalkableHeightAt(gx, gz) + 0.14, gz + 0.5);
+        fogGroup.add(tile);
+      }
+    }
+  }
+}
+
+// =========================================================================
+// 8. FOUR COMPLETE UNIFIED BIOME PRESETS (TAVERN, DUNGEON, FOREST, DESERT)
+// =========================================================================
+function setMatChannel(ix, iz, weightsObj) {
+  const o = idx2(ix, iz) * NUM_MATS;
+  for (let c = 0; c < NUM_MATS; c++) matWeights[o + c] = 0;
+  for (const [k, v] of Object.entries(weightsObj)) matWeights[o + Number(k)] = v;
+}
+function putWall(x, z, dir, layer, style, opening = 'solid', doorOpen = false) {
+  walls.set(wallKey(x, z, dir, layer), { x, z, dir, layer, style, opening, doorOpen });
+}
+function addProp(type, x, z, scale = 1.0, flipX = false, yOverride = undefined) { freeProps.push({ id: nextEntityId++, type, x, z, yOverride, scale, flipX }); }
+function addDecal(type, x, z, scale = 1.8, rotY = 0, yOverride = undefined) { freeDecals.push({ id: nextEntityId++, type, x, z, yOverride, scale, rotY }); }
+
+function loadBiomePreset(biome) {
+  currentBiome = biome;
+  walls.clear(); decks = []; stairs = []; bridges = []; ladders = []; mechanisms = []; roofs = []; freeProps = []; freeDecals = []; surfaces.clear(); triggers.clear();
+
+  if (biome === 'tavern') {
+    scene.background.setHex(0x1c1512);
+    hemiLight.color.setHex(0xffdfa8); hemiLight.groundColor.setHex(0x3a251c); hemiLight.intensity = 0.75;
+    dirLight.color.setHex(0xffcf87); dirLight.intensity = 0.90; dirLight.position.set(12, 18, 10);
+    document.getElementById('hudScene').textContent = '暖光酒馆 · 木骨泥墙 + 深红木/杉木地板 + 嵌橡木门/暖光窗';
+
+    for (let iz = 0; iz < N; iz++) {
+      const wz = (iz / SUBDIV) * MAP_H;
+      for (let ix = 0; ix < N; ix++) {
+        const wx = (ix / SUBDIV) * MAP_W;
+        heightField[idx2(ix, iz)] = 0.22;
+        // Backroom uses dark mahogany (5), main hall uses warm cedar wood (4)
+        const inBackroom = wx < 5.0 && wz >= 7.0 && wz < 12.0;
+        setMatChannel(ix, iz, inBackroom ? { 5: 1.0 } : { 4: 1.0 });
+      }
+    }
+    // Full 4-sided enclosed Tavern exterior (front S/E walls dynamically cutaway with camera!)
+    for (let x = 1; x <= 12; x++) putWall(x, 1, 'N', 0, 'plaster', (x === 5 || x === 9) ? 'win_tavern' : 'solid');
+    for (let z = 1; z <= 11; z++) putWall(1, z, 'W', 0, 'plaster', (z === 4 || z === 8) ? 'win_tavern' : 'solid');
+    for (let x = 1; x <= 12; x++) putWall(x, 12, 'N', 0, 'plaster', x === 8 ? 'door_wood' : ((x === 2 || x === 6 || x === 11) ? 'win_tavern' : 'solid'), x === 8);
+    for (let z = 1; z <= 11; z++) putWall(13, z, 'W', 0, 'plaster', (z === 3 || z === 7 || z === 10) ? 'win_tavern' : 'solid');
+    // Enclosed private backroom with real hand-pixelled Oak Doors & Glowing Tavern Window!
+    for (let x = 1; x <= 4; x++) putWall(x, 7, 'N', 0, 'wood', x === 3 ? 'door_wood' : (x === 2 ? 'win_tavern' : 'solid'), false);
+    for (let z = 7; z <= 11; z++) putWall(5, z, 'W', 0, 'wood', z === 9 ? 'door_wood' : 'solid', false);
+
+    decks.push({ x0: 7.4, z0: 1.2, x1: 13.0, z1: 5.2, layer: 1, style: 'mahogany', stilts: true });
+    decks.push({ x0: 10.2, z0: 5.2, x1: 13.0, z1: 9.0, layer: 1, style: 'mahogany', stilts: true });
+    stairs.push({ x: 6.9, z: 3.6, layer: 1, style: 'stair_wood', dirIdx: 1 });
+    stairs.push({ x: 6.9, z: 4.6, layer: 1, style: 'stair_wood', dirIdx: 1 });
+
+    addDecal('decal_rug', 7.2, 8.6, 3.0, 0.02);
+    addDecal('decal_rug', 10.8, 3.2, 2.3, 0.0);
+    addProp('prop_hearth', 3.4, 1.75, 1.12, false);
+    addProp('prop_bookshelf', 1.75, 3.8, 1.0, false);
+    addProp('prop_bar', 4.6, 4.7, 1.08, false);
+    addProp('prop_barrels', 2.4, 8.4, 0.98, false);
+    addProp('prop_chest', 2.1, 10.2, 0.96, false);
+    addProp('prop_table', 7.2, 8.2, 1.02, false);
+    addProp('prop_table', 9.2, 10.4, 1.0, true);
+    // Real 3D Modular Wooden Balustrade Half-Cover Railings along 2nd-floor balcony + Attic Ladder!
+    putWall(8, 5, 'N', 1, 'wood', 'fence_wood');
+    putWall(9, 5, 'N', 1, 'wood', 'fence_wood');
+    putWall(10, 6, 'W', 1, 'wood', 'fence_wood');
+    putWall(10, 7, 'W', 1, 'wood', 'fence_wood');
+    ladders.push({ id: nextEntityId++, x: 10.15, z: 8.4, dir: 'W', layer: 1, style: 'ladder_wood' });
+    // Destructible Wooden Barricade + Bar Lever linked to backroom door!
+    const backDoor = walls.get(wallKey(3, 7, 'N', 0));
+    if (backDoor) backDoor.linkId = 'tavern_backroom';
+    mechanisms.push({ id: nextEntityId++, gx: 5, gz: 4, type: 'lever', linkId: 'tavern_backroom', activated: false });
+    for (const [tx, tz, td] of [[3, 1, 'N'], [7, 1, 'N'], [11, 1, 'N'], [1, 6, 'W']]) {
+      const tw = walls.get(wallKey(tx, tz, td, 0)); if (tw) { tw.hasTorch = true; tw.torchLit = true; }
+    }
+    roofs.push({ id: nextEntityId++, x0: 1, z0: 1, x1: 13, z1: 12, layer: 0, style: 'roof_shingle', overhang: 0.35 });
+    const barW = walls.get(wallKey(5, 8, 'W', 0));
+    if (barW) { barW.opening = 'barricade_wood'; barW.hp = 15; barW.maxHp = 15; barW.destroyed = false; }
+    addProp('prop_table', 10.9, 3.1, 0.95, false);
+
+    surfaces.set('3,8', { type: 'oil' }); surfaces.set('3,9', { type: 'oil' }); surfaces.set('2,9', { type: 'oil' });
+    triggers.set('3,10', { type: 'trap', triggered: false });
+    placeHeroes(6, 6, 8, 7);
+
+  } else if (biome === 'dungeon') {
+    scene.background.setHex(0x0f131b);
+    hemiLight.color.setHex(0x88a4cc); hemiLight.groundColor.setHex(0x1c202c); hemiLight.intensity = 0.50;
+    dirLight.color.setHex(0x9cb6de); dirLight.intensity = 0.62; dirLight.position.set(-10, 20, 12);
+    waterUniforms.uShallowColor.value.setHex(0x228274); waterUniforms.uDeepColor.value.setHex(0x0d3638);
+    document.getElementById('hudScene').textContent = '幽暗地牢 · 黑曜砖墙 + 寒霜石板 + 铁栅门/箭窗 + 油脂与冰面';
+
+    for (let iz = 0; iz < N; iz++) {
+      const wz = (iz / SUBDIV) * MAP_H;
+      for (let ix = 0; ix < N; ix++) {
+        const wx = (ix / SUBDIV) * MAP_W;
+        const distC = Math.abs(wz - (8.4 + Math.sin(wx * 0.42) * 1.05));
+        let h = 0.24 + (smoothNoise(wx * 0.7, wz * 0.7) - 0.5) * 0.06;
+        if (distC < 1.8) { const t = Math.max(0, 1 - distC / 1.8); h -= t * t * (3 - 2 * t) * 0.72; }
+        heightField[idx2(ix, iz)] = h;
+        const frostW = Math.max(0, smoothNoise(wx * 0.45 + 3, wz * 0.45) - 0.55) * 1.6;
+        setMatChannel(ix, iz, { 6: 1.0, 7: frostW }); // dungeon mossy stone + frosted slate
+      }
+    }
+    // Full 4-sided enclosed Dungeon Altar Sanctum (North back wall, West/East flanks, South fortified gate wall)
+    for (let x = 2; x <= 11; x++) putWall(x, 1, 'N', 0, 'crypt', (x === 4 || x === 9) ? 'win_stone' : 'solid');
+    for (let z = 1; z <= 5; z++) putWall(2, z, 'W', 0, 'crypt', z === 3 ? 'win_stone' : 'solid');
+    for (let z = 1; z <= 5; z++) putWall(12, z, 'W', 0, 'crypt', z === 3 ? 'win_stone' : 'solid');
+    for (let x = 2; x <= 11; x++) {
+      putWall(x, 6, 'N', 0, 'crypt', (x === 6 || x === 7) ? 'door_iron' : ((x === 4 || x === 9) ? 'win_stone' : 'solid'), x === 7);
+    }
+    bridges.push({ id: nextEntityId++, cx: 7.0, cz: 8.2, dir: 'NS', length: 4.3, width: 2.35, style: 'bridge_stone', baseY: 0.28, archH: 0.34 });
+    decks.push({ x0: 3.2, z0: 1.0, x1: 10.8, z1: 4.8, layer: 1, style: 'dungeon', stilts: false });
+    decks.push({ x0: 5.2, z0: 1.0, x1: 8.8, z1: 2.8, layer: 2, style: 'marble', stilts: false });
+    stairs.push({ x: 6.5, z: 5.3, layer: 1, style: 'stair_stone', dirIdx: 0 });
+    stairs.push({ x: 7.5, z: 5.3, layer: 1, style: 'stair_stone', dirIdx: 0 });
+    stairs.push({ x: 7.0, z: 3.3, layer: 2, style: 'stair_stone', dirIdx: 0 });
+
+    addProp('prop_altar', 7.0, 1.9, 1.12, false);
+    addProp('prop_brazier', 4.7, 2.7, 1.0, false); addProp('prop_brazier', 9.3, 2.7, 1.0, true);
+    addProp('prop_pillar', 3.7, 4.4, 1.05, false); addProp('prop_pillar', 10.3, 4.4, 1.05, true);
+    addProp('prop_chest', 9.9, 2.1, 0.95, false);
+    addProp('prop_rubble', 2.5, 6.6, 1.05, false); addProp('prop_rubble', 11.4, 10.4, 1.12, true);
+
+    surfaces.set('5,4', { type: 'oil' }); surfaces.set('6,4', { type: 'oil' });
+    surfaces.set('9,10', { type: 'ice' }); surfaces.set('10,10', { type: 'ice' });
+    triggers.set('7,4', { type: 'ambush', triggered: false });
+    putWall(4, 5, 'N', 1, 'crypt', 'parapet_stone');
+    putWall(5, 5, 'N', 1, 'crypt', 'parapet_stone');
+    ladders.push({ id: nextEntityId++, x: 3.15, z: 3.4, dir: 'W', layer: 1, style: 'ladder_wood' });
+    // Linked Pressure Plate -> Left Iron Gate (6,6,N) + Sanctum Lever + Cracked Secret Wall on West Flank!
+    const leftGate = walls.get(wallKey(6, 6, 'N', 0));
+    if (leftGate) leftGate.linkId = 'dungeon_gate';
+    mechanisms.push({ id: nextEntityId++, gx: 4, gz: 9, type: 'pressure_plate', linkId: 'dungeon_gate', activated: false });
+    mechanisms.push({ id: nextEntityId++, gx: 9, gz: 4, type: 'lever', linkId: 'dungeon_gate', activated: false });
+    for (const [tx, tz, td] of [[3, 1, 'N'], [7, 1, 'N'], [10, 1, 'N'], [2, 4, 'W']]) {
+      const tw = walls.get(wallKey(tx, tz, td, 0)); if (tw) { tw.hasTorch = true; tw.torchLit = true; }
+    }
+    const secretW = walls.get(wallKey(2, 2, 'W', 0));
+    if (secretW) { secretW.opening = 'cracked_wall'; secretW.hp = 20; secretW.maxHp = 20; secretW.destroyed = false; }
+    placeHeroes(6, 11, 8, 11);
+
+  } else if (biome === 'forest') {
+    scene.background.setHex(0x182524);
+    hemiLight.color.setHex(0xfff5d8); hemiLight.groundColor.setHex(0x2e4533); hemiLight.intensity = 0.86;
+    dirLight.color.setHex(0xfff1cc); dirLight.intensity = 1.15; dirLight.position.set(16, 24, 8);
+    waterUniforms.uShallowColor.value.setHex(0x46c2c4); waterUniforms.uDeepColor.value.setHex(0x16556e);
+    document.getElementById('hudScene').textContent = '林间溪谷 · 泥沙小径融合 + 水岸茶阁暖窗 + 落叶与睡莲';
+
+    for (let iz = 0; iz < N; iz++) {
+      const wz = (iz / SUBDIV) * MAP_H;
+      for (let ix = 0; ix < N; ix++) {
+        const wx = (ix / SUBDIV) * MAP_W;
+        const riverZ = 7.2 + Math.sin(wx * 0.46) * 1.65 + Math.cos(wx * 0.22) * 0.65;
+        const distRiver = Math.abs(wz - riverZ);
+        const distPath = Math.abs(wx - (6.8 + Math.sin(wz * 0.48) * 1.45));
+        const hillH = Math.max(0, 1 - Math.hypot((wx - 2.6) * 0.78, (wz - 2.4) * 0.85) / 4.2);
+        let h = 0.26 + hillH * hillH * (3 - 2 * hillH) * 1.22 + (smoothNoise(wx * 0.55, wz * 0.55) - 0.5) * 0.14;
+        if (distRiver < 2.2) { const t = Math.max(0, 1 - distRiver / 2.2); h -= t * t * (3 - 2 * t) * 0.82; }
+        heightField[idx2(ix, iz)] = h;
+        const sandW = Math.max(0, 1 - Math.abs(distRiver - 1.5) / 1.0) * 1.05;
+        const dirtW = distRiver > 1.3 ? Math.max(0, 1 - distPath / 1.25) * 1.15 : 0;
+        setMatChannel(ix, iz, { 0: Math.max(0.15, 1.0 - (dirtW + sandW) * 0.7), 1: dirtW, 2: sandW * 0.8 });
+      }
+    }
+    bridges.push({ id: nextEntityId++, cx: 6.8, cz: 7.2, dir: 'NS', length: 4.8, width: 2.15, style: 'bridge_wood', baseY: 0.34, archH: 0.44 });
+    decks.push({ x0: 9.5, z0: 9.5, x1: 13.35, z1: 13.35, layer: 1, style: 'wood', stilts: true });
+    // Full 4-sided enclosed water-side Tea Pavilion on L1 stilt deck
+    putWall(10, 10, 'N', 1, 'plaster', 'win_tavern');
+    putWall(11, 10, 'N', 1, 'plaster', 'door_wood', false);
+    putWall(12, 10, 'N', 1, 'plaster', 'win_tavern');
+    putWall(10, 10, 'W', 1, 'plaster', 'solid');
+    putWall(10, 11, 'W', 1, 'plaster', 'door_wood', true);
+    putWall(10, 12, 'W', 1, 'plaster', 'solid');
+    putWall(10, 13, 'N', 1, 'plaster', 'solid');
+    putWall(11, 13, 'N', 1, 'plaster', 'win_tavern');
+    putWall(12, 13, 'N', 1, 'plaster', 'solid');
+    putWall(13, 10, 'W', 1, 'plaster', 'solid');
+    putWall(13, 11, 'W', 1, 'plaster', 'win_tavern');
+    putWall(13, 12, 'W', 1, 'plaster', 'solid');
+
+    // Modular arched wooden bridge connects both banks smoothly without abrupt stairs
+    stairs.push({ x: 8.7, z: 11.0, layer: 1, style: 'stair_wood', dirIdx: 1 });
+
+    addDecal('decal_leaves', 3.9, 10.4, 2.5, 0.4);
+    addDecal('decal_leaves', 10.6, 3.2, 2.7, 1.1);
+    addDecal('decal_lily', 3.1, 8.3, 1.7, 0.2);
+    addDecal('decal_lily', 10.2, 6.1, 1.55, 1.6);
+    addProp('prop_pine', 1.9, 2.0, 1.16, false); addProp('prop_pine', 3.8, 2.7, 0.96, true);
+    addProp('prop_maple', 3.4, 10.8, 1.12, false); addProp('prop_ginkgo', 11.2, 2.6, 1.18, false);
+    addProp('prop_boulder', 1.8, 4.9, 1.08, false);
+    addProp('prop_lantern', 5.6, 5.1, 0.95, false); addProp('prop_lantern', 8.0, 9.2, 0.95, true);
+    addProp('prop_shrine', 4.5, 4.1, 1.02, false); addProp('prop_table', 11.3, 11.6, 0.92, false);
+    triggers.set('6,10', { type: 'shadow', triggered: false });
+    ladders.push({ id: nextEntityId++, x: 9.45, z: 12.1, dir: 'W', layer: 1, style: 'ladder_vine' });
+    const ft = walls.get(wallKey(11, 10, 'N', 1)); if (ft) { ft.hasTorch = true; ft.torchLit = true; }
+    roofs.push({ id: nextEntityId++, x0: 10, z0: 10, x1: 13, z1: 13, layer: 1, style: 'roof_shingle', overhang: 0.34 });
+    placeHeroes(6, 7, 7, 10);
+
+  } else {
+    // BRAND NEW 4TH BIOME: DESERT OASIS & SANDSTONE RUINS!
+    scene.background.setHex(0x291e14);
+    hemiLight.color.setHex(0xffeec2); hemiLight.groundColor.setHex(0x5c3e24); hemiLight.intensity = 0.92;
+    dirLight.color.setHex(0xffe6a3); dirLight.intensity = 1.22; dirLight.position.set(18, 24, 10);
+    waterUniforms.uShallowColor.value.setHex(0x3ec7be); waterUniforms.uDeepColor.value.setHex(0x126670);
+    document.getElementById('hudScene').textContent = '沙海绿洲 · 暖沙起伏沙丘 + 砂岩神殿遗迹 + 椰枣绿洲';
+
+    for (let iz = 0; iz < N; iz++) {
+      const wz = (iz / SUBDIV) * MAP_H;
+      for (let ix = 0; ix < N; ix++) {
+        const wx = (ix / SUBDIV) * MAP_W;
+        // Central-west curved oasis lagoon
+        const distLagoon = Math.hypot((wx - 4.4) * 0.85, (wz - 8.4) * 1.15);
+        // Sculpted golden sand dunes in north-west and south-east
+        const dune = Math.sin(wx * 0.52 + wz * 0.35) * 0.24 + Math.max(0, 1 - Math.hypot(wx - 11.5, wz - 11.2) / 4.2) * 0.72;
+        let h = 0.28 + dune;
+        if (distLagoon < 3.1) {
+          const t = Math.max(0, 1 - distLagoon / 3.1);
+          h -= t * t * (3 - 2 * t) * 0.88;
+        }
+        heightField[idx2(ix, iz)] = h;
+
+        // Oasis grass ring around lagoon + sandstone plaza in north-east!
+        const oasisGrass = Math.max(0, 1 - Math.abs(distLagoon - 2.6) / 1.1) * 1.0;
+        const inPlaza = (wx > 6.5 && wz < 6.5) ? 1.15 : 0;
+        setMatChannel(ix, iz, { 2: Math.max(0.2, 1.0 - inPlaza * 0.7), 0: oasisGrass, 3: inPlaza });
+      }
+    }
+    // Sandstone & Noble Marble Temple Dais aligned cleanly under all 4 temple walls (x=8..13, z=1..5)
+    decks.push({ x0: 7.75, z0: 0.75, x1: 13.25, z1: 5.25, layer: 1, style: 'sandstone', stilts: false });
+    decks.push({ x0: 9.4, z0: 1.6, x1: 12.2, z1: 3.9, layer: 2, style: 'marble', stilts: false });
+    stairs.push({ x: 7.0, z: 3.4, layer: 1, style: 'stair_stone', dirIdx: 1 });
+    stairs.push({ x: 8.8, z: 3.0, layer: 2, style: 'stair_stone', dirIdx: 1 });
+
+    // Full 4-sided enclosed Sandstone Temple Sanctuary on L1 dais (with West entrance facing stairs)
+    for (let x = 8; x <= 12; x++) putWall(x, 1, 'N', 1, 'stone', (x === 9 || x === 11) ? 'win_stone' : 'solid');
+    for (let z = 1; z <= 4; z++) putWall(8, z, 'W', 1, 'stone', z === 3 ? 'door_wood' : (z === 2 ? 'win_stone' : 'solid'), z === 3);
+    for (let x = 8; x <= 12; x++) putWall(x, 5, 'N', 1, 'stone', x === 10 ? 'win_stone' : 'solid');
+    for (let z = 1; z <= 4; z++) putWall(13, z, 'W', 1, 'stone', (z === 2 || z === 4) ? 'win_stone' : 'solid');
+    for (const [tx, tz, td] of [[8, 1, 'N'], [10, 1, 'N'], [12, 1, 'N']]) {
+      const tw = walls.get(wallKey(tx, tz, td, 1)); if (tw) { tw.hasTorch = true; tw.torchLit = true; }
+    }
+
+    addDecal('decal_lily', 4.2, 8.3, 1.65, 0.3);
+    addDecal('decal_rug', 10.7, 2.8, 2.1, 0.0);
+    addProp('prop_palm', 2.2, 6.2, 1.14, false);
+    addProp('prop_palm', 6.4, 9.8, 1.02, true);
+    addProp('prop_palm', 2.4, 10.6, 0.94, false);
+    addProp('prop_obelisk', 10.8, 9.6, 1.12, false);
+    addProp('prop_obelisk', 3.0, 2.6, 0.98, true);
+    addProp('prop_brazier', 8.4, 2.2, 0.96, false);
+    addProp('prop_brazier', 8.4, 4.4, 0.96, true);
+    addProp('prop_altar', 10.8, 2.7, 1.05, false);
+    addProp('prop_chest', 11.8, 4.5, 0.96, false);
+    addProp('prop_rubble', 6.1, 6.1, 1.05, false);
+
+    surfaces.set('8,7', { type: 'oil' }); surfaces.set('9,7', { type: 'oil' });
+    triggers.set('7,4', { type: 'trap', triggered: false });
+    placeHeroes(6, 7, 7, 8);
+  }
+
+  buildTerrainMesh();
+  buildDecksAndProps();
+}
+
+// =========================================================================
+// 9. 8-FRAME HEROES, 3D A*, ELEMENTAL REACTIONS & INTERACTION
+// =========================================================================
+const heroes = [
+  { id: 'fighter', name: '近战战士', key: 'fighter_8f', gx: 6, gz: 6, x: 6.5, y: 0.3, z: 6.5, facing: 1, anim: 'idle', frame: 0, timer: 0, path: [], sprite: null, tex: null },
+  { id: 'wizard',  name: '奥术法师', key: 'wizard_8f',  gx: 8, gz: 7, x: 8.5, y: 0.3, z: 7.5, facing: -1, anim: 'idle', frame: 0, timer: 0, path: [], sprite: null, tex: null },
+];
+let activeHeroIdx = 0, playAction = 'move';
+
+heroes.forEach(h => {
+  const tex = texLoader.load(ASSETS[h.key]);
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+  tex.repeat.set(1 / 8, 1 / 2); tex.offset.set(0, 0.5);
+  h.tex = tex;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.2 }));
+  sp.scale.set(1.55, 1.55, 1); h.sprite = sp; unitGroup.add(sp);
+});
+function placeHeroes(fx, fz, wx, wz) {
+  [[fx, fz], [wx, wz]].forEach(([gx, gz], i) => {
+    const h = heroes[i];
+    h.gx = gx; h.gz = gz; h.x = gx + 0.5; h.z = gz + 0.5; h.y = getWalkableHeightAt(gx, gz); h.path = [];
+    if (h.sprite) h.sprite.position.set(h.x, h.y + 0.72, h.z);
+  });
+}
+
+const heroRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 24), new THREE.MeshBasicMaterial({ color: 0xf6c95e, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+heroRing.rotation.x = -Math.PI / 2; unitGroup.add(heroRing);
+
+function canWalkTo(ax, az, bx, bz) {
+  if (bx < 0 || bx >= MAP_W || bz < 0 || bz >= MAP_H) return null;
+  if (isEdgeBlockedForMovement(ax, az, bx, bz)) return null;
+  const cell = aiGrid.get(`${bx},${bz}`);
+  if (!cell || !cell.walkable) return null;
+  const ha = getWalkableHeightAt(ax, az), hb = cell.elev;
+  const hasStair = !!getStairAt(ax, az) || cell.hasStair;
+  if (Math.abs(hb - ha) > 0.48 && !hasStair) return null;
+  return cell.difficult ? 10 : 5;
+}
+
+function findPath3D(sx, sz, tx, tz) {
+  const startKey = `${sx},${sz}`, goalKey = `${tx},${tz}`;
+  if (startKey === goalKey) return { path: [], cost: 0 };
+  const open = [{ x: sx, z: sz, g: 0, f: (Math.abs(tx - sx) + Math.abs(tz - sz)) * 5 }];
+  const cameFrom = new Map(), gScore = new Map([[startKey, 0]]);
+  while (open.length) {
+    open.sort((a, b) => a.f - b.f);
+    const cur = open.shift(), ck = `${cur.x},${cur.z}`;
+    if (ck === goalKey) {
+      const path = []; let k = ck;
+      while (k !== startKey) { const [px, pz] = k.split(',').map(Number); path.unshift({ x: px, z: pz }); k = cameFrom.get(k); }
+      return { path, cost: gScore.get(ck) };
+    }
+    for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = cur.x + dx, nz = cur.z + dz, stepCost = canWalkTo(cur.x, cur.z, nx, nz);
+      if (stepCost === null) continue;
+      const nk = `${nx},${nz}`, ng = cur.g + stepCost;
+      if (ng < (gScore.has(nk) ? gScore.get(nk) : Infinity)) {
+        cameFrom.set(nk, ck); gScore.set(nk, ng);
+        open.push({ x: nx, z: nz, g: ng, f: ng + (Math.abs(tx - nx) + Math.abs(tz - nz)) * 5 });
+      }
+    }
+  }
+  return null;
+}
+
+function applyFireballSurfaceReactions(cx, cz) {
+  const reactions = [];
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const gx = cx + dx, gz = cz + dz;
+      if (gx < 0 || gx >= MAP_W || gz < 0 || gz >= MAP_H) continue;
+      const key = `${gx},${gz}`, existing = surfaces.get(key);
+      if (existing && existing.type === 'oil') { surfaces.set(key, { type: 'fire' }); reactions.push('oil_ignite'); }
+      else if ((existing && existing.type === 'water') || isShallowWaterAt(gx + 0.5, gz + 0.5)) { surfaces.set(key, { type: 'steam' }); reactions.push('steam_evap'); }
+      else if (Math.abs(dx) + Math.abs(dz) <= 1) surfaces.set(key, { type: 'fire' });
+    }
+  }
+  buildSurfacesAndTriggers(); bakeAIGrid(); updateFogOfWar();
+  if (reactions.includes('oil_ignite')) showToast('🔥 元素反应：易燃油面爆燃，引燃大片火焰！');
+  else if (reactions.includes('steam_evap')) showToast('☁️ 元素反应：火焰蒸发水体，生成重度遮蔽蒸汽云！');
+  return reactions;
+}
+
+const activeVfx = [];
+function spawnSlashVfx(origin, target) {
+  const dir = new THREE.Vector3(target.x - origin.x, 0, target.z - origin.z).normalize();
+  const arc = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.92, 16, 1, -Math.PI * 0.45, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: 0xfff0b3, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
+  arc.rotation.x = -Math.PI / 2; arc.rotation.z = -Math.atan2(dir.z, dir.x);
+  arc.position.set(origin.x + dir.x * 0.45, origin.y + 0.65, origin.z + dir.z * 0.45);
+  vfxGroup.add(arc); activeVfx.push({ type: 'slash', mesh: arc, age: 0, maxAge: 0.35 });
+}
+function spawnMagicMissiles(origin, target) {
+  for (let i = 0; i < 3; i++) {
+    const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+    bolt.add(new THREE.PointLight(0x38bdf8, 1.4, 3.2)); bolt.position.set(origin.x, origin.y + 0.8, origin.z); vfxGroup.add(bolt);
+    activeVfx.push({
+      type: 'missile', mesh: bolt, age: -i * 0.08, maxAge: 0.52,
+      p0: new THREE.Vector3(origin.x, origin.y + 0.85, origin.z),
+      p1: new THREE.Vector3((origin.x + target.x) / 2 + (i - 1) * 1.4, Math.max(origin.y, target.y) + 1.8 + i * 0.35, (origin.z + target.z) / 2 + (1 - i) * 1.1),
+      p2: new THREE.Vector3(target.x, target.y + 0.65, target.z)
+    });
+  }
+}
+function spawnFireball(origin, target) {
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
+  orb.add(new THREE.PointLight(0xff6b00, 3.2, 6.5)); orb.position.set(origin.x, origin.y + 0.85, origin.z); vfxGroup.add(orb);
+  activeVfx.push({ type: 'fireball_fly', mesh: orb, age: 0, maxAge: 0.42, p0: new THREE.Vector3(origin.x, origin.y + 0.85, origin.z), p2: new THREE.Vector3(target.x, target.y + 0.4, target.z) });
+}
+function triggerFireballBlast(pos) {
+  const blast = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff621a, transparent: true, opacity: 0.85 }));
+  blast.position.copy(pos);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.0, 28), new THREE.MeshBasicMaterial({ color: 0xffaa33, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(pos.x, pos.y + 0.06, pos.z);
+  const flash = new THREE.PointLight(0xff7711, 5.5, 11.0); flash.position.set(pos.x, pos.y + 1.1, pos.z);
+  vfxGroup.add(blast, ring, flash);
+  activeVfx.push({ type: 'blast', mesh: blast, ring, light: flash, age: 0, maxAge: 0.65 });
+  applyFireballSurfaceReactions(Math.floor(pos.x), Math.floor(pos.z));
+}
+
+// =========================================================================
+// 10. POINTER & BRUSH INTERACTION
+// =========================================================================
+const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const brushRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.65, 24), new THREE.MeshBasicMaterial({ color: 0x38e2ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+brushRing.rotation.x = -Math.PI / 2; scene.add(brushRing);
+const edgePreview = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 0.22), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 }));
+edgePreview.visible = false; scene.add(edgePreview);
+
+function snapToNearestEdge(wx, wz) {
+  const gx = Math.floor(wx), gz = Math.floor(wz), fx = wx - gx, fz = wz - gz;
+  const m = Math.min(fz, 1 - fz, fx, 1 - fx);
+  if (m === fz) return { x: gx, z: gz, dir: 'N' };
+  if (m === 1 - fz) return { x: gx, z: gz + 1, dir: 'N' };
+  if (m === fx) return { x: gx, z: gz, dir: 'W' };
+  return { x: gx + 1, z: gz, dir: 'W' };
+}
+function getSurfaceHit(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(raycastSurfaces, false);
+  if (!hits.length) return null;
+  return { point: hits[0].point, gx: Math.floor(hits[0].point.x), gz: Math.floor(hits[0].point.z) };
+}
+
+const BRUSH_CHANNEL_MAP = {
+  brush_grass: 0, brush_dirt: 1, brush_sand: 2, brush_sandstone: 3,
+  brush_wood: 4, brush_mahogany: 5, brush_dungeon: 6, brush_snowstone: 7, brush_marble: 8,
+};
+
+function paintOrganicBrush(wx, wz, tool) {
+  const radius = softBrush ? 1.45 : 0.65;
+  const cIx = Math.round((wx / MAP_W) * SUBDIV), cIz = Math.round((wz / MAP_H) * SUBDIV);
+  const rVerts = Math.ceil((radius / MAP_W) * SUBDIV) + 1;
+  for (let dz = -rVerts; dz <= rVerts; dz++) {
+    const iz = cIz + dz; if (iz < 0 || iz >= N) continue;
+    for (let dx = -rVerts; dx <= rVerts; dx++) {
+      const ix = cIx + dx; if (ix < 0 || ix >= N) continue;
+      const dist = Math.hypot((ix / SUBDIV) * MAP_W - wx, (iz / SUBDIV) * MAP_H - wz);
+      if (dist > radius) continue;
+      const f = 1 - dist / radius, smooth = f * f * (3 - 2 * f), idx = idx2(ix, iz);
+      if (tool === 'brush_water') {
+        heightField[idx] = Math.max(-0.55, heightField[idx] - smooth * 0.36);
+        matWeights[idx * NUM_MATS + 2] = Math.min(1.4, matWeights[idx * NUM_MATS + 2] + smooth * 0.45);
+      } else if (tool === 'brush_hill') {
+        heightField[idx] = Math.min(1.65, heightField[idx] + smooth * 0.32);
+      } else {
+        const tm = BRUSH_CHANNEL_MAP[tool];
+        if (tm !== undefined) {
+          for (let c = 0; c < NUM_MATS; c++) matWeights[idx * NUM_MATS + c] *= (1 - smooth * 0.72);
+          matWeights[idx * NUM_MATS + tm] += smooth * 1.15;
+          if (heightField[idx] < 0.22) heightField[idx] += smooth * 0.24;
+        }
+      }
+    }
+  }
+  buildTerrainMesh(); buildDecksAndProps();
+}
+
+let isRightDragging = false, isLeftPainting = false, lastPointer = { x: 0, y: 0 };
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button === 2 || e.button === 1) { isRightDragging = true; lastPointer = { x: e.clientX, y: e.clientY }; return; }
+  if (e.button !== 0) return;
+
+  if (mode === 'play') {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const doorHits = raycaster.intersectObjects(doorHitMeshes, false);
+    if (doorHits.length) {
+      const w = doorHits[0].object.userData.wallObj;
+      w.doorOpen = !w.doorOpen; bakeAIGrid(); updateFogOfWar();
+      showToast(w.doorOpen ? '🚪 已推开门（寻路与视线已打通）' : '🚪 已关上门（寻路与视线已阻断）');
+      return;
+    }
+  }
+
+  const hit = getSurfaceHit(e.clientX, e.clientY); if (!hit) return;
+  if (mode === 'edit') {
+    if (activeTool.startsWith('brush_')) { isLeftPainting = true; paintOrganicBrush(hit.point.x, hit.point.z, activeTool); }
+    else handleEditClick(hit);
+  } else handlePlayClick(hit);
+});
+
+window.addEventListener('pointermove', e => {
+  if (isRightDragging) {
+    const dx = (e.clientX - lastPointer.x) * (frustumSize / 520), dy = (e.clientY - lastPointer.y) * (frustumSize / 520);
+    lastPointer = { x: e.clientX, y: e.clientY };
+    const fwd = new THREE.Vector3(-Math.cos(camCurrentAngle), 0, -Math.sin(camCurrentAngle));
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    camPan.addScaledVector(right, -dx); camPan.addScaledVector(fwd, dy * 1.35);
+    return;
+  }
+  const hit = getSurfaceHit(e.clientX, e.clientY);
+  if (!hit) { brushRing.visible = false; edgePreview.visible = false; return; }
+  const isWallTool = mode === 'edit' && (activeTool.startsWith('wall_') || activeTool.startsWith('embed_') || activeTool === 'erase_wall');
+  if (isWallTool) {
+    brushRing.visible = false;
+    const edge = snapToNearestEdge(hit.point.x, hit.point.z);
+    edgePreview.visible = true; edgePreview.rotation.y = edge.dir === 'W' ? Math.PI / 2 : 0;
+    edgePreview.position.set(edge.dir === 'N' ? edge.x + 0.5 : edge.x, activeLayer * LAYER_H + 0.55, edge.dir === 'N' ? edge.z : edge.z + 0.5);
+    document.getElementById('hudCursor').textContent = `墙边 (${edge.x}, ${edge.z}) ${edge.dir} · L${activeLayer}`;
+  } else {
+    edgePreview.visible = false; brushRing.visible = true;
+    const rScale = (mode === 'edit' && activeTool.startsWith('brush_')) ? (softBrush ? 1.85 : 0.85) : 0.65;
+    brushRing.scale.set(rScale, rScale, 1); brushRing.position.set(hit.point.x, hit.point.y + 0.05, hit.point.z);
+    document.getElementById('hudCursor').textContent = `坐标 (${hit.point.x.toFixed(1)}, ${hit.point.z.toFixed(1)}) · ${(hit.point.y / LAYER_H * 5).toFixed(1)}ft`;
+  }
+  if (isLeftPainting && mode === 'edit' && activeTool.startsWith('brush_')) paintOrganicBrush(hit.point.x, hit.point.z, activeTool);
+});
+window.addEventListener('pointerup', () => { isRightDragging = false; isLeftPainting = false; });
+renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); frustumSize = Math.max(5.5, Math.min(20, frustumSize + e.deltaY * 0.008)); updateCameraProjection(); }, { passive: false });
+
+function handleEditClick(hit) {
+  const { point, gx, gz } = hit;
+  if (activeTool.startsWith('wall_')) {
+    const edge = snapToNearestEdge(point.x, point.z), st = activeTool.replace('wall_', '');
+    putWall(edge.x, edge.z, edge.dir, activeLayer, st, 'solid', false);
+    showToast('已拉建墙段 (自动补齐拐角柱)');
+  } else if (activeTool.startsWith('embed_')) {
+    const edge = snapToNearestEdge(point.x, point.z);
+    const opening = activeTool.replace('embed_', '');
+    const k = wallKey(edge.x, edge.z, edge.dir, activeLayer), existing = walls.get(k);
+    if (existing) { existing.opening = existing.opening === opening ? 'solid' : opening; existing.doorOpen = false; }
+    else putWall(edge.x, edge.z, edge.dir, activeLayer, currentBiome === 'dungeon' ? 'crypt' : (currentBiome === 'desert' ? 'stone' : 'plaster'), opening, false);
+    showToast(isDoorOpening(opening) ? '🚪 已嵌入高精像素开关门' : '🪟 已嵌入高精像素发光窗');
+  } else if (activeTool === 'erase_wall') {
+    const edge = snapToNearestEdge(point.x, point.z);
+    if (walls.delete(wallKey(edge.x, edge.z, edge.dir, activeLayer))) showToast('已拆除墙段');
+    else {
+      const bi = bridges.findIndex(b => Math.hypot(b.cx - point.x, b.cz - point.z) < b.length * 0.55);
+      if (bi >= 0) { bridges.splice(bi, 1); showToast('已拆除桥梁组件'); }
+      else { const si = stairs.findIndex(s => Math.hypot(s.x - point.x, s.z - point.z) < 0.9); if (si >= 0) { stairs.splice(si, 1); showToast('已拆除楼梯'); } }
+    }
+  } else if (activeTool === 'stair_wood' || activeTool === 'stair_stone') {
+    const dirIdx = computeAutoStairDir(point.x, point.z);
+    stairs.push({ x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, layer: Math.max(1, activeLayer), style: activeTool, dirIdx });
+    showToast(`自动吸附楼梯 · L${Math.max(1, activeLayer)} ${STAIR_DIRS[dirIdx].name}`);
+  } else if (activeTool === 'deck_wood') {
+    decks.push({ x0: Math.round(point.x) - 1, z0: Math.round(point.z) - 1, x1: Math.round(point.x) + 1, z1: Math.round(point.z) + 1, layer: Math.max(1, activeLayer), style: 'wood', stilts: true });
+    showToast(`已架设 L${Math.max(1, activeLayer)} 挑空木台`);
+  } else if (activeTool.startsWith('bridge_')) {
+    const span = detectAutoBridgeSpan(point.x, point.z);
+    bridges.push({ id: nextEntityId++, cx: span.cx, cz: span.cz, dir: span.dir, length: span.length, width: 2.2, style: activeTool, baseY: span.baseY, archH: activeTool === 'bridge_wood' ? 0.42 : 0.34 });
+    showToast(`🌉 已自动跨岸架设模块化桥梁 (${span.dir} · ${span.length.toFixed(1)}格)`);
+  } else if (activeTool === 'fence_wood' || activeTool === 'parapet_stone' || activeTool === 'parapet_sand') {
+    const edge = snapToNearestEdge(point.x, point.z);
+    const style = activeTool === 'fence_wood' ? 'wood' : (activeTool === 'parapet_sand' ? 'stone' : 'crypt');
+    putWall(edge.x, edge.z, edge.dir, activeLayer, style, activeTool, false);
+    showToast('🛡️ 已架设半掩体护栏/垛口 (+2 AC · 不挡视线)');
+  } else if (activeTool === 'ladder_wood' || activeTool === 'ladder_vine') {
+    const dirs = ['N', 'E', 'S', 'W'];
+    const dir = dirs[computeAutoStairDir(point.x, point.z)] || 'N';
+    ladders.push({ id: nextEntityId++, x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, dir, layer: Math.max(1, activeLayer), style: activeTool });
+    showToast(activeTool === 'ladder_wood' ? '🪜 已贴墙架设木爬梯 (攀爬通道)' : '🌿 已挂设攀爬藤蔓 (攀爬通道)');
+  } else if (activeTool === 'barricade_wood' || activeTool === 'cracked_wall') {
+    const edge = snapToNearestEdge(point.x, point.z);
+    const style = activeTool === 'barricade_wood' ? 'wood' : (currentBiome === 'desert' ? 'stone' : 'crypt');
+    putWall(edge.x, edge.z, edge.dir, activeLayer, style, activeTool, false);
+    const wObj = walls.get(wallKey(edge.x, edge.z, edge.dir, activeLayer));
+    if (wObj) { wObj.hp = activeTool === 'barricade_wood' ? 15 : 20; wObj.maxHp = wObj.hp; wObj.destroyed = false; }
+    showToast(activeTool === 'barricade_wood' ? '🚧 已架设可破坏木栅 (HP 15 · 火球可炸毁)' : '💥 已砌筑裂纹暗墙 (HP 20 · 爆破开密室)');
+  } else if (activeTool === 'mech_lever' || activeTool === 'mech_plate') {
+    mechanisms.push({ id: nextEntityId++, gx, gz, type: activeTool === 'mech_lever' ? 'lever' : 'pressure_plate', linkId: null, activated: false });
+    showToast(activeTool === 'mech_lever' ? '🕹️ 已放置联动拉杆 (自动关联附近门闸)' : '🔲 已铺设压力踏板 (踩踏开启附近门闸)');
+  } else if (activeTool === 'embed_torch') {
+    const edge = snapToNearestEdge(point.x, point.z);
+    const existing = walls.get(wallKey(edge.x, edge.z, edge.dir, activeLayer));
+    if (existing) {
+      if (!existing.hasTorch) { existing.hasTorch = true; existing.torchLit = true; showToast('🔥 已在墙面安装壁挂火把 (动态暖光)'); }
+      else { existing.torchLit = !existing.torchLit; showToast(existing.torchLit ? '🔥 已重新点燃壁挂火把' : '💧 已熄灭壁挂火把'); }
+    } else {
+      putWall(edge.x, edge.z, edge.dir, activeLayer, currentBiome === 'dungeon' ? 'crypt' : (currentBiome === 'desert' ? 'stone' : 'plaster'), 'solid', false);
+      const nw = walls.get(wallKey(edge.x, edge.z, edge.dir, activeLayer));
+      if (nw) { nw.hasTorch = true; nw.torchLit = true; }
+      showToast('🔥 已建墙并安装壁挂火把');
+    }
+  } else if (activeTool === 'roof_shingle' || activeTool === 'roof_stone') {
+    const rx0 = Math.round(point.x) - 1.5, rz0 = Math.round(point.z) - 1.5;
+    roofs.push({ id: nextEntityId++, x0: rx0, z0: rz0, x1: rx0 + 3, z1: rz0 + 3, layer: activeLayer, style: activeTool, overhang: 0.30 });
+    showToast(activeTool === 'roof_shingle' ? '🏠 已盖设木瓦坡顶 (角色进屋自动淡出)' : '🏛️ 已盖设石砌屋顶 (角色进屋自动淡出)');
+  } else if (activeTool === 'erase_prop') {
+    let best = -1, bd = 1.0;
+    freeProps.forEach((p, i) => { const d = Math.hypot(p.x - point.x, p.z - point.z); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { freeProps.splice(best, 1); showToast('已移除物件'); }
+    else { let di = -1, dd = 1.2; freeDecals.forEach((d, i) => { const dist = Math.hypot(d.x - point.x, d.z - point.z); if (dist < dd) { dd = dist; di = i; } }); if (di >= 0) { freeDecals.splice(di, 1); showToast('已移除贴花'); } }
+  } else if (activeTool.startsWith('prop_')) {
+    const px = freePlaceEnabled ? point.x : (gx + 0.5), pz = freePlaceEnabled ? point.z : (gz + 0.5);
+    addProp(activeTool, px, pz, freePlaceEnabled ? (0.88 + Math.random() * 0.24) : 1.0, freePlaceEnabled ? (Math.random() < 0.5) : false);
+    showToast(`放置 ${PROP_SPECS[activeTool].label}`);
+  } else if (activeTool.startsWith('decal_')) {
+    addDecal(activeTool, point.x, point.z, activeTool === 'decal_rug' ? 2.6 : (1.7 + Math.random() * 0.7), activeTool === 'decal_rug' ? 0 : Math.random() * Math.PI * 2);
+    showToast('已铺设高精贴花');
+  } else if (activeTool.startsWith('surf_')) {
+    const st = activeTool.replace('surf_', '');
+    if (st === 'erase') surfaces.delete(`${gx},${gz}`); else surfaces.set(`${gx},${gz}`, { type: st });
+    showToast(st === 'erase' ? '已清除地表' : `已铺设 ${SURFACE_SPECS[st].label}`);
+  } else if (activeTool.startsWith('trig_')) {
+    const tt = activeTool.replace('trig_', '');
+    if (tt === 'erase') triggers.delete(`${gx},${gz}`); else triggers.set(`${gx},${gz}`, { type: tt, triggered: false });
+    showToast(tt === 'erase' ? '已清除触发区' : `已标记 ${TRIGGER_SPECS[tt].label}`);
+  }
+  buildDecksAndProps();
+}
+
+function handlePlayClick(hit) {
+  const hero = heroes[activeHeroIdx], { gx, gz, point } = hit;
+  if (playAction === 'move') {
+    const res = findPath3D(hero.gx, hero.gz, gx, gz);
+    if (!res) { showToast('无法抵达：被墙体/关闭的门/深水阻挡，或缺少楼梯'); return; }
+    hero.path = res.path; document.getElementById('statCost').textContent = `${res.cost} ft`;
+    showToast(`${hero.name} 寻路移动 · 消耗 ${res.cost} ft`);
+  } else {
+    if (playAction !== 'slash' && !hasLineOfSight(hero.gx, hero.gz, gx, gz)) { showToast('视线被实墙、关着的门或浓雾阻挡！（窗户可穿透）'); return; }
+    hero.anim = 'attack'; hero.frame = 0; hero.timer = 0; hero.facing = (point.x >= hero.x) ? 1 : -1;
+    const origin = new THREE.Vector3(hero.x, hero.y, hero.z);
+    if (playAction === 'slash') { spawnSlashVfx(origin, point); showToast(`${hero.name} 长剑挥砍！`); }
+    else if (playAction === 'missile') { spawnMagicMissiles(origin, point); showToast(`${hero.name} 发射 3 发魔法飞弹！`); }
+    else if (playAction === 'fireball') { spawnFireball(origin, point); showToast(`${hero.name} 施放火球术！`); }
+  }
+}
+
+// =========================================================================
+// 11. UI BINDINGS, EXPORT & LOOP
+// =========================================================================
+let toastTimer = null;
+function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.style.opacity = '1'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400); }
+
+document.querySelectorAll('.biome-pill').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.biome-pill').forEach(b => b.classList.remove('active')); btn.classList.add('active'); loadBiomePreset(btn.dataset.biome);
+}));
+document.querySelectorAll('.sub-tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  ['tabBuild', 'tabProps', 'tabRules'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById({ build: 'tabBuild', props: 'tabProps', rules: 'tabRules' }[btn.dataset.subtab]).classList.remove('hidden');
+}));
+document.getElementById('btnModeEdit').addEventListener('click', () => setMode('edit'));
+document.getElementById('btnModePlay').addEventListener('click', () => setMode('play'));
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnModeEdit').classList.toggle('active', m === 'edit');
+  document.getElementById('btnModePlay').classList.toggle('active', m === 'play');
+  document.getElementById('editPanel').classList.toggle('hidden', m !== 'edit');
+  document.getElementById('playPanel').classList.toggle('hidden', m !== 'play');
+  buildSurfacesAndTriggers(); updateFogOfWar();
+}
+document.querySelectorAll('.layer-btn').forEach(btn => btn.addEventListener('click', () => {
+  activeLayer = Number(btn.dataset.layer);
+  document.querySelectorAll('.layer-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.layer) === activeLayer));
+  document.getElementById('layerHeightLabel').textContent = `当前 L${activeLayer} (${activeLayer * 5}ft)`;
+  buildDecksAndProps();
+}));
+document.querySelectorAll('[data-tool]').forEach(btn => btn.addEventListener('click', () => {
+  activeTool = btn.dataset.tool; document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+}));
+document.getElementById('btnBakeAI').addEventListener('click', () => { showAIGrid = true; document.getElementById('chkAIGrid').checked = true; document.getElementById('chkPlayAIGrid').checked = true; bakeAIGrid(); showToast('⚡ 已烘焙多层 AI Grid'); });
+function syncFade(v) { fadeGroupEnabled = v; document.getElementById('chkFadeGroup').checked = v; document.getElementById('chkPlayFade').checked = v; buildWalls(); buildDecksAndProps(); }
+const chkCut = document.getElementById('chkCutaway');
+if (chkCut) chkCut.addEventListener('change', e => { autoCutawayEnabled = e.target.checked; buildWalls(); });
+const chkRf = document.getElementById('chkRoofs');
+if (chkRf) chkRf.addEventListener('change', e => { showRoofsEnabled = e.target.checked; buildWalls(); buildDecksAndProps(); });
+document.getElementById('chkFadeGroup').addEventListener('change', e => syncFade(e.target.checked));
+document.getElementById('chkPlayFade').addEventListener('change', e => syncFade(e.target.checked));
+function syncAIGrid(v) { showAIGrid = v; document.getElementById('chkAIGrid').checked = v; document.getElementById('chkPlayAIGrid').checked = v; rebuildAIGridVisual(); }
+document.getElementById('chkAIGrid').addEventListener('change', e => syncAIGrid(e.target.checked));
+document.getElementById('chkPlayAIGrid').addEventListener('change', e => syncAIGrid(e.target.checked));
+document.getElementById('chkSoftBrush').addEventListener('change', e => { softBrush = e.target.checked; });
+document.getElementById('chkFreePlace').addEventListener('change', e => { freePlaceEnabled = e.target.checked; });
+document.getElementById('chkGrid').addEventListener('change', e => { showGrid = e.target.checked; buildDecksAndProps(); });
+document.getElementById('chkOcclusion').addEventListener('change', e => { occlusionEnabled = e.target.checked; });
+document.getElementById('chkFog').addEventListener('change', e => { fogOfWarEnabled = e.target.checked; updateFogOfWar(); });
+document.getElementById('outWalls').addEventListener('change', e => { wallGroup.visible = e.target.checked; });
+document.getElementById('outDecks').addEventListener('change', e => { deckGroup.visible = e.target.checked; });
+document.getElementById('outProps').addEventListener('change', e => { propGroup.visible = e.target.checked; });
+document.getElementById('outSurfaces').addEventListener('change', e => { surfaceGroup.visible = e.target.checked; });
+document.getElementById('outTriggers').addEventListener('change', e => { triggerGroup.visible = e.target.checked; });
+document.getElementById('btnRotL').addEventListener('click', () => { camTargetAngle -= Math.PI / 2; if (autoCutawayEnabled) buildWalls(); });
+document.getElementById('btnRotR').addEventListener('click', () => { camTargetAngle += Math.PI / 2; if (autoCutawayEnabled) buildWalls(); });
+window.addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R') { manualStairDir = manualStairDir === null ? 0 : (manualStairDir + 1) % 4; document.getElementById('stairSnapBadge').textContent = `手动楼梯: ${STAIR_DIRS[manualStairDir].name}`; }
+});
+document.getElementById('btnHeroFighter').addEventListener('click', () => selectHero(0));
+document.getElementById('btnHeroWizard').addEventListener('click', () => selectHero(1));
+function selectHero(idx) { activeHeroIdx = idx; document.getElementById('btnHeroFighter').classList.toggle('active', idx === 0); document.getElementById('btnHeroWizard').classList.toggle('active', idx === 1); document.getElementById('statHero').textContent = heroes[idx].name; updateFogOfWar(); }
+document.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', () => { playAction = btn.dataset.action; document.querySelectorAll('[data-action]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+
+function buildExportPayload() {
+  return {
+    format: "dnd5r-bg3-hd2d-godot4-v4",
+    biome: currentBiome,
+    terrain_channels: TERRAIN_KEYS,
+    map_size_tiles: [MAP_W, MAP_H],
+    grid_unit_ft: 5,
+    walls: Array.from(walls.values()),
+    decks,
+    connectors: stairs.map(s => ({ ...s, dir: STAIR_DIRS[s.dirIdx].name })),
+    ai_grid_summary: { total_cells: aiGrid.size, walkable: Array.from(aiGrid.values()).filter(c => c.walkable).length, cover_cells: Array.from(aiGrid.values()).filter(c => c.cover).length },
+    surfaces: Array.from(surfaces.entries()).map(([k, v]) => { const [gx, gz] = k.split(',').map(Number); return { gx, gz, type: v.type }; }),
+    triggers: Array.from(triggers.entries()).map(([k, v]) => { const [gx, gz] = k.split(',').map(Number); return { gx, gz, type: v.type }; }),
+    free_props: freeProps.map(({ type, x, z, scale, flipX }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), scale: +scale.toFixed(2), flipX })),
+    free_decals: freeDecals.map(({ type, x, z, scale, rotY }) => ({ type, x: +x.toFixed(3), z: +z.toFixed(3), scale: +scale.toFixed(2), rotY: +rotY.toFixed(2) })),
+  };
+}
+const exportModal = document.getElementById('exportModal');
+document.getElementById('btnExport').addEventListener('click', () => { document.getElementById('jsonPreview').value = JSON.stringify(buildExportPayload(), null, 2); exportModal.classList.add('open'); });
+document.getElementById('btnCloseModal').addEventListener('click', () => exportModal.classList.remove('open'));
+document.getElementById('btnCopyJson').addEventListener('click', () => { navigator.clipboard?.writeText(document.getElementById('jsonPreview').value); showToast('已复制 Godot 4 JSON'); });
+document.getElementById('btnDownloadJson').addEventListener('click', () => {
+  const blob = new Blob([document.getElementById('jsonPreview').value], { type: 'application/json' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `dnd5r_${currentBiome}_bg3_v4.json`; a.click(); URL.revokeObjectURL(url);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  waterUniforms.uTime.value = t;
+  camCurrentAngle += (camTargetAngle - camCurrentAngle) * Math.min(1, dt * 8);
+  updateCameraTransform();
+
+  for (const d of doorAnimTargets) d.pivot.rotation.y += ((d.wallObj.doorOpen ? -Math.PI * 0.48 : 0) - d.pivot.rotation.y) * Math.min(1, dt * 10);
+  for (const item of animatedLights) {
+    if (item.mode === 'flicker') item.light.intensity = item.base * (0.86 + Math.sin(t * 11 + item.phase) * 0.1 + Math.sin(t * 19 + item.phase) * 0.06);
+    else item.light.intensity = item.base * (0.75 + Math.sin(t * 3.2 + item.phase) * 0.25);
+  }
+  heroes.forEach((h, idx) => {
+    if (h.path.length > 0) {
+      const next = h.path[0], tx = next.x + 0.5, tz = next.z + 0.5, ty = getWalkableHeightAt(next.x, next.z);
+      const dx = tx - h.x, dz = tz - h.z, dist = Math.hypot(dx, dz), speed = 3.6;
+      if (Math.abs(dx) > 0.01) h.facing = dx >= 0 ? 1 : -1;
+      if (dist <= speed * dt) {
+        h.x = tx; h.z = tz; h.y = ty; h.gx = next.x; h.gz = next.z; h.path.shift();
+        if (idx === activeHeroIdx) {
+          const sf = surfaces.get(`${h.gx},${h.gz}`);
+          document.getElementById('statElev').textContent = `${(h.y / LAYER_H * 5).toFixed(1)}ft · ${sf ? SURFACE_SPECS[sf.type].label : '普通'}`;
+          const tr = triggers.get(`${h.gx},${h.gz}`);
+          if (tr && !tr.triggered) { tr.triggered = true; showToast(`触发区域：${TRIGGER_SPECS[tr.type].label}`); }
+          updateFogOfWar();
+        }
+      } else { h.x += (dx / dist) * speed * dt; h.z += (dz / dist) * speed * dt; h.y += (ty - h.y) * Math.min(1, dt * 10); }
+      h.anim = 'walk';
+    } else if (h.anim === 'walk') { h.anim = 'idle'; h.frame = 0; }
+
+    h.timer += dt;
+    const fps = h.anim === 'attack' ? 14 : (h.anim === 'walk' ? 11 : 3);
+    if (h.timer >= 1 / fps) {
+      h.timer = 0;
+      if (h.anim === 'attack') { h.frame++; if (h.frame >= 8) { h.anim = 'idle'; h.frame = 0; } }
+      else if (h.anim === 'walk') h.frame = (h.frame + 1) % 8; else h.frame = (h.frame + 1) % 2;
+    }
+    if (h.tex && h.sprite) {
+      h.tex.offset.set(h.frame / 8, h.anim === 'attack' ? 0.0 : 0.5);
+      h.sprite.scale.set(h.facing >= 0 ? 1.55 : -1.55, 1.55, 1);
+      h.sprite.position.set(h.x, h.y + 0.72, h.z);
+    }
+  });
+
+  const ah = heroes[activeHeroIdx];
+  heroRing.visible = (mode === 'play'); heroRing.position.set(ah.x, ah.y + 0.04, ah.z);
+  const pulse = 1 + Math.sin(t * 5) * 0.06; heroRing.scale.set(pulse, pulse, 1);
+
+  const camDir = new THREE.Vector3().subVectors(camera.position, ah.sprite.position).normalize();
+  occluderSprites.forEach(sp => {
+    let shouldFade = false;
+    if (occlusionEnabled) {
+      const toProp = new THREE.Vector3().subVectors(sp.position, ah.sprite.position), along = toProp.dot(camDir);
+      if (along > 0.2 && along < 5.5 && toProp.clone().addScaledVector(camDir, -along).length() < 1.25) shouldFade = true;
+    }
+    sp.material.opacity += ((shouldFade ? 0.30 : (sp.userData.baseOpacity ?? 1.0)) - sp.material.opacity) * Math.min(1, dt * 10);
+  });
+
+  for (let i = activeVfx.length - 1; i >= 0; i--) {
+    const v = activeVfx[i]; v.age += dt; if (v.age < 0) continue;
+    const p = v.age / v.maxAge;
+    if (p >= 1) {
+      if (v.type === 'fireball_fly') triggerFireballBlast(v.p2);
+      vfxGroup.remove(v.mesh); if (v.ring) vfxGroup.remove(v.ring); if (v.light) vfxGroup.remove(v.light);
+      activeVfx.splice(i, 1); continue;
+    }
+    if (v.type === 'slash') { v.mesh.scale.setScalar(1 + p * 0.65); v.mesh.material.opacity = 1 - p; }
+    else if (v.type === 'missile') {
+      const inv = 1 - p;
+      v.mesh.position.set(inv*inv*v.p0.x + 2*inv*p*v.p1.x + p*p*v.p2.x, inv*inv*v.p0.y + 2*inv*p*v.p1.y + p*p*v.p2.y, inv*inv*v.p0.z + 2*inv*p*v.p1.z + p*p*v.p2.z);
+    } else if (v.type === 'fireball_fly') { v.mesh.position.lerpVectors(v.p0, v.p2, p); v.mesh.position.y += Math.sin(p * Math.PI) * 1.4; }
+    else if (v.type === 'blast') { v.mesh.scale.setScalar(1 + p * 5.2); v.mesh.material.opacity = (1 - p) * 0.85; v.ring.material.opacity = (1 - p) * 0.75; v.light.intensity = 5.5 * (1 - p); }
+  }
+  renderer.render(scene, camera);
+}
+
+window.__runToolkitQA = function() {
+  const results = {};
+  loadBiomePreset('tavern');
+  results.door_closed_blocks_path = (findPath3D(6, 6, 3, 9) === null);
+  walls.get(wallKey(3, 7, 'N', 0)).doorOpen = true; bakeAIGrid();
+  results.door_open_allows_path = (findPath3D(6, 6, 3, 9) !== null);
+  results.window_allows_los = hasLineOfSight(2, 6, 2, 8);
+  results.solid_wall_blocks_los = !hasLineOfSight(4, 6, 4, 8);
+  results.window_blocks_walk = isEdgeBlockedForMovement(2, 6, 2, 7);
+  const oilReact = applyFireballSurfaceReactions(3, 8);
+  results.fireball_oil_reaction = oilReact.includes('oil_ignite') && surfaces.get('3,8')?.type === 'fire';
+
+  loadBiomePreset('forest');
+  results.auto_stair_snap_east = (computeAutoStairDir(8.7, 11.0) === 1);
+  surfaces.set('4,7', { type: 'water' });
+  results.fireball_water_steam = applyFireballSurfaceReactions(4, 7).includes('steam_evap');
+
+  loadBiomePreset('desert');
+  results.desert_biome_ready = (freeProps.some(p => p.type === 'prop_palm') && freeProps.some(p => p.type === 'prop_obelisk') && aiGrid.size === 196);
+
+  loadBiomePreset('dungeon');
+  const exp = buildExportPayload();
+  results.export_valid = (exp.format === 'dnd5r-bg3-hd2d-godot4-v4' && exp.terrain_channels.length === 10 && exp.walls.length > 0 && exp.surfaces.length > 0);
+
+  loadBiomePreset('tavern');
+  results.all_passed = Object.values(results).every(Boolean);
+  return results;
+};
+
+preloadTerrainPixels(() => {
+  loadBiomePreset('tavern');
+  animate();
+  window.__toolkitReady = true;
+});
+</script>
+</body>
+</html>

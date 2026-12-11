@@ -1,0 +1,58 @@
+{
+  "engine": "Godot 4.3+",
+  "perspective": "2:1 Isometric (64x32 tile)",
+  "texture_filter": "Nearest (default_texture_filter=0)",
+  "sheets": {
+    "fighter_sheet.png": {
+      "cell": [
+        48,
+        48
+      ],
+      "rows": {
+        "idle": 4,
+        "walk": 4,
+        "slash": 6
+      }
+    },
+    "wizard_sheet.png": {
+      "cell": [
+        48,
+        48
+      ],
+      "rows": {
+        "idle": 4,
+        "walk": 4,
+        "cast_missile": 5,
+        "cast_fireball": 6
+      }
+    },
+    "vfx_slash.png": {
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 5,
+      "fps": 16,
+      "hitstop_sec": 0.06
+    },
+    "vfx_magic_missile.png": {
+      "cell": [
+        32,
+        32
+      ],
+      "frames": 4,
+      "fps": 14,
+      "additive": true
+    },
+    "vfx_fireball.png": {
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 6,
+      "fps": 12,
+      "aoe_radius_ft": 20,
+      "additive": true
+    }
+  }
+}

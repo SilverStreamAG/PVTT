@@ -1,0 +1,48 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/iso_character.gd" id="1_char"]
+[ext_resource type="Script" path="res://scripts/vfx_manager.gd" id="2_vfx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fighter_sheet.png" id="3_fighter"]
+[ext_resource type="Texture2D" path="res://assets/sprites/wizard_sheet.png" id="4_wizard"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+radius = 8.0
+
+[node name="Main" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(240, 135)
+
+[node name="Fighter" type="CharacterBody2D" parent="."]
+position = Vector2(200, 145)
+script = ExtResource("1_char")
+character_name = "Valen"
+role = "fighter"
+
+[node name="Sprite2D" type="Sprite2D" parent="Fighter"]
+texture = ExtResource("3_fighter")
+hframes = 6
+vframes = 3
+offset = Vector2(0, -14)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Fighter"]
+shape = SubResource("CircleShape2D_1")
+
+[node name="Wizard" type="CharacterBody2D" parent="."]
+position = Vector2(276, 152)
+script = ExtResource("1_char")
+character_name = "Lyra"
+role = "wizard"
+
+[node name="Sprite2D" type="Sprite2D" parent="Wizard"]
+texture = ExtResource("4_wizard")
+hframes = 6
+vframes = 4
+offset = Vector2(0, -14)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Wizard"]
+shape = SubResource("CircleShape2D_1")
+
+[node name="VFXManager" type="Node2D" parent="."]
+script = ExtResource("2_vfx")
