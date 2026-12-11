@@ -1,14 +1,14 @@
 extends Control
 class_name PlaytableHUD
-## PVTT 跑团主桌面 HUD（BG3 × HD-2D 鎏金微缩沙盘 + Dice So Nice 3D 物理掷骰联动）
+## PVTT 跑团主桌面 HUD（BG3 × HD-2D 鎏金微缩沙盘 + 交互式 5ft 战棋视口 + Dice So Nice 3D 物理掷骰联动）
 ## 所有角色生命值、法术位、先攻回合、优劣势与生态状态均由 GameState Autoload 统一管理并双向同步。
 
 signal back_to_hall_requested()
 signal open_grimoire_requested()
 signal dice_theme_cycle_requested()
 
-var _map_tex: TextureRect
-var _biome_tint: ColorRect
+var _tactical_map: PvttTacticalMap
+var _map_file_dialog: FileDialog
 var _vfx_player: SpellVFXPlayer
 var _scene_title_lbl: Label
 var _round_lbl: Label
@@ -29,21 +29,21 @@ var _tool_buttons: Array[Button] = []
 var _drawer_open: bool = true
 
 const HOTBAR_ACTIONS := [
-	{"name": "巨剑挥砍", "icon": "res://assets/ui/combat/act_slash.png", "kind": "attack", "hit": 6, "dmg": [2, 6, 3], "dmg_type": "挥砍", "slot": 0},
+	{"name": "巨剑挥砍", "icon": "res://assets/ui/combat/act_slash.png", "kind": "attack", "hit": 6, "dmg": [2, 6, 3], "dmg_type": "挥砍", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
 	{"name": "盾牌格挡", "icon": "res://assets/ui/combat/act_shield.png", "kind": "buff", "desc": "采取回避动作，针对你的攻击具有劣势", "slot": 0},
 	{"name": "疾走 Dash", "icon": "res://assets/ui/combat/act_dash.png", "kind": "buff", "desc": "本回合额外获得 30 ft 移动力", "slot": 0},
 	{"name": "撤离", "icon": "res://assets/ui/combat/act_disengage.png", "kind": "buff", "desc": "本回合移动不会引发借机攻击", "slot": 0},
 	{"name": "治疗药水", "icon": "res://assets/ui/combat/act_potion.png", "kind": "heal", "dmg": [2, 4, 2], "slot": 0},
-	{"name": "火球术", "vfx_id": "fireball", "icon": "res://assets/ui/combat/spell_fireball.png", "kind": "save", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2},
-	{"name": "魔法飞弹", "vfx_id": "magic_missile", "icon": "res://assets/ui/combat/spell_magic_missile.png", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1},
+	{"name": "火球术", "vfx_id": "fireball", "icon": "res://assets/ui/combat/spell_fireball.png", "kind": "save", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2, "targeted": true, "aoe_shape": "sphere", "aoe_radius_tiles": 4},
+	{"name": "魔法飞弹", "vfx_id": "magic_missile", "icon": "res://assets/ui/combat/spell_magic_missile.png", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
 	{"name": "护盾术", "vfx_id": "shield", "icon": "res://assets/ui/combat/spell_shield.png", "kind": "buff", "desc": "反应施法：直至今回合开始前 AC +5", "slot": 1},
-	{"name": "疗伤术", "vfx_id": "cure_wounds", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "kind": "heal", "dmg": [1, 8, 3], "slot": 1},
-	{"name": "至圣斩", "vfx_id": "divine_smite", "icon": "res://assets/ui/combat/spell_divine_smite.png", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1},
+	{"name": "疗伤术", "vfx_id": "cure_wounds", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "kind": "heal", "dmg": [1, 8, 3], "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "至圣斩", "vfx_id": "divine_smite", "icon": "res://assets/ui/combat/spell_divine_smite.png", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
 	{"name": "祝福术", "vfx_id": "bless", "icon": "res://assets/ui/combat/spell_bless.png", "kind": "buff", "desc": "最多 3 名盟友攻击检定与豁免 +1d4（专注）", "slot": 1},
 	{"name": "隐匿", "icon": "res://assets/ui/combat/act_stealth.png", "kind": "check", "mod": 1, "slot": 0},
-	{"name": "火焰箭", "vfx_id": "fire_bolt", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0},
+	{"name": "火焰箭", "vfx_id": "fire_bolt", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
 	{"name": "秘法卷轴", "icon": "res://assets/ui/combat/act_scroll.png", "kind": "buff", "desc": "展开法术卷轴准备吟唱", "slot": 0},
-	{"name": "雷鸣波", "vfx_id": "thunderwave", "icon": "res://assets/ui/combat/spell_thunderwave.png", "kind": "save", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1},
+	{"name": "雷鸣波", "vfx_id": "thunderwave", "icon": "res://assets/ui/combat/spell_thunderwave.png", "kind": "save", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1, "targeted": true, "aoe_shape": "cube", "aoe_radius_tiles": 1},
 	{"name": "搜寻检定", "icon": "res://assets/ui/combat/act_search.png", "kind": "check", "mod": 4, "slot": 0},
 ]
 
@@ -63,11 +63,14 @@ func _ready() -> void:
 	GameState.spell_slots_changed.connect(_on_spell_slots_changed)
 	GameState.spell_vfx_requested.connect(_on_spell_vfx_requested)
 
+	if ActionBus != null and not ActionBus.token_moved.is_connected(_on_bus_token_moved):
+		ActionBus.token_moved.connect(_on_bus_token_moved)
+
 	var cstats := GameState.get_compendium_stats()
 	_append_log_card(
 		"系统",
-		"D&D 5r 规则内核与 3D 骰盘已就绪",
-		"已载入 [b]%d[/b] 法术、[b]%d[/b] 怪物、[b]%d[/b] 职业。点击多面骰/动作槽，或输入 [b]/r 8d6[/b] 即可投掷 3D 物理骰。" % [
+		"D&D 5r 战棋桌面与 3D 骰盘已就绪",
+		"已载入 [b]%d[/b] 法术、[b]%d[/b] 怪物、[b]%d[/b] 职业。左键选中/移动 Token，[b]Shift+左键[/b] 开关门，点击技能可在 5ft 网格瞄准释放 AoE 法术。" % [
 			int(cstats.get("spells", 0)),
 			int(cstats.get("monsters", 0)),
 			int(cstats.get("classes", 0)),
@@ -82,10 +85,8 @@ func _apply_biome_visuals(biome_key: String) -> void:
 	if not PvttTokens.BIOMES.has(biome_key):
 		return
 	var info: Dictionary = PvttTokens.BIOMES[biome_key]
-	if _map_tex:
-		_map_tex.texture = load(info["preview"])
-	if _biome_tint:
-		_biome_tint.color = info["tint"]
+	if _tactical_map != null:
+		_tactical_map.load_biome(biome_key)
 	if _scene_title_lbl:
 		_scene_title_lbl.text = "%s · %s" % [info["title"], info["subtitle"]]
 
@@ -94,25 +95,23 @@ func set_dice_theme_label(theme_name: String) -> void:
 		_dice_theme_btn.text = "骰肤：" + theme_name
 
 func _build_ui() -> void:
-	var bg_void := ColorRect.new()
-	bg_void.color = PvttTokens.COL_OBSIDIAN
-	bg_void.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg_void)
-
-	_map_tex = TextureRect.new()
-	_map_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_map_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	add_child(_map_tex)
-
-	_biome_tint = ColorRect.new()
-	_biome_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_biome_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_biome_tint)
+	_tactical_map = PvttTacticalMap.new()
+	_tactical_map.spell_target_confirmed.connect(_on_spell_target_confirmed)
+	_tactical_map.spell_target_cancelled.connect(_on_spell_target_cancelled)
+	_tactical_map.token_selected.connect(_on_token_selected)
+	add_child(_tactical_map)
 
 	_vfx_player = SpellVFXPlayer.new()
-	_vfx_player.bind_shake_target(_map_tex)
+	_vfx_player.bind_shake_target(_tactical_map)
 	add_child(_vfx_player)
+
+	_map_file_dialog = FileDialog.new()
+	_map_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	_map_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_map_file_dialog.title = "载入 dnd5r-bg3-hd2d-godot4-v4 地图 JSON"
+	_map_file_dialog.filters = PackedStringArray(["*.json ; HD-2D v4 Tactical Map JSON"])
+	_map_file_dialog.file_selected.connect(_on_v4_map_file_selected)
+	add_child(_map_file_dialog)
 
 	# Top-Left Floating Brand & Scene Pill
 	var tl_panel := PanelContainer.new()
@@ -209,7 +208,7 @@ func _build_top_right_controls() -> void:
 	tr_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	tr_panel.offset_top = 16
 	tr_panel.offset_right = -18
-	tr_panel.offset_left = -350
+	tr_panel.offset_left = -430
 	tr_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 8))
 	add_child(tr_panel)
 
@@ -229,6 +228,16 @@ func _build_top_right_controls() -> void:
 		var bk: String = b_key
 		btn.pressed.connect(func(): set_biome(bk))
 		h.add_child(btn)
+
+	var btn_import := Button.new()
+	btn_import.text = "载入v4"
+	btn_import.tooltip_text = "导入 HD-2D 地编导出的 v4 地图 JSON"
+	btn_import.custom_minimum_size = Vector2(72, 44)
+	btn_import.pressed.connect(func():
+		if _map_file_dialog != null:
+			_map_file_dialog.popup_centered_ratio(0.6)
+	)
+	h.add_child(btn_import)
 
 	_btn_toggle_drawer = Button.new()
 	_btn_toggle_drawer.text = "日志 ▸"
@@ -250,12 +259,38 @@ func _build_left_tool_rail() -> void:
 	rail.add_child(v)
 
 	var tools := [
-		["res://assets/ui/nav/tool_select.png", "选择与移动 (V)", Callable()],
-		["res://assets/ui/nav/tool_measure.png", "5ft 战术测距尺 (M)", Callable()],
-		["res://assets/ui/nav/tool_draw.png", "标记与画笔 (P)", Callable()],
-		["res://assets/ui/nav/tool_fog.png", "战争迷雾 / 视野", Callable()],
-		["res://assets/ui/nav/tool_grid.png", "5ft 网格开关", Callable()],
-		["res://assets/ui/nav/tool_layers.png", "建筑楼层切墙", Callable()],
+		["res://assets/ui/nav/tool_select.png", "选择与移动 (V)", func():
+			_select_tool(0)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
+		],
+		["res://assets/ui/nav/tool_measure.png", "5ft 战术测距尺 (M)", func():
+			_select_tool(1)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.MEASURE)
+		],
+		["res://assets/ui/nav/tool_draw.png", "标记与画笔 (P)", func():
+			_select_tool(2)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.DRAW)
+		],
+		["res://assets/ui/nav/tool_fog.png", "战争迷雾 / 视野开关", func():
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_fog()
+				_set_toggle_btn_visual(3, on)
+				_append_log_card("地图", "战争迷雾", "已%s动态视线迷雾（基于当前选中 Token）。" % ("开启" if on else "关闭"), "#56B4D3")
+		],
+		["res://assets/ui/nav/tool_grid.png", "5ft 网格开关", func():
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_grid()
+				_set_toggle_btn_visual(4, on)
+		],
+		["res://assets/ui/nav/tool_layers.png", "建筑楼层切墙开关", func():
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_cutaway()
+				_set_toggle_btn_visual(5, on)
+				_append_log_card("地图", "楼层切墙", "高台/二层切墙已%s。" % ("开启" if on else "关闭"), "#D8A657")
+		],
 		["res://assets/ui/nav/nav_grimoire.png", "翻开角色魔法书 (C)", func(): open_grimoire_requested.emit()],
 	]
 	for i in range(tools.size()):
@@ -267,16 +302,15 @@ func _build_left_tool_rail() -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(PvttTokens.make_pixel_icon(tools[i][0], Vector2(30, 30)))
 		btn.add_child(c)
-		var idx := i
+		var cb: Callable = tools[i][2]
 		btn.pressed.connect(func():
-			if tools[idx][2].is_valid():
-				tools[idx][2].call()
-			else:
-				_select_tool(idx)
+			if cb.is_valid():
+				cb.call()
 		)
 		v.add_child(btn)
 		_tool_buttons.append(btn)
 	_select_tool(0)
+	_set_toggle_btn_visual(4, true) # 5ft grid defaults to ON
 
 func _build_right_log_drawer() -> void:
 	_log_drawer = PanelContainer.new()
@@ -428,7 +462,12 @@ func _build_bottom_hotbar() -> void:
 	for act in HOTBAR_ACTIONS:
 		var slot_btn := Button.new()
 		slot_btn.custom_minimum_size = Vector2(52, 52)
-		slot_btn.tooltip_text = act["name"] + ("（消耗 %d 环法术位）" % act["slot"] if act["slot"] > 0 else "")
+		var tip := str(act["name"])
+		if int(act["slot"]) > 0:
+			tip += "（消耗 %d 环法术位）" % int(act["slot"])
+		if bool(act.get("targeted", false)):
+			tip += " · 点击后在网格瞄准"
+		slot_btn.tooltip_text = tip
 		slot_btn.add_theme_stylebox_override("normal", PvttTokens.make_brass_box(PvttTokens.COL_WALNUT_ELEV, PvttTokens.COL_BRASS_DIM, 1, 3, 2))
 		slot_btn.add_theme_stylebox_override("hover", PvttTokens.make_brass_box(Color("#2D251B"), PvttTokens.COL_BRASS_BRIGHT, 2, 3, 2))
 		var ic := CenterContainer.new()
@@ -498,8 +537,32 @@ func _build_bottom_hotbar() -> void:
 	end_btn.pressed.connect(_advance_turn)
 	right_h.add_child(end_btn)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_V and _tactical_map != null:
+			_select_tool(0)
+			_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
+		elif kc == KEY_M and _tactical_map != null:
+			_select_tool(1)
+			_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.MEASURE)
+
+func _on_v4_map_file_selected(path: String) -> void:
+	if _tactical_map == null:
+		return
+	if _tactical_map.load_v4_json_file(path):
+		var fname := path.get_file()
+		if _scene_title_lbl:
+			_scene_title_lbl.text = "自定义地图 · " + fname
+		_append_log_card("地图", "已载入 v4 战棋地图", "成功解析并挂载 [b]%s[/b]。" % fname, "#4E8C62")
+	else:
+		_append_log_card("地图", "地图载入失败", "[color=#E05A5A]无法解析所选 JSON（需符合 dnd5r-bg3-hd2d-godot4-v4 格式）。[/color]", "#B83B3B")
+
 func _on_turn_changed(_round_num: int, _active_idx: int) -> void:
 	_refresh_initiative_highlight()
+	_refresh_player_vitals()
 
 func _on_adv_mode_changed(_mode: int) -> void:
 	_refresh_adv_button()
@@ -519,7 +582,30 @@ func _on_spell_slots_changed(actor_id: String) -> void:
 
 func _on_spell_vfx_requested(vfx_id: String, _meta: Dictionary) -> void:
 	if _vfx_player:
-		_vfx_player.play_spell(vfx_id)
+		if _tactical_map != null:
+			var cpos := _tactical_map.get_caster_screen_pos()
+			_vfx_player.play_spell(vfx_id, cpos, cpos)
+		else:
+			_vfx_player.play_spell(vfx_id)
+
+func _on_token_selected(token_id: String) -> void:
+	_refresh_move_label(token_id)
+
+func _on_bus_token_moved(instance_id: String, _to_grid: Vector2i) -> void:
+	_refresh_move_label(instance_id)
+
+func _refresh_move_label(token_id: String = "") -> void:
+	if _move_lbl == null:
+		return
+	var target_id := token_id if not token_id.is_empty() else GameState.player_id
+	if _tactical_map != null:
+		var tok := _tactical_map.get_token(target_id)
+		if tok != null:
+			_move_lbl.text = "移动 %d ft" % tok.remaining_speed_ft
+			return
+	var p := GameState.get_player()
+	if not p.is_empty():
+		_move_lbl.text = "移动 %d ft" % int(p["speed_ft"])
 
 func _refresh_player_vitals() -> void:
 	var p := GameState.get_player()
@@ -527,8 +613,7 @@ func _refresh_player_vitals() -> void:
 		return
 	if _hp_lbl:
 		_hp_lbl.text = "%d/%d" % [int(p["hp"]), int(p["max_hp"])]
-	if _move_lbl:
-		_move_lbl.text = "移动 %d ft" % int(p["speed_ft"])
+	_refresh_move_label(GameState.player_id)
 	if _ac_lbl:
 		_ac_lbl.text = "AC %d" % int(p["ac"])
 
@@ -583,6 +668,8 @@ func _refresh_spell_gems() -> void:
 	_spell_gem_row.add_child(rest_btn)
 
 func _advance_turn() -> void:
+	if _tactical_map != null:
+		_tactical_map.cancel_spell_targeting()
 	var active := GameState.advance_turn()
 	_append_log_card(str(active.get("name", "冒险者")), "回合开始", "进入第 %d 轮行动阶段。" % GameState.round_num, "#D8A657")
 
@@ -609,14 +696,67 @@ func _roll_tray_die(sides: int) -> void:
 
 func _trigger_hotbar_action(act: Dictionary) -> void:
 	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
-	var slot_cost: int = act["slot"]
+	var slot_cost: int = int(act.get("slot", 0))
+	if slot_cost > 0 and GameState.get_spell_slots(slot_cost) <= 0:
+		_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
+		return
+
+	if bool(act.get("targeted", false)) and _tactical_map != null:
+		_tactical_map.begin_spell_targeting(act)
+		var shape := str(act.get("aoe_shape", "single"))
+		var shape_zh := "20ft 球形 AoE" if shape == "sphere" else ("15ft 立方 AoE" if shape == "cube" else "单体格点")
+		_append_log_card(actor, "瞄准 · " + str(act["name"]), "请在战棋网格左键点击落点（%s），右键或 Esc 取消。" % shape_zh, "#56B4D3")
+		return
+
+	var cpos := _tactical_map.get_caster_screen_pos() if _tactical_map != null else size * 0.5
+	var empty_ids: Array[String] = []
+	var empty_rx: Array[String] = []
+	_execute_action_resolution(act, cpos, cpos, Vector2i(-1, -1), empty_ids, empty_rx)
+
+func _on_spell_target_confirmed(act: Dictionary, caster_screen: Vector2, target_screen: Vector2, target_grid: Vector2i, hit_token_ids: Array[String], reactions: Array[String]) -> void:
+	_execute_action_resolution(act, caster_screen, target_screen, target_grid, hit_token_ids, reactions)
+
+func _on_spell_target_cancelled() -> void:
+	_select_tool(0)
+
+func _execute_action_resolution(act: Dictionary, caster_screen: Vector2, target_screen: Vector2, target_grid: Vector2i, hit_token_ids: Array[String], reactions: Array[String]) -> void:
+	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
+	var slot_cost: int = int(act.get("slot", 0))
 	if slot_cost > 0:
 		if not GameState.consume_spell_slot(slot_cost):
-			_append_log_card(actor, act["name"], "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
+			_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
 			return
 
 	if _vfx_player and act.has("vfx_id"):
-		_vfx_player.play_spell(str(act["vfx_id"]))
+		_vfx_player.play_spell(str(act["vfx_id"]), caster_screen, target_screen)
+
+	if str(act["name"]) == "疾走 Dash" and _tactical_map != null:
+		var active_id := str(GameState.get_active_combatant().get("id", GameState.player_id))
+		var tok := _tactical_map.get_token(active_id)
+		if tok != null:
+			tok.remaining_speed_ft += tok.base_speed_ft
+			_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
+			_refresh_move_label(active_id)
+
+	var tactical_notes: PackedStringArray = PackedStringArray()
+	if target_grid.x >= 0 and target_grid.y >= 0:
+		tactical_notes.append("落点 (%d,%d)" % [target_grid.x, target_grid.y])
+	if not hit_token_ids.is_empty():
+		var names: PackedStringArray = PackedStringArray()
+		for tid in hit_token_ids:
+			var c := GameState.get_combatant(tid)
+			names.append(str(c.get("name", tid)))
+		tactical_notes.append("覆盖目标：" + "、".join(names))
+	if not reactions.is_empty():
+		var rx_labels: PackedStringArray = PackedStringArray()
+		for r in reactions:
+			if r == "oil_ignite":
+				rx_labels.append("油面引燃为火焰")
+			elif r == "steam_evap":
+				rx_labels.append("水/冰面蒸发为蒸汽")
+		if not rx_labels.is_empty():
+			tactical_notes.append("元素反应：" + "、".join(rx_labels))
+	var note_str := (" | " + " · ".join(tactical_notes)) if not tactical_notes.is_empty() else ""
 
 	var adv := GameState.adv_mode
 	match act["kind"]:
@@ -630,7 +770,7 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"modifier": act["hit"],
 				"adv_mode": adv,
 				"accent_hex": "#D8A657",
-				"suffix": "武器伤害参考：%dd%d+%d [%s]" % [d[0], d[1], d[2], act["dmg_type"]],
+				"suffix": "伤害参考：%dd%d+%d [%s]%s" % [d[0], d[1], d[2], act["dmg_type"], note_str],
 			})
 		"save":
 			var d: Array = act["dmg"]
@@ -641,7 +781,7 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"modifier": d[2],
 				"adv_mode": 0,
 				"accent_hex": "#56B4D3",
-				"suffix": "伤害类型：[%s]" % act["dmg_type"],
+				"suffix": "伤害类型：[%s]%s" % [act["dmg_type"], note_str],
 			})
 		"auto":
 			var d: Array = act["dmg"]
@@ -652,7 +792,7 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"modifier": d[2],
 				"adv_mode": 0,
 				"accent_hex": "#56B4D3",
-				"suffix": "必中伤害：[%s]" % act["dmg_type"],
+				"suffix": "必中伤害：[%s]%s" % [act["dmg_type"], note_str],
 			})
 		"heal":
 			var d: Array = act["dmg"]
@@ -663,7 +803,7 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"modifier": d[2],
 				"adv_mode": 0,
 				"accent_hex": "#4E8C62",
-				"suffix": "恢复生命值 (HP)",
+				"suffix": "恢复生命值 (HP)%s" % note_str,
 			})
 		"check":
 			var cnt := 2 if adv != 0 else 1
@@ -676,7 +816,7 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"accent_hex": "#D8A657",
 			})
 		_:
-			_append_log_card(actor, act["name"], act.get("desc", "已执行动作"), "#56B4D3")
+			_append_log_card(actor, act["name"], str(act.get("desc", "已执行动作")) + note_str, "#56B4D3")
 
 func _append_log_card(actor: String, label: String, detail: String, accent_hex: String) -> void:
 	var card := PanelContainer.new()
@@ -704,8 +844,17 @@ func _toggle_log_drawer() -> void:
 	_btn_toggle_drawer.text = "日志 ▸" if _drawer_open else "◂ 日志"
 
 func _select_tool(idx: int) -> void:
-	for i in range(_tool_buttons.size()):
-		if i == idx:
-			_tool_buttons[i].add_theme_stylebox_override("normal", PvttTokens.make_brass_box(Color("#322618"), PvttTokens.COL_BRASS_BRIGHT, 2, 4, 4))
-		else:
-			_tool_buttons[i].remove_theme_stylebox_override("normal")
+	for i in range(3):
+		if i < _tool_buttons.size():
+			if i == idx:
+				_tool_buttons[i].add_theme_stylebox_override("normal", PvttTokens.make_brass_box(Color("#322618"), PvttTokens.COL_BRASS_BRIGHT, 2, 4, 4))
+			else:
+				_tool_buttons[i].remove_theme_stylebox_override("normal")
+
+func _set_toggle_btn_visual(idx: int, active: bool) -> void:
+	if idx < 0 or idx >= _tool_buttons.size():
+		return
+	if active:
+		_tool_buttons[idx].add_theme_stylebox_override("normal", PvttTokens.make_brass_box(Color("#223029"), PvttTokens.COL_ARCANE, 2, 4, 4))
+	else:
+		_tool_buttons[idx].remove_theme_stylebox_override("normal")
