@@ -503,7 +503,7 @@ func _draw() -> void:
 
 	# 4. Elemental Surfaces (oil / fire / ice / water / steam)
 	for gp_var in _loader.surfaces.keys():
-		var gp: Vector2i = gp_var as Vector2i
+		var gp: Vector2i = gp_var
 		var stype := str(_loader.surfaces[gp_var])
 		var rect := Rect2(br.position + Vector2(float(gp.x) * cell + 2.0, float(gp.y) * cell + 2.0), Vector2(cell - 4.0, cell - 4.0))
 		var scol := Color(0.12, 0.10, 0.09, 0.55)
@@ -527,7 +527,7 @@ func _draw() -> void:
 	# 6. Reachable movement cells (in SELECT_MOVE mode)
 	if tool_mode == ToolMode.SELECT_MOVE and not _reachable_cells.is_empty():
 		for gp_var in _reachable_cells.keys():
-			var gp: Vector2i = gp_var as Vector2i
+			var gp: Vector2i = gp_var
 			var rect := Rect2(br.position + Vector2(float(gp.x) * cell + 1.5, float(gp.y) * cell + 1.5), Vector2(cell - 3.0, cell - 3.0))
 			draw_rect(rect, Color(0.31, 0.55, 0.38, 0.18), true)
 

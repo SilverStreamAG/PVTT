@@ -259,39 +259,13 @@ func _build_left_tool_rail() -> void:
 	rail.add_child(v)
 
 	var tools := [
-		["res://assets/ui/nav/tool_select.png", "选择与移动 (V)", func():
-			_select_tool(0)
-			if _tactical_map != null:
-				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
-		],
-		["res://assets/ui/nav/tool_measure.png", "5ft 战术测距尺 (M)", func():
-			_select_tool(1)
-			if _tactical_map != null:
-				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.MEASURE)
-		],
-		["res://assets/ui/nav/tool_draw.png", "标记与画笔 (P)", func():
-			_select_tool(2)
-			if _tactical_map != null:
-				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.DRAW)
-		],
-		["res://assets/ui/nav/tool_fog.png", "战争迷雾 / 视野开关", func():
-			if _tactical_map != null:
-				var on := _tactical_map.toggle_fog()
-				_set_toggle_btn_visual(3, on)
-				_append_log_card("地图", "战争迷雾", "已%s动态视线迷雾（基于当前选中 Token）。" % ("开启" if on else "关闭"), "#56B4D3")
-		],
-		["res://assets/ui/nav/tool_grid.png", "5ft 网格开关", func():
-			if _tactical_map != null:
-				var on := _tactical_map.toggle_grid()
-				_set_toggle_btn_visual(4, on)
-		],
-		["res://assets/ui/nav/tool_layers.png", "建筑楼层切墙开关", func():
-			if _tactical_map != null:
-				var on := _tactical_map.toggle_cutaway()
-				_set_toggle_btn_visual(5, on)
-				_append_log_card("地图", "楼层切墙", "高台/二层切墙已%s。" % ("开启" if on else "关闭"), "#D8A657")
-		],
-		["res://assets/ui/nav/nav_grimoire.png", "翻开角色魔法书 (C)", func(): open_grimoire_requested.emit()],
+		["res://assets/ui/nav/tool_select.png", "选择与移动 (V)"],
+		["res://assets/ui/nav/tool_measure.png", "5ft 战术测距尺 (M)"],
+		["res://assets/ui/nav/tool_draw.png", "标记与画笔 (P)"],
+		["res://assets/ui/nav/tool_fog.png", "战争迷雾 / 视野开关"],
+		["res://assets/ui/nav/tool_grid.png", "5ft 网格开关"],
+		["res://assets/ui/nav/tool_layers.png", "建筑楼层切墙开关"],
+		["res://assets/ui/nav/nav_grimoire.png", "翻开角色魔法书 (C)"],
 	]
 	for i in range(tools.size()):
 		var btn := Button.new()
@@ -302,11 +276,8 @@ func _build_left_tool_rail() -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(PvttTokens.make_pixel_icon(tools[i][0], Vector2(30, 30)))
 		btn.add_child(c)
-		var cb: Callable = tools[i][2]
-		btn.pressed.connect(func():
-			if cb.is_valid():
-				cb.call()
-		)
+		var tool_idx := i
+		btn.pressed.connect(func(): _on_tool_rail_pressed(tool_idx))
 		v.add_child(btn)
 		_tool_buttons.append(btn)
 	_select_tool(0)
@@ -858,3 +829,34 @@ func _set_toggle_btn_visual(idx: int, active: bool) -> void:
 		_tool_buttons[idx].add_theme_stylebox_override("normal", PvttTokens.make_brass_box(Color("#223029"), PvttTokens.COL_ARCANE, 2, 4, 4))
 	else:
 		_tool_buttons[idx].remove_theme_stylebox_override("normal")
+
+func _on_tool_rail_pressed(idx: int) -> void:
+	match idx:
+		0:
+			_select_tool(0)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
+		1:
+			_select_tool(1)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.MEASURE)
+		2:
+			_select_tool(2)
+			if _tactical_map != null:
+				_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.DRAW)
+		3:
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_fog()
+				_set_toggle_btn_visual(3, on)
+				_append_log_card("地图", "战争迷雾", "已%s动态视线迷雾（基于当前选中 Token）。" % ("开启" if on else "关闭"), "#56B4D3")
+		4:
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_grid()
+				_set_toggle_btn_visual(4, on)
+		5:
+			if _tactical_map != null:
+				var on := _tactical_map.toggle_cutaway()
+				_set_toggle_btn_visual(5, on)
+				_append_log_card("地图", "楼层切墙", "高台/二层切墙已%s。" % ("开启" if on else "关闭"), "#D8A657")
+		6:
+			open_grimoire_requested.emit()
