@@ -11,11 +11,14 @@ D&D 5r 虚拟桌面（VTT）主平台仓库。
   - [`skills/hd2d-map-toolkit/SKILL.md`](./skills/hd2d-map-toolkit/SKILL.md) — HD-2D 战术地编子模块开发与视觉 QA 规范
   - [`skills/pvtt-collab-workflow/SKILL.md`](./skills/pvtt-collab-workflow/SKILL.md) — 多窗口 Git 协同与交接流程
   - [`skills/pvtt-ui-design/SKILL.md`](./skills/pvtt-ui-design/SKILL.md) — PVTT UI 设计系统与 Godot 4 界面开发规范
+  - [`skills/dnd5r-spell-rules/SKILL.md`](./skills/dnd5r-spell-rules/SKILL.md) — D&D 2024（5r）法术范围形状与网格规范
+  - [`skills/pvtt-spell-vfx/SKILL.md`](./skills/pvtt-spell-vfx/SKILL.md) — 3/4 等距法术 VFX 序列帧与着色器管线规范
 
 ## 子模块目录
 
-- `clients/godot/` — PVTT Godot 4.3+ 主客户端 UI（战役大厅、BG3 风格跑团桌面 HUD、翻开的魔法书角色卡、Dice So Nice 风格 3D 物理掷骰系统及 55 枚透明底像素 UI 资产）。
-- `modules/hd2d-map-toolkit/` — BG3 风格 HD-2D 像素战术地编工具（含单文件开箱版 `index.html`、源码模板、44 张统一像素素材、便携构建脚本、四生态预览图及 Godot 4 骨架）。
+- `clients/godot/` — PVTT Godot 4.3+ 主客户端（战役大厅、BG3 风格跑团桌面 HUD、翻开的魔法书角色卡、`GameState` 状态中心、Dice So Nice 3D 物理掷骰系统、数据驱动法术 VFX 播放器及 55 枚透明底像素 UI 资产）。
+- `modules/hd2d-map-toolkit/` — BG3 风格 HD-2D 像素战术地编工具（含单文件开箱版 `index.html`、源码模板、44 张统一像素素材、便携构建脚本、四生态预览图及早期 Godot 4 骨架）。
+- `tools/vfx/` — 法术 VFX 序列帧切帧与真像素化处理工具（`process_spell_vfx.py`）。
 
 ## 快速构建地编子模块
 

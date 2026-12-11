@@ -1,6 +1,7 @@
 extends Control
 class_name PlaytableHUD
 ## PVTT 跑团主桌面 HUD（BG3 × HD-2D 鎏金微缩沙盘 + Dice So Nice 3D 物理掷骰联动）
+## 所有角色生命值、法术位、先攻回合、优劣势与生态状态均由 GameState Autoload 统一管理并双向同步。
 
 signal back_to_hall_requested()
 signal open_grimoire_requested()
@@ -12,6 +13,7 @@ var _vfx_player: SpellVFXPlayer
 var _scene_title_lbl: Label
 var _round_lbl: Label
 var _init_cards: Array[PanelContainer] = []
+var _init_hp_bars: Dictionary = {}
 var _log_vbox: VBoxContainer
 var _log_scroll: ScrollContainer
 var _log_drawer: PanelContainer
@@ -19,25 +21,12 @@ var _btn_toggle_drawer: Button
 var _adv_btn: Button
 var _dice_theme_btn: Button
 var _hp_lbl: Label
+var _move_lbl: Label
+var _ac_lbl: Label
 var _spell_gem_row: HBoxContainer
 var _tool_buttons: Array[Button] = []
 
-var _current_biome: String = "tavern"
-var _active_turn: int = 0
-var _round_num: int = 1
-var _adv_mode: int = 0 # 0=普通, 1=优势, -1=劣势
-var _spell_slots_lvl1: int = 4
-var _spell_slots_lvl2: int = 2
 var _drawer_open: bool = true
-
-const COMBATANTS := [
-	{"name": "奥德里克", "init": 21, "hp": 44, "max_hp": 44, "portrait": "res://assets/ui/portraits/portrait_paladin.png", "ally": true},
-	{"name": "艾尔德林", "init": 18, "hp": 32, "max_hp": 32, "portrait": "res://assets/ui/portraits/portrait_wizard.png", "ally": true},
-	{"name": "西尔维娅", "init": 16, "hp": 38, "max_hp": 38, "portrait": "res://assets/ui/portraits/portrait_ranger.png", "ally": true},
-	{"name": "哥布林弓手", "init": 14, "hp": 11, "max_hp": 14, "portrait": "res://assets/ui/portraits/portrait_goblin.png", "ally": false},
-	{"name": "兽人狂战", "init": 11, "hp": 24, "max_hp": 30, "portrait": "res://assets/ui/portraits/portrait_orc.png", "ally": false},
-	{"name": "座狼", "init": 8, "hp": 26, "max_hp": 26, "portrait": "res://assets/ui/portraits/portrait_warg.png", "ally": false},
-]
 
 const HOTBAR_ACTIONS := [
 	{"name": "巨剑挥砍", "icon": "res://assets/ui/combat/act_slash.png", "kind": "attack", "hit": 6, "dmg": [2, 6, 3], "dmg_type": "挥砍", "slot": 0},
@@ -60,16 +49,27 @@ const HOTBAR_ACTIONS := [
 
 func _ready() -> void:
 	_build_ui()
-	set_biome(_current_biome)
+	_apply_biome_visuals(GameState.current_biome)
 	_refresh_initiative_highlight()
+	_refresh_player_vitals()
 	_refresh_spell_gems()
+	_refresh_adv_button()
+
 	PvttTokens.log_roll_requested.connect(_append_log_card)
+	GameState.biome_changed.connect(_apply_biome_visuals)
+	GameState.turn_changed.connect(_on_turn_changed)
+	GameState.adv_mode_changed.connect(_on_adv_mode_changed)
+	GameState.vitals_changed.connect(_on_vitals_changed)
+	GameState.spell_slots_changed.connect(_on_spell_slots_changed)
+
 	_append_log_card("系统", "3D 物理骰盘已就绪", "点击右下角多面骰、动作槽，或在下方输入 [b]/r 8d6[/b] 即可在桌面投掷 3D 物理骰子。", "#D8A657")
 
 func set_biome(biome_key: String) -> void:
+	GameState.set_biome(biome_key)
+
+func _apply_biome_visuals(biome_key: String) -> void:
 	if not PvttTokens.BIOMES.has(biome_key):
 		return
-	_current_biome = biome_key
 	var info: Dictionary = PvttTokens.BIOMES[biome_key]
 	if _map_tex:
 		_map_tex.texture = load(info["preview"])
@@ -155,8 +155,7 @@ func _build_initiative_tracker() -> void:
 	hbox.add_theme_constant_override("separation", 8)
 	init_panel.add_child(hbox)
 
-	for i in range(COMBATANTS.size()):
-		var c: Dictionary = COMBATANTS[i]
+	for c in GameState.combatants:
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(96, 108)
 		var v := VBoxContainer.new()
@@ -182,6 +181,7 @@ func _build_initiative_tracker() -> void:
 		fsb.bg_color = PvttTokens.COL_EMERALD if c["ally"] else PvttTokens.COL_CRIMSON
 		hp_bar.add_theme_stylebox_override("fill", fsb)
 		v.add_child(hp_bar)
+		_init_hp_bars[c["id"]] = hp_bar
 
 		var i_lbl := Label.new()
 		i_lbl.text = "先攻 %d" % c["init"]
@@ -302,10 +302,11 @@ func _build_right_log_drawer() -> void:
 		var clean := txt.strip_edges()
 		if clean.is_empty():
 			return
+		var actor_name := str(GameState.get_active_combatant().get("name", "冒险者"))
 		var parsed := PvttTokens.parse_roll_command(clean)
 		if not parsed.is_empty():
 			PvttTokens.dice_roll_requested.emit({
-				"actor": COMBATANTS[_active_turn]["name"],
+				"actor": actor_name,
 				"label": "指令掷骰 " + parsed["formula"],
 				"dice": parsed["dice"],
 				"modifier": parsed["modifier"],
@@ -313,7 +314,7 @@ func _build_right_log_drawer() -> void:
 				"accent_hex": "#D8A657",
 			})
 		else:
-			_append_log_card(COMBATANTS[_active_turn]["name"], "队伍发言", clean, "#A89A84")
+			_append_log_card(actor_name, "队伍发言", clean, "#A89A84")
 		chat_input.clear()
 	)
 	v.add_child(chat_input)
@@ -333,6 +334,7 @@ func _build_bottom_hotbar() -> void:
 	bar.add_child(main_h)
 
 	# --- LEFT: Character Portrait + Crimson HP Orb + Brass AC Shield ---
+	var player := GameState.get_player()
 	var char_h := HBoxContainer.new()
 	char_h.add_theme_constant_override("separation", 10)
 	main_h.add_child(char_h)
@@ -345,9 +347,9 @@ func _build_bottom_hotbar() -> void:
 	pv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pv.alignment = BoxContainer.ALIGNMENT_CENTER
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pv.add_child(PvttTokens.make_pixel_icon("res://assets/ui/portraits/portrait_paladin.png", Vector2(88, 88)))
+	pv.add_child(PvttTokens.make_pixel_icon(str(player.get("portrait", "res://assets/ui/portraits/portrait_paladin.png")), Vector2(88, 88)))
 	var plbl := Label.new()
-	plbl.text = "奥德里克 Lv.5"
+	plbl.text = "%s Lv.%d" % [player.get("name", "奥德里克"), int(player.get("level", 5))]
 	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plbl.add_theme_font_size_override("font_size", 11)
 	plbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
@@ -362,21 +364,21 @@ func _build_bottom_hotbar() -> void:
 	orb.position = Vector2(2, 12)
 	hp_wrap.add_child(orb)
 	_hp_lbl = Label.new()
-	_hp_lbl.text = "44/44"
+	_hp_lbl.text = "%d/%d" % [int(player.get("hp", 44)), int(player.get("max_hp", 44))]
 	_hp_lbl.position = Vector2(0, 38)
 	_hp_lbl.size = Vector2(82, 26)
 	_hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hp_lbl.add_theme_font_size_override("font_size", 15)
 	_hp_lbl.add_theme_color_override("font_color", Color.WHITE)
 	hp_wrap.add_child(_hp_lbl)
-	var move_lbl := Label.new()
-	move_lbl.text = "移动 30 ft"
-	move_lbl.position = Vector2(0, 98)
-	move_lbl.size = Vector2(82, 22)
-	move_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	move_lbl.add_theme_font_size_override("font_size", 12)
-	move_lbl.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
-	hp_wrap.add_child(move_lbl)
+	_move_lbl = Label.new()
+	_move_lbl.text = "移动 %d ft" % int(player.get("speed_ft", 30))
+	_move_lbl.position = Vector2(0, 98)
+	_move_lbl.size = Vector2(82, 22)
+	_move_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_move_lbl.add_theme_font_size_override("font_size", 12)
+	_move_lbl.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
+	hp_wrap.add_child(_move_lbl)
 	char_h.add_child(hp_wrap)
 
 	var ac_wrap := Control.new()
@@ -384,14 +386,14 @@ func _build_bottom_hotbar() -> void:
 	var ac_icon := PvttTokens.make_pixel_icon("res://assets/ui/badges/badge_ac_shield.png", Vector2(56, 62))
 	ac_icon.position = Vector2(3, 20)
 	ac_wrap.add_child(ac_icon)
-	var ac_lbl := Label.new()
-	ac_lbl.text = "AC 18"
-	ac_lbl.position = Vector2(0, 90)
-	ac_lbl.size = Vector2(62, 22)
-	ac_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ac_lbl.add_theme_font_size_override("font_size", 13)
-	ac_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
-	ac_wrap.add_child(ac_lbl)
+	_ac_lbl = Label.new()
+	_ac_lbl.text = "AC %d" % int(player.get("ac", 18))
+	_ac_lbl.position = Vector2(0, 90)
+	_ac_lbl.size = Vector2(62, 22)
+	_ac_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ac_lbl.add_theme_font_size_override("font_size", 13)
+	_ac_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
+	ac_wrap.add_child(_ac_lbl)
 	char_h.add_child(ac_wrap)
 
 	# --- CENTER: Arcane Spell Slot Gems + 2x8 Pixel Action Grid ---
@@ -444,7 +446,7 @@ func _build_bottom_hotbar() -> void:
 	_adv_btn.custom_minimum_size = Vector2(68, 26)
 	_adv_btn.add_theme_font_size_override("font_size", 11)
 	_adv_btn.tooltip_text = "切换普通 / 优势 / 劣势"
-	_adv_btn.pressed.connect(_cycle_adv_mode)
+	_adv_btn.pressed.connect(func(): GameState.cycle_adv_mode())
 	top_btns.add_child(_adv_btn)
 
 	_dice_theme_btn = Button.new()
@@ -485,27 +487,64 @@ func _build_bottom_hotbar() -> void:
 	end_btn.pressed.connect(_advance_turn)
 	right_h.add_child(end_btn)
 
+func _on_turn_changed(_round_num: int, _active_idx: int) -> void:
+	_refresh_initiative_highlight()
+
+func _on_adv_mode_changed(_mode: int) -> void:
+	_refresh_adv_button()
+
+func _on_vitals_changed(actor_id: String) -> void:
+	if _init_hp_bars.has(actor_id):
+		var c := GameState.get_combatant(actor_id)
+		if not c.is_empty():
+			var bar: ProgressBar = _init_hp_bars[actor_id]
+			bar.value = float(c["hp"]) / maxf(1.0, float(c["max_hp"])) * 100.0
+	if actor_id == GameState.player_id:
+		_refresh_player_vitals()
+
+func _on_spell_slots_changed(actor_id: String) -> void:
+	if actor_id == GameState.player_id:
+		_refresh_spell_gems()
+
+func _refresh_player_vitals() -> void:
+	var p := GameState.get_player()
+	if p.is_empty():
+		return
+	if _hp_lbl:
+		_hp_lbl.text = "%d/%d" % [int(p["hp"]), int(p["max_hp"])]
+	if _move_lbl:
+		_move_lbl.text = "移动 %d ft" % int(p["speed_ft"])
+	if _ac_lbl:
+		_ac_lbl.text = "AC %d" % int(p["ac"])
+
 func _refresh_initiative_highlight() -> void:
+	var active_idx := GameState.active_turn_index
 	for i in range(_init_cards.size()):
-		var is_active := (i == _active_turn)
+		var is_active := (i == active_idx)
 		var border_col := PvttTokens.COL_BRASS_BRIGHT if is_active else PvttTokens.COL_BRASS_DIM
 		var bg_col := Color("#2F2517") if is_active else PvttTokens.COL_WALNUT_ELEV
 		_init_cards[i].add_theme_stylebox_override("panel", PvttTokens.make_brass_box(bg_col, border_col, 3 if is_active else 1, 4, 5))
-	var actor: String = COMBATANTS[_active_turn]["name"]
+	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
 	if _round_lbl:
-		_round_lbl.text = "第 %d 轮 · 当前回合：%s" % [_round_num, actor]
+		_round_lbl.text = "第 %d 轮 · 当前回合：%s" % [GameState.round_num, actor]
 
 func _refresh_spell_gems() -> void:
 	for c in _spell_gem_row.get_children():
 		_spell_gem_row.remove_child(c)
 		c.queue_free()
+
+	var lvl1_cur := GameState.get_spell_slots(1)
+	var lvl1_max := GameState.get_max_spell_slots(1)
+	var lvl2_cur := GameState.get_spell_slots(2)
+	var lvl2_max := GameState.get_max_spell_slots(2)
+
 	var l1 := Label.new()
 	l1.text = "一环法术位"
 	l1.add_theme_font_size_override("font_size", 12)
 	l1.add_theme_color_override("font_color", PvttTokens.COL_TEXT_MUTED)
 	_spell_gem_row.add_child(l1)
-	for i in range(4):
-		var path := "res://assets/ui/badges/gem_spell_full.png" if i < _spell_slots_lvl1 else "res://assets/ui/badges/gem_spell_empty.png"
+	for i in range(lvl1_max):
+		var path := "res://assets/ui/badges/gem_spell_full.png" if i < lvl1_cur else "res://assets/ui/badges/gem_spell_empty.png"
 		_spell_gem_row.add_child(PvttTokens.make_pixel_icon(path, Vector2(20, 20)))
 
 	var sep := Label.new()
@@ -513,8 +552,8 @@ func _refresh_spell_gems() -> void:
 	sep.add_theme_font_size_override("font_size", 12)
 	sep.add_theme_color_override("font_color", PvttTokens.COL_TEXT_MUTED)
 	_spell_gem_row.add_child(sep)
-	for i in range(2):
-		var path := "res://assets/ui/badges/gem_spell_full.png" if i < _spell_slots_lvl2 else "res://assets/ui/badges/gem_spell_empty.png"
+	for i in range(lvl2_max):
+		var path := "res://assets/ui/badges/gem_spell_full.png" if i < lvl2_cur else "res://assets/ui/badges/gem_spell_empty.png"
 		_spell_gem_row.add_child(PvttTokens.make_pixel_icon(path, Vector2(20, 20)))
 
 	var rest_btn := Button.new()
@@ -523,69 +562,58 @@ func _refresh_spell_gems() -> void:
 	rest_btn.add_theme_font_size_override("font_size", 11)
 	rest_btn.add_theme_color_override("font_color", PvttTokens.COL_ARCANE)
 	rest_btn.pressed.connect(func():
-		_spell_slots_lvl1 = 4
-		_spell_slots_lvl2 = 2
-		_refresh_spell_gems()
-		_append_log_card("队伍", "完成长休", "所有法术位与生命值已恢复。", "#4E8C62")
+		GameState.long_rest(true)
+		_append_log_card("队伍", "完成长休", "所有友方角色法术位与生命值已恢复。", "#4E8C62")
 	)
 	_spell_gem_row.add_child(rest_btn)
 
 func _advance_turn() -> void:
-	_active_turn += 1
-	if _active_turn >= COMBATANTS.size():
-		_active_turn = 0
-		_round_num += 1
-	_refresh_initiative_highlight()
-	_append_log_card(COMBATANTS[_active_turn]["name"], "回合开始", "进入第 %d 轮行动阶段。" % _round_num, "#D8A657")
+	var active := GameState.advance_turn()
+	_append_log_card(str(active.get("name", "冒险者")), "回合开始", "进入第 %d 轮行动阶段。" % GameState.round_num, "#D8A657")
 
-func _cycle_adv_mode() -> void:
-	_adv_mode = 1 if _adv_mode == 0 else (-1 if _adv_mode == 1 else 0)
-	match _adv_mode:
+func _refresh_adv_button() -> void:
+	if not _adv_btn:
+		return
+	match GameState.adv_mode:
 		0: _adv_btn.text = "普通"
 		1: _adv_btn.text = "优势 ▲"
 		-1: _adv_btn.text = "劣势 ▼"
 
 func _roll_tray_die(sides: int) -> void:
-	var actor: String = COMBATANTS[_active_turn]["name"]
-	var cnt := 2 if (sides == 20 and _adv_mode != 0) else 1
+	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
+	var adv := GameState.adv_mode
+	var cnt := 2 if (sides == 20 and adv != 0) else 1
 	PvttTokens.dice_roll_requested.emit({
 		"actor": actor,
 		"label": "投掷 %dd%d" % [cnt, sides],
 		"dice": [{"sides": sides, "count": cnt}],
 		"modifier": 0,
-		"adv_mode": _adv_mode if sides == 20 else 0,
+		"adv_mode": adv if sides == 20 else 0,
 		"accent_hex": "#D8A657",
 	})
 
 func _trigger_hotbar_action(act: Dictionary) -> void:
-	var actor: String = COMBATANTS[_active_turn]["name"]
+	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
 	var slot_cost: int = act["slot"]
-	if slot_cost == 1:
-		if _spell_slots_lvl1 <= 0:
-			_append_log_card(actor, act["name"], "[color=#E05A5A]一环法术位已耗尽，请先长休恢复。[/color]", "#B83B3B")
+	if slot_cost > 0:
+		if not GameState.consume_spell_slot(slot_cost):
+			_append_log_card(actor, act["name"], "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
 			return
-		_spell_slots_lvl1 -= 1
-		_refresh_spell_gems()
-	elif slot_cost == 2:
-		if _spell_slots_lvl2 <= 0:
-			_append_log_card(actor, act["name"], "[color=#E05A5A]二环法术位已耗尽，请先长休恢复。[/color]", "#B83B3B")
-			return
-		_spell_slots_lvl2 -= 1
-		_refresh_spell_gems()
 
 	if _vfx_player and act.has("vfx_id"):
 		_vfx_player.play_spell(str(act["vfx_id"]))
 
+	var adv := GameState.adv_mode
 	match act["kind"]:
 		"attack":
-			var cnt := 2 if _adv_mode != 0 else 1
+			var cnt := 2 if adv != 0 else 1
 			var d: Array = act["dmg"]
 			PvttTokens.dice_roll_requested.emit({
 				"actor": actor,
 				"label": act["name"] + "（命中检定）",
 				"dice": [{"sides": 20, "count": cnt}],
 				"modifier": act["hit"],
-				"adv_mode": _adv_mode,
+				"adv_mode": adv,
 				"accent_hex": "#D8A657",
 				"suffix": "武器伤害参考：%dd%d+%d [%s]" % [d[0], d[1], d[2], act["dmg_type"]],
 			})
@@ -623,13 +651,13 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 				"suffix": "恢复生命值 (HP)",
 			})
 		"check":
-			var cnt := 2 if _adv_mode != 0 else 1
+			var cnt := 2 if adv != 0 else 1
 			PvttTokens.dice_roll_requested.emit({
 				"actor": actor,
 				"label": act["name"],
 				"dice": [{"sides": 20, "count": cnt}],
 				"modifier": act["mod"],
-				"adv_mode": _adv_mode,
+				"adv_mode": adv,
 				"accent_hex": "#D8A657",
 			})
 		_:

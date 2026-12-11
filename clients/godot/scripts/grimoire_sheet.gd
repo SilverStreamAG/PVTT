@@ -1,6 +1,7 @@
 extends Control
 class_name GrimoireSheet
 ## 翻开的精装魔法书角色卡（严格左右双页避开书脊中缝 + 右侧 5 枚书签索引翻页 + 点击检定掷骰）
+## 所有角色属性、HP 与法术位均从 GameState 读取并实时同步。
 
 signal closed()
 
@@ -10,37 +11,24 @@ var _tab_buttons: Array[Button] = []
 var _toast_label: Label
 var _current_tab: int = 0
 
+var _hp_label: Label
+var _temp_hp_label: Label
+var _hp_bar: ProgressBar
+var _vitals_labels: Array[Label] = []
+var _footer_label: Label
+
 const TAB_LABELS := ["总览", "技能", "法术", "装备", "笔记"]
-
-const ABILITIES := [
-	["力量 STR", 16, 3, true],
-	["敏捷 DEX", 12, 1, false],
-	["体质 CON", 15, 2, false],
-	["智力 INT", 10, 0, false],
-	["感知 WIS", 13, 1, true],
-	["魅力 CHA", 14, 2, true],
-]
-
-const SKILLS := [
-	["运动 Athletics", 6, true],
-	["体操 Acrobatics", 1, false],
-	["奥秘 Arcana", 0, false],
-	["历史 History", 3, true],
-	["洞悉 Insight", 4, true],
-	["威吓 Intimidation", 2, false],
-	["调查 Investigation", 0, false],
-	["医药 Medicine", 1, false],
-	["察觉 Perception", 4, true],
-	["游说 Persuasion", 5, true],
-	["宗教 Religion", 3, true],
-	["隐匿 Stealth", 1, false],
-]
 
 func _ready() -> void:
 	_build_ui()
+	_refresh_left_vitals()
 	_select_tab(0)
+	GameState.vitals_changed.connect(_on_vitals_changed)
+	GameState.spell_slots_changed.connect(_on_spell_slots_changed)
 
 func open_grimoire() -> void:
+	_refresh_left_vitals()
+	_select_tab(_current_tab)
 	visible = true
 	if _book_root:
 		_book_root.scale = Vector2(0.94, 0.94)
@@ -57,6 +45,40 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		close_grimoire()
 		get_viewport().set_input_as_handled()
+
+func _on_vitals_changed(actor_id: String) -> void:
+	if actor_id == GameState.player_id:
+		_refresh_left_vitals()
+
+func _on_spell_slots_changed(actor_id: String) -> void:
+	if actor_id == GameState.player_id and visible and _current_tab == 2:
+		_select_tab(2)
+
+func _refresh_left_vitals() -> void:
+	var p := GameState.get_player()
+	if p.is_empty():
+		return
+	var hp := int(p.get("hp", 44))
+	var max_hp := int(p.get("max_hp", 44))
+	var temp_hp := int(p.get("temp_hp", 0))
+	if _hp_label:
+		_hp_label.text = "HP %d / %d" % [hp, max_hp]
+	if _temp_hp_label:
+		_temp_hp_label.text = "(+%d 临时)" % temp_hp if temp_hp > 0 else ""
+	if _hp_bar:
+		_hp_bar.value = float(hp) / maxf(1.0, float(max_hp)) * 100.0
+	if _vitals_labels.size() >= 4:
+		_vitals_labels[0].text = str(int(p.get("ac", 18)))
+		var imod := int(p.get("init_mod", 1))
+		_vitals_labels[1].text = "%+d" % imod
+		_vitals_labels[2].text = "%d ft" % int(p.get("speed_ft", 30))
+		_vitals_labels[3].text = str(int(p.get("passive_perception", 14)))
+	if _footer_label:
+		_footer_label.text = "英雄激励：%d   |   生命骰：%s   |   熟练加值：+%d" % [
+			int(p.get("inspiration", 1)),
+			str(p.get("hit_dice", "5d10")),
+			int(p.get("prof_bonus", 3)),
+		]
 
 func _build_ui() -> void:
 	# Dimmed Obsidian Backdrop
@@ -156,47 +178,51 @@ func _build_ui() -> void:
 	_book_root.add_child(_toast_label)
 
 func _build_left_page() -> VBoxContainer:
+	var p := GameState.get_player()
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 14)
 
 	# Identity Header: Portrait + Name + Vitals
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
-	top.add_child(PvttTokens.make_pixel_icon("res://assets/ui/portraits/portrait_paladin.png", Vector2(96, 96)))
+	top.add_child(PvttTokens.make_pixel_icon(str(p.get("portrait", "res://assets/ui/portraits/portrait_paladin.png")), Vector2(96, 96)))
 
 	var id_v := VBoxContainer.new()
 	id_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	id_v.add_theme_constant_override("separation", 4)
-	var lbl_name := _ink_label("奥德里克爵士", 22, true)
+	var lbl_name := _ink_label(str(p.get("full_name", "奥德里克爵士")), 22, true)
 	id_v.add_child(lbl_name)
-	id_v.add_child(_ink_label("Lv.5 圣武士 · 奉献之誓 · 人类", 13, false, PvttTokens.COL_INK_MUTED))
+	id_v.add_child(_ink_label(str(p.get("class_desc", "Lv.5 圣武士 · 奉献之誓 · 人类")), 13, false, PvttTokens.COL_INK_MUTED))
 
 	# HP Bar
 	var hp_row := HBoxContainer.new()
 	hp_row.add_theme_constant_override("separation", 8)
-	hp_row.add_child(_ink_label("HP 44 / 44", 14, true, Color("#8B2323")))
-	hp_row.add_child(_ink_label("(+10 临时)", 12, false, PvttTokens.COL_INK_MUTED))
+	_hp_label = _ink_label("HP 44 / 44", 14, true, Color("#8B2323"))
+	_temp_hp_label = _ink_label("(+10 临时)", 12, false, PvttTokens.COL_INK_MUTED)
+	hp_row.add_child(_hp_label)
+	hp_row.add_child(_temp_hp_label)
 	id_v.add_child(hp_row)
 
-	var hp_bar := ProgressBar.new()
-	hp_bar.value = 100
-	hp_bar.show_percentage = false
-	hp_bar.custom_minimum_size = Vector2(0, 12)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.value = 100
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(0, 12)
 	var fill_sb := StyleBoxFlat.new()
 	fill_sb.bg_color = PvttTokens.COL_CRIMSON
 	fill_sb.set_corner_radius_all(3)
 	var bg_sb := StyleBoxFlat.new()
 	bg_sb.bg_color = Color(0.25, 0.18, 0.14, 0.35)
 	bg_sb.set_corner_radius_all(3)
-	hp_bar.add_theme_stylebox_override("fill", fill_sb)
-	hp_bar.add_theme_stylebox_override("background", bg_sb)
-	id_v.add_child(hp_bar)
+	_hp_bar.add_theme_stylebox_override("fill", fill_sb)
+	_hp_bar.add_theme_stylebox_override("background", bg_sb)
+	id_v.add_child(_hp_bar)
 	top.add_child(id_v)
 	vbox.add_child(top)
 
 	# Combat Vitals Strip: AC / Initiative / Speed / Passive Perception
 	var vitals := HBoxContainer.new()
 	vitals.add_theme_constant_override("separation", 10)
+	_vitals_labels.clear()
 	for v_spec in [["护甲 AC", "18"], ["先攻", "+1"], ["速度", "30 ft"], ["被动察觉", "14"]]:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -211,6 +237,7 @@ func _build_left_page() -> VBoxContainer:
 		pv.add_child(vk)
 		pc.add_child(pv)
 		vitals.add_child(pc)
+		_vitals_labels.append(vl)
 	vbox.add_child(vitals)
 
 	# Six Ability Score Shields (3x2 Grid, clickable to roll check!)
@@ -219,7 +246,7 @@ func _build_left_page() -> VBoxContainer:
 	ab_grid.columns = 3
 	ab_grid.add_theme_constant_override("h_separation", 10)
 	ab_grid.add_theme_constant_override("v_separation", 10)
-	for ab in ABILITIES:
+	for ab in GameState.PLAYER_ABILITIES:
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 82)
@@ -247,17 +274,18 @@ func _build_left_page() -> VBoxContainer:
 	vbox.add_child(ab_grid)
 
 	# Saving Throws Card
+	var prof := int(p.get("prof_bonus", 3))
 	var st_panel := PanelContainer.new()
 	st_panel.add_theme_stylebox_override("panel", PvttTokens.make_parchment_card())
 	var st_v := VBoxContainer.new()
 	st_v.add_theme_constant_override("separation", 6)
-	st_v.add_child(_ink_label("豁免检定（★ 为熟练，熟练加值 +3）", 13, true))
+	st_v.add_child(_ink_label("豁免检定（★ 为熟练，熟练加值 +%d）" % prof, 13, true))
 	var st_grid := GridContainer.new()
 	st_grid.columns = 2
 	st_grid.add_theme_constant_override("h_separation", 16)
 	st_grid.add_theme_constant_override("v_separation", 4)
-	for ab in ABILITIES:
-		var bonus: int = ab[2] + (3 if ab[3] else 0)
+	for ab in GameState.PLAYER_ABILITIES:
+		var bonus: int = ab[2] + (prof if ab[3] else 0)
 		var mark := "★ " if ab[3] else "○ "
 		var st_btn := Button.new()
 		st_btn.text = "%s%s  %+d" % [mark, ab[0], bonus]
@@ -277,7 +305,8 @@ func _build_left_page() -> VBoxContainer:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 12)
 	foot.add_child(PvttTokens.make_pixel_icon("res://assets/ui/badges/badge_inspiration.png", Vector2(26, 26)))
-	foot.add_child(_ink_label("英雄激励：1   |   生命骰：5d10   |   熟练加值：+3", 13, true, PvttTokens.COL_INK_MUTED))
+	_footer_label = _ink_label("英雄激励：1   |   生命骰：5d10   |   熟练加值：+3", 13, true, PvttTokens.COL_INK_MUTED)
+	foot.add_child(_footer_label)
 	vbox.add_child(foot)
 
 	return vbox
@@ -348,7 +377,7 @@ func _populate_overview_page() -> void:
 
 func _populate_skills_page() -> void:
 	_right_page_content.add_child(_ink_label("技能熟练项（点击行掷 d20 检定）", 19, true))
-	for sk in SKILLS:
+	for sk in GameState.PLAYER_SKILLS:
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 34)
@@ -372,11 +401,19 @@ func _populate_skills_page() -> void:
 		_right_page_content.add_child(btn)
 
 func _populate_spellbook_page() -> void:
+	var p := GameState.get_player()
 	_right_page_content.add_child(_ink_label("秘法与神术书 · SPELLBOOK", 19, true))
-	_right_page_content.add_child(_ink_label("法术豁免 DC 13   |   法术攻击加值 +5", 13, true, Color("#1E6A85")))
+	_right_page_content.add_child(_ink_label("法术豁免 DC %d   |   法术攻击加值 +%d" % [
+		int(p.get("spell_dc", 13)),
+		int(p.get("spell_atk", 5)),
+	], 13, true, Color("#1E6A85")))
 
-	# Spell Slot Gems Row
-	for lvl_spec in [["一环法术位", 4, 4], ["二环法术位", 2, 2]]:
+	# Spell Slot Gems Row (live synced with GameState)
+	var lvl_specs := [
+		["一环法术位", GameState.get_spell_slots(1), GameState.get_max_spell_slots(1)],
+		["二环法术位", GameState.get_spell_slots(2), GameState.get_max_spell_slots(2)],
+	]
+	for lvl_spec in lvl_specs:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", PvttTokens.make_parchment_card())
 		var row := HBoxContainer.new()
@@ -430,12 +467,15 @@ func _populate_notes_page() -> void:
 	_right_page_content.add_child(note)
 
 func _roll_check(check_name: String, modifier: int) -> void:
+	var adv := GameState.adv_mode
+	var cnt := 2 if adv != 0 else 1
+	var actor := str(GameState.get_player().get("full_name", "奥德里克爵士"))
 	PvttTokens.dice_roll_requested.emit({
-		"actor": "奥德里克爵士",
+		"actor": actor,
 		"label": check_name,
-		"dice": [{"sides": 20, "count": 1}],
+		"dice": [{"sides": 20, "count": cnt}],
 		"modifier": modifier,
-		"adv_mode": 0,
+		"adv_mode": adv,
 		"accent_hex": "#D8A657",
 	})
 	_toast_label.text = "正在投掷 3D 物理骰：%s（修正 %+d）..." % [check_name, modifier]
