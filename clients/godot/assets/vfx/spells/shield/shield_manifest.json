@@ -1,0 +1,22 @@
+{
+  "spell_id": "shield",
+  "name_zh": "护盾术",
+  "archetype": "self_buff",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#F0FFFF",
+        "#9CF4FF",
+        "#3A8DFF",
+        "#163587"
+      ],
+      "duration_sec": 0.45,
+      "iso_squash_y": 0.5,
+      "scale_start": 0.45,
+      "scale_end": 1.35,
+      "rotation_deg_per_sec": 320.0
+    }
+  }
+}

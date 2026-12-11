@@ -1,0 +1,31 @@
+{
+  "spell_id": "cure_wounds",
+  "name_zh": "疗伤术",
+  "archetype": "healing_aura",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#F2FFF6",
+        "#A2F8C4",
+        "#2CC96E",
+        "#12663D"
+      ],
+      "iso_squash_y": 0.5
+    },
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/cure_wounds/vfx_cure_wounds_iso_rgba_128x128_8f.png",
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "fps": 12,
+      "anchor_uv": [
+        0.5,
+        0.75
+      ]
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "spell_id": "fire_bolt",
+  "name_zh": "火焰箭",
+  "archetype": "single_orb",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#FFF4D2",
+        "#F3CF8A",
+        "#E8822A",
+        "#B83B3B"
+      ],
+      "duration_sec": 0.22,
+      "iso_squash_y": 0.5,
+      "scale_start": 0.4,
+      "scale_end": 0.9
+    },
+    "projectile": {
+      "texture": "res://assets/vfx/universal/vfx_universal_proj_orb_48x32_4f.png",
+      "palette_ramp": [
+        "#FFF4D2",
+        "#F3CF8A",
+        "#E8822A",
+        "#B83B3B"
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "frames": 4,
+      "fps": 18,
+      "duration_sec": 0.3,
+      "arc_height_px": 22,
+      "scale_start": 1.6,
+      "scale_end": 2.4
+    },
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/magic_missile/vfx_magic_missile_impact_64x64_6f.png",
+      "palette_ramp": [
+        "#FFF4D2",
+        "#F3CF8A",
+        "#E8822A",
+        "#B83B3B"
+      ],
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 6,
+      "fps": 16,
+      "anchor_uv": [
+        0.5,
+        0.5
+      ],
+      "render_scale": 2.2
+    }
+  }
+}

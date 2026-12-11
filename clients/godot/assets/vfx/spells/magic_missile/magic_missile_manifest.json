@@ -1,0 +1,39 @@
+{
+  "spell_id": "magic_missile",
+  "name_zh": "魔法飞弹",
+  "archetype": "homing_bolts",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#F8F0FF",
+        "#CEAEFF",
+        "#8352FF",
+        "#3B1E8C"
+      ],
+      "iso_squash_y": 0.5
+    },
+    "projectile": {
+      "texture": "res://assets/vfx/universal/vfx_universal_proj_bolt_48x16_4f.png",
+      "palette_ramp": [
+        "#F8F0FF",
+        "#CEAEFF",
+        "#8352FF",
+        "#3B1E8C"
+      ],
+      "count": 3,
+      "stagger_sec": 0.12,
+      "trajectory": "curved_bezier_homing"
+    },
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/magic_missile/vfx_magic_missile_impact_64x64_6f.png",
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 6,
+      "fps": 16
+    }
+  }
+}

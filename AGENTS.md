@@ -14,7 +14,9 @@ PVTT/
 ├── skills/
 │   ├── hd2d-map-toolkit/SKILL.md    # HD-2D 战术地编工具开发与视觉 QA 规范
 │   ├── pvtt-collab-workflow/SKILL.md# 多窗口 Git 协同、分支与交接工作流
-│   └── pvtt-ui-design/SKILL.md      # PVTT UI 设计系统与 Godot 4 界面开发规范
+│   ├── pvtt-ui-design/SKILL.md      # PVTT UI 设计系统与 Godot 4 界面开发规范
+│   ├── dnd5r-spell-rules/SKILL.md   # D&D 2024（5r）法术范围形状、5ft 网格与缩放规范
+│   └── pvtt-spell-vfx/SKILL.md      # 法术动画四相位、3/4 等距透视与后处理管线规范
 └── modules/
     └── hd2d-map-toolkit/            # [已上线] BG3 风格 HD-2D 像素战术地编子模块
         ├── index.html               # 编译产物（44 张像素图 Base64 内联，禁止手改）
@@ -61,3 +63,5 @@ PVTT/
 | `skills/hd2d-map-toolkit/SKILL.md` | 修改地编工具功能、新增生态/组件/贴图、构建与视觉 QA |
 | `skills/pvtt-collab-workflow/SKILL.md` | 多窗口并行开发、Git 同步/提交规范、更新 `docs/STATUS.md` 交接 |
 | `skills/pvtt-ui-design/SKILL.md` | PVTT 全平台 UI 设计、魔法书角色卡、3D 物理骰盘与 Godot 4 界面开发 |
+| `skills/dnd5r-spell-rules/SKILL.md` | D&D 2024（5r）六大法术范围形状、网格覆盖判定、核心法术参数与比例换算 |
+| `skills/pvtt-spell-vfx/SKILL.md` | 3/4 等距法术序列帧生成、地面基准线切帧、真像素化与 Godot 4 特效播放 |

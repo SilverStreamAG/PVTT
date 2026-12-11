@@ -1,0 +1,32 @@
+{
+  "spell_id": "thunderwave",
+  "name_zh": "雷鸣波",
+  "archetype": "radial_shockwave",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#F4FFFF",
+        "#A0F4FF",
+        "#2BB5E8",
+        "#144A82"
+      ],
+      "iso_squash_y": 0.5
+    },
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/thunderwave/vfx_thunderwave_iso_rgba_128x128_8f.png",
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "fps": 14,
+      "anchor_uv": [
+        0.5,
+        0.5625
+      ],
+      "camera_shake_frame": 1
+    }
+  }
+}

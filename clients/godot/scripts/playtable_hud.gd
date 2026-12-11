@@ -8,6 +8,7 @@ signal dice_theme_cycle_requested()
 
 var _map_tex: TextureRect
 var _biome_tint: ColorRect
+var _vfx_player: SpellVFXPlayer
 var _scene_title_lbl: Label
 var _round_lbl: Label
 var _init_cards: Array[PanelContainer] = []
@@ -44,16 +45,16 @@ const HOTBAR_ACTIONS := [
 	{"name": "疾走 Dash", "icon": "res://assets/ui/combat/act_dash.png", "kind": "buff", "desc": "本回合额外获得 30 ft 移动力", "slot": 0},
 	{"name": "撤离", "icon": "res://assets/ui/combat/act_disengage.png", "kind": "buff", "desc": "本回合移动不会引发借机攻击", "slot": 0},
 	{"name": "治疗药水", "icon": "res://assets/ui/combat/act_potion.png", "kind": "heal", "dmg": [2, 4, 2], "slot": 0},
-	{"name": "火球术", "icon": "res://assets/ui/combat/spell_fireball.png", "kind": "save", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2},
-	{"name": "魔法飞弹", "icon": "res://assets/ui/combat/spell_magic_missile.png", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1},
-	{"name": "护盾术", "icon": "res://assets/ui/combat/spell_shield.png", "kind": "buff", "desc": "反应施法：直至今回合开始前 AC +5", "slot": 1},
-	{"name": "疗伤术", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "kind": "heal", "dmg": [1, 8, 3], "slot": 1},
-	{"name": "至圣斩", "icon": "res://assets/ui/combat/spell_divine_smite.png", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1},
-	{"name": "祝福术", "icon": "res://assets/ui/combat/spell_bless.png", "kind": "buff", "desc": "最多 3 名盟友攻击检定与豁免 +1d4（专注）", "slot": 1},
+	{"name": "火球术", "vfx_id": "fireball", "icon": "res://assets/ui/combat/spell_fireball.png", "kind": "save", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2},
+	{"name": "魔法飞弹", "vfx_id": "magic_missile", "icon": "res://assets/ui/combat/spell_magic_missile.png", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1},
+	{"name": "护盾术", "vfx_id": "shield", "icon": "res://assets/ui/combat/spell_shield.png", "kind": "buff", "desc": "反应施法：直至今回合开始前 AC +5", "slot": 1},
+	{"name": "疗伤术", "vfx_id": "cure_wounds", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "kind": "heal", "dmg": [1, 8, 3], "slot": 1},
+	{"name": "至圣斩", "vfx_id": "divine_smite", "icon": "res://assets/ui/combat/spell_divine_smite.png", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1},
+	{"name": "祝福术", "vfx_id": "bless", "icon": "res://assets/ui/combat/spell_bless.png", "kind": "buff", "desc": "最多 3 名盟友攻击检定与豁免 +1d4（专注）", "slot": 1},
 	{"name": "隐匿", "icon": "res://assets/ui/combat/act_stealth.png", "kind": "check", "mod": 1, "slot": 0},
-	{"name": "火焰箭", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0},
+	{"name": "火焰箭", "vfx_id": "fire_bolt", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0},
 	{"name": "秘法卷轴", "icon": "res://assets/ui/combat/act_scroll.png", "kind": "buff", "desc": "展开法术卷轴准备吟唱", "slot": 0},
-	{"name": "雷鸣波", "icon": "res://assets/ui/combat/spell_thunderwave.png", "kind": "save", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1},
+	{"name": "雷鸣波", "vfx_id": "thunderwave", "icon": "res://assets/ui/combat/spell_thunderwave.png", "kind": "save", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1},
 	{"name": "搜寻检定", "icon": "res://assets/ui/combat/act_search.png", "kind": "check", "mod": 4, "slot": 0},
 ]
 
@@ -97,6 +98,10 @@ func _build_ui() -> void:
 	_biome_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_biome_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_biome_tint)
+
+	_vfx_player = SpellVFXPlayer.new()
+	_vfx_player.bind_shake_target(_map_tex)
+	add_child(_vfx_player)
 
 	# Top-Left Floating Brand & Scene Pill
 	var tl_panel := PanelContainer.new()
@@ -567,6 +572,9 @@ func _trigger_hotbar_action(act: Dictionary) -> void:
 			return
 		_spell_slots_lvl2 -= 1
 		_refresh_spell_gems()
+
+	if _vfx_player and act.has("vfx_id"):
+		_vfx_player.play_spell(str(act["vfx_id"]))
 
 	match act["kind"]:
 		"attack":

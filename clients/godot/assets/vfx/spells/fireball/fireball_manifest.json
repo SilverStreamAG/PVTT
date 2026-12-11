@@ -1,0 +1,74 @@
+{
+  "spell_id": "fireball",
+  "name_zh": "火球术",
+  "ruleset": "dnd5r_2024",
+  "perspective": "3/4_isometric_2to1",
+  "aoe_shape": "sphere",
+  "aoe_radius_ft": 20,
+  "aoe_diameter_ft": 40,
+  "aoe_diameter_tiles": 8.0,
+  "phases": {
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/fireball/vfx_fireball_iso_rgba_128x128_8f.png",
+      "texture_additive": "res://assets/vfx/spells/fireball/vfx_fireball_iso_add_128x128_8f.png",
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "fps": 12,
+      "blend_mode": "mix",
+      "texture_filter": "nearest",
+      "anchor_uv": [
+        0.5,
+        0.74
+      ],
+      "ring_width_ratio": 0.867,
+      "hitstop_sec": 0.05,
+      "camera_shake_frame": 2,
+      "light_flash": {
+        "color": "#F3CF8A",
+        "peak_energy": 2.4,
+        "radius_tiles": 4.0
+      }
+    },
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#FFF4D2",
+        "#F3CF8A",
+        "#E8822A",
+        "#B83B3B"
+      ],
+      "duration_sec": 0.32,
+      "iso_squash_y": 0.5,
+      "scale_start": 0.45,
+      "scale_end": 1.1,
+      "rotation_deg_per_sec": 280.0,
+      "blend_mode": "add"
+    },
+    "projectile": {
+      "texture": "res://assets/vfx/universal/vfx_universal_proj_orb_48x32_4f.png",
+      "palette_ramp": [
+        "#FFF4D2",
+        "#F3CF8A",
+        "#E8822A",
+        "#B83B3B"
+      ],
+      "cell": [
+        48,
+        32
+      ],
+      "frames": 4,
+      "fps": 16,
+      "duration_sec": 0.42,
+      "arc_height_px": 54,
+      "scale_start": 2.0,
+      "scale_end": 6.0,
+      "scale_curve_power": 1.45,
+      "match_initial_burst_size": true,
+      "texture_filter": "nearest",
+      "ember_trail": true
+    }
+  }
+}

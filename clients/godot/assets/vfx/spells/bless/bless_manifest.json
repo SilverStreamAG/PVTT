@@ -1,0 +1,41 @@
+{
+  "spell_id": "bless",
+  "name_zh": "祝福术",
+  "archetype": "healing_aura",
+  "ruleset": "dnd5r_2024",
+  "phases": {
+    "cast": {
+      "texture": "res://assets/vfx/universal/vfx_universal_cast_circle_128.png",
+      "palette_ramp": [
+        "#FFFDF0",
+        "#FFE894",
+        "#F0B43B",
+        "#9C5A12"
+      ],
+      "duration_sec": 0.35,
+      "iso_squash_y": 0.5,
+      "scale_start": 0.5,
+      "scale_end": 1.25
+    },
+    "impact": {
+      "texture_rgba": "res://assets/vfx/spells/cure_wounds/vfx_cure_wounds_iso_rgba_128x128_8f.png",
+      "palette_ramp": [
+        "#FFFDF0",
+        "#FFE894",
+        "#F0B43B",
+        "#9C5A12"
+      ],
+      "cell": [
+        128,
+        128
+      ],
+      "frames": 8,
+      "fps": 12,
+      "anchor_uv": [
+        0.5,
+        0.75
+      ],
+      "render_scale": 2.8
+    }
+  }
+}
