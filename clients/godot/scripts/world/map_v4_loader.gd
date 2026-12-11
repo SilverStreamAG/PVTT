@@ -172,6 +172,20 @@ static func create_biome_preset(biome_key: String) -> PvttMapV4Loader:
 func is_in_bounds(gp: Vector2i) -> bool:
 	return gp.x >= 0 and gp.y >= 0 and gp.x < map_size.x and gp.y < map_size.y
 
+func get_cell_elevation(gp: Vector2i) -> float:
+	## 返回该格所处高台高度（单位：3D 世界米，每层 0.85）
+	var max_layer := 0
+	var cx := float(gp.x) + 0.5
+	var cz := float(gp.y) + 0.5
+	for d in decks:
+		var x0 := float(d.get("x0", 0.0))
+		var z0 := float(d.get("z0", 0.0))
+		var x1 := float(d.get("x1", 0.0))
+		var z1 := float(d.get("z1", 0.0))
+		if cx >= x0 and cx <= x1 and cz >= z0 and cz <= z1:
+			max_layer = maxi(max_layer, int(d.get("layer", 1)))
+	return float(max_layer) * 0.85
+
 func is_edge_blocked(from_cell: Vector2i, to_cell: Vector2i, for_sight: bool = false) -> bool:
 	## 校验两相邻格之间是否被墙体/关门阻挡（窗户允许视线穿过但不可通行）
 	var dx := to_cell.x - from_cell.x
