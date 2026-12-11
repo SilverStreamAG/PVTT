@@ -1,8 +1,8 @@
 extends Node
-## PVTT 全局统一状态中心与 5r 引擎桥接层（Autoload: GameState）
+## PVTT 全局统一状态中心与 5r 引擎单一真源桥接层（Autoload: GameState）
 ## 职责：
-## 1. 维护面向 PVTT UI（PlaytableHUD / GrimoireSheet）的当前生态、先攻回合、角色生命值/法术位、动作经济与优劣势状态。
-## 2. 监听底层 D&D 5r 战斗引擎（ActionBus / Compendium5r / SpellEngine5r / CombatWorkflowCPR）的信号，自动同步 UI、战报日志与 SpellVFXPlayer 特效播放。
+## 1. 作为 PVTT UI（PlaytableHUD / GrimoireSheet / SpellVFXPlayer）与 D&D 5r 底层引擎（ActionBus / Compendium5r / EffectManager）的双向桥接。
+## 2. 所有战斗状态变更（HP、临时 HP、先攻推进、长休）统一经由 ActionBus.dispatch() 驱动，避免 UI 与规则引擎双源分裂（Split-Brain）。
 
 signal biome_changed(biome_key: String)
 signal turn_changed(round_num: int, active_index: int)
@@ -30,6 +30,7 @@ var round_num: int = 1
 var active_turn_index: int = 0
 var adv_mode: int = 0 # 0=普通, 1=优势, -1=劣势
 var player_id: String = "aldrich"
+var _bootstrapping_bus: bool = false
 
 var combatants: Array[Dictionary] = [
 	{
@@ -216,6 +217,7 @@ const PLAYER_SKILLS := [
 
 func _ready() -> void:
 	_connect_action_bus()
+	_bootstrap_action_bus_state()
 
 func _connect_action_bus() -> void:
 	if ActionBus == null:
@@ -236,6 +238,33 @@ func _connect_action_bus() -> void:
 		ActionBus.aoe_resolved.connect(_on_bus_spell_resolved)
 	if not ActionBus.combat_log_emitted.is_connected(_on_bus_combat_log):
 		ActionBus.combat_log_emitted.connect(_on_bus_combat_log)
+	if not ActionBus.dice_rolled.is_connected(_on_bus_dice_rolled):
+		ActionBus.dice_rolled.connect(_on_bus_dice_rolled)
+
+func _bootstrap_action_bus_state() -> void:
+	if ActionBus == null:
+		return
+	_bootstrapping_bus = true
+	var init_order: Array[Dictionary] = []
+	for c in combatants:
+		ActionBus.register_token_hp(
+			str(c["id"]),
+			int(c["hp"]),
+			int(c["max_hp"]),
+			int(c.get("temp_hp", 0))
+		)
+		init_order.append({
+			"instance_id": str(c["id"]),
+			"name": str(c["name"]),
+			"initiative": int(c.get("init", 10)),
+		})
+	ActionBus.dispatch({
+		"type": "ADVANCE_TURN",
+		"action_cmd": "start",
+		"initiative_order": init_order,
+		"skip_undo": true,
+	})
+	_bootstrapping_bus = false
 
 func _on_bus_hp_changed(instance_id: String, new_hp: int, max_hp: int) -> void:
 	var target := get_combatant(instance_id)
@@ -254,14 +283,37 @@ func _on_bus_temp_hp_changed(instance_id: String, temp_hp: int) -> void:
 	vitals_changed.emit(instance_id)
 
 func _on_bus_turn_advanced(combat_state: Dictionary) -> void:
-	if combat_state.has("round"):
-		round_num = maxi(1, int(combat_state["round"]))
-	var active_id := str(combat_state.get("active_id", ""))
-	if not active_id.is_empty():
-		for i in range(combatants.size()):
-			if combatants[i]["id"] == active_id:
-				active_turn_index = i
-				break
+	if _bootstrapping_bus or combatants.is_empty():
+		return
+	var count := combatants.size()
+	var raw_idx := int(combat_state.get("current_index", active_turn_index))
+	var base_round := maxi(1, int(combat_state.get("round", round_num)))
+
+	# ActionBus.ADVANCE_TURN("next") 持续递增 current_index，此处按参战人数折叠并同步轮次
+	var wrapped_rounds := int(raw_idx / count) if raw_idx >= 0 else 0
+	var next_idx := posmod(raw_idx, count)
+	round_num = base_round + wrapped_rounds
+	active_turn_index = next_idx
+
+	# 若 initiative_order 携带明确 instance_id，优先按 ID 对齐
+	var order: Variant = combat_state.get("initiative_order", [])
+	if order is Array and not (order as Array).is_empty():
+		var order_arr: Array = order as Array
+		var entry: Variant = order_arr[posmod(raw_idx, order_arr.size())]
+		var entry_id := ""
+		if entry is Dictionary:
+			entry_id = str((entry as Dictionary).get("instance_id", (entry as Dictionary).get("id", "")))
+		elif entry is String:
+			entry_id = str(entry)
+		if not entry_id.is_empty():
+			for i in range(combatants.size()):
+				if combatants[i]["id"] == entry_id:
+					active_turn_index = i
+					break
+
+	var active := combatants[active_turn_index]
+	active["action_economy"] = {"action": true, "bonus": true, "reaction": true}
+	action_economy_changed.emit(str(active["id"]))
 	turn_changed.emit(round_num, active_turn_index)
 
 func _on_bus_turn_resources_changed(instance_id: String, resources: Dictionary) -> void:
@@ -294,9 +346,19 @@ func _on_bus_spell_resolved(result: Dictionary) -> void:
 		spell_vfx_requested.emit(raw_id, result)
 
 func _on_bus_combat_log(bbcode: String) -> void:
-	if bbcode.strip_edges().is_empty():
+	if _bootstrapping_bus or bbcode.strip_edges().is_empty():
 		return
 	PvttTokens.log_roll_requested.emit("5r 规则引擎", "战斗裁决", bbcode, "#56B4D3")
+
+func _on_bus_dice_rolled(result: Dictionary) -> void:
+	if _bootstrapping_bus or result.is_empty():
+		return
+	var roller := str(result.get("roller", "5r 规则引擎"))
+	var label := str(result.get("label", result.get("formula", "规则掷骰")))
+	var total := int(result.get("total", 0))
+	var breakdown := str(result.get("breakdown", result.get("formula", "")))
+	var detail := "结果：[b]%d[/b]（%s）" % [total, breakdown]
+	PvttTokens.log_roll_requested.emit(roller, label, detail, "#D8A657")
 
 # --- Compendium5r & CharacterData 便捷桥接 ---
 
@@ -324,7 +386,7 @@ func get_monster_data(monster_id: String) -> Dictionary:
 func load_character_sheet(json_path: String) -> CharacterData:
 	return CharacterData.load_from_file(json_path)
 
-# --- 核心状态读写 API ---
+# --- 核心状态读写 API（统一经由 ActionBus 驱动） ---
 
 func get_combatant(actor_id: String) -> Dictionary:
 	for c in combatants:
@@ -359,13 +421,36 @@ func cycle_adv_mode() -> int:
 func advance_turn() -> Dictionary:
 	if combatants.is_empty():
 		return {}
+	var prev_actor := get_active_combatant()
+	if ActionBus != null:
+		if not prev_actor.is_empty():
+			ActionBus.dispatch({
+				"type": "END_TURN",
+				"instance_id": str(prev_actor["id"]),
+				"skip_undo": true,
+			})
+		ActionBus.dispatch({
+			"type": "ADVANCE_TURN",
+			"action_cmd": "next",
+			"skip_undo": true,
+		})
+		var next_actor := get_active_combatant()
+		if not next_actor.is_empty():
+			ActionBus.dispatch({
+				"type": "START_TURN",
+				"instance_id": str(next_actor["id"]),
+				"skip_undo": true,
+			})
+		return next_actor
+
+	# Fallback（无 ActionBus 时）
 	active_turn_index += 1
 	if active_turn_index >= combatants.size():
 		active_turn_index = 0
 		round_num += 1
 	var active := combatants[active_turn_index]
 	active["action_economy"] = {"action": true, "bonus": true, "reaction": true}
-	action_economy_changed.emit(active["id"])
+	action_economy_changed.emit(str(active["id"]))
 	turn_changed.emit(round_num, active_turn_index)
 	return active
 
@@ -394,7 +479,7 @@ func consume_spell_slot(level: int, actor_id: String = "") -> bool:
 	if cur <= 0:
 		return false
 	slots[level] = cur - 1
-	spell_slots_changed.emit(target["id"])
+	spell_slots_changed.emit(str(target["id"]))
 	return true
 
 func consume_action(kind: String, actor_id: String = "") -> bool:
@@ -405,7 +490,7 @@ func consume_action(kind: String, actor_id: String = "") -> bool:
 	if not bool(econ.get(kind, false)):
 		return false
 	econ[kind] = false
-	action_economy_changed.emit(target["id"])
+	action_economy_changed.emit(str(target["id"]))
 	return true
 
 func apply_damage(actor_id: String, amount: int) -> void:
@@ -413,6 +498,13 @@ func apply_damage(actor_id: String, amount: int) -> void:
 		return
 	var target := get_combatant(actor_id)
 	if target.is_empty():
+		return
+	if ActionBus != null:
+		ActionBus.dispatch({
+			"type": "CHANGE_HP",
+			"instance_id": actor_id,
+			"delta": -amount,
+		})
 		return
 	var remaining := amount
 	var temp_hp := int(target.get("temp_hp", 0))
@@ -430,19 +522,51 @@ func apply_heal(actor_id: String, amount: int) -> void:
 	var target := get_combatant(actor_id)
 	if target.is_empty():
 		return
+	if ActionBus != null:
+		ActionBus.dispatch({
+			"type": "CHANGE_HP",
+			"instance_id": actor_id,
+			"delta": amount,
+		})
+		return
 	target["hp"] = mini(int(target["max_hp"]), int(target["hp"]) + amount)
+	vitals_changed.emit(actor_id)
+
+func set_temp_hp(actor_id: String, amount: int) -> void:
+	var target := get_combatant(actor_id)
+	if target.is_empty():
+		return
+	if ActionBus != null:
+		ActionBus.dispatch({
+			"type": "SET_TEMP_HP",
+			"instance_id": actor_id,
+			"amount": maxi(0, amount),
+		})
+		return
+	target["temp_hp"] = maxi(int(target.get("temp_hp", 0)), maxi(0, amount))
 	vitals_changed.emit(actor_id)
 
 func long_rest(allies_only: bool = true) -> void:
 	for c in combatants:
 		if allies_only and not bool(c.get("ally", false)):
 			continue
-		c["hp"] = int(c["max_hp"])
+		var cid := str(c["id"])
+		var max_hp := int(c["max_hp"])
+		var missing := max_hp - int(c["hp"])
+		if ActionBus != null and missing > 0:
+			ActionBus.dispatch({
+				"type": "CHANGE_HP",
+				"instance_id": cid,
+				"delta": missing,
+				"skip_undo": true,
+			})
+		else:
+			c["hp"] = max_hp
+			vitals_changed.emit(cid)
 		var max_slots: Dictionary = c.get("max_spell_slots", {})
 		var cur_slots: Dictionary = c.get("spell_slots", {})
 		for lvl in max_slots.keys():
 			cur_slots[lvl] = int(max_slots[lvl])
 		c["action_economy"] = {"action": true, "bonus": true, "reaction": true}
-		vitals_changed.emit(c["id"])
-		spell_slots_changed.emit(c["id"])
-		action_economy_changed.emit(c["id"])
+		spell_slots_changed.emit(cid)
+		action_economy_changed.emit(cid)

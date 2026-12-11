@@ -937,27 +937,28 @@ func _enrich_actor_for_runtime(actor: Dictionary) -> Dictionary:
 	var actor_id: String = str(out.get("instance_id", "")).strip_edges()
 	var token: Node = _find_token(actor_id)
 	if token != null:
-		var token_data: Dictionary = token.to_token_data()
+		var token_data: Dictionary = token.call("to_token_data") as Dictionary if token.has_method("to_token_data") else {}
 		for key_var: Variant in token_data.keys():
 			var key: String = str(key_var)
 			if not out.has(key):
 				out[key] = token_data[key_var]
 		if not out.has("name"):
-			out["name"] = token.token_name
+			out["name"] = str(token.get("token_name"))
 		if not out.has("faction"):
-			out["faction"] = token.faction
+			out["faction"] = str(token.get("faction"))
 		if not out.has("conditions"):
-			out["conditions"] = token.conditions.duplicate()
+			var tok_conds: Variant = token.get("conditions")
+			out["conditions"] = (tok_conds as Array).duplicate() if tok_conds is Array else []
 		if not out.has("exhaustion_level"):
-			out["exhaustion_level"] = token.exhaustion_level
+			out["exhaustion_level"] = int(token.get("exhaustion_level"))
 		if not out.has("hp"):
-			out["hp"] = token.hp
+			out["hp"] = int(token.get("hp"))
 	if actor_id.is_empty():
 		return out
 	if not out.has("feats") or not out.has("abilities") or not out.has("spell_slots"):
 		var char_ref: String = str(out.get("character_ref", ""))
 		if char_ref.is_empty() and token != null:
-			char_ref = token.character_ref
+			char_ref = str(token.get("character_ref"))
 		if not char_ref.is_empty():
 			var path: String = "res://data/characters/%s.json" % char_ref
 			if FileAccess.file_exists(path):
@@ -982,7 +983,7 @@ func _resolve_actor_name(actor_id: Variant, fallback: Variant) -> String:
 	var id_str: String = str(actor_id).strip_edges()
 	var token: Node = _find_token(id_str)
 	if token != null:
-		return token.token_name
+		return str(token.get("token_name"))
 	var fallback_text: String = str(fallback).strip_edges()
 	if fallback_text.is_empty():
 		return id_str if not id_str.is_empty() else "单位"

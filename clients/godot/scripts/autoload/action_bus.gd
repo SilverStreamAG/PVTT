@@ -2520,8 +2520,8 @@ func _handle_escape_grapple(action: Dictionary) -> bool:
 	var actor_data: Dictionary = (action.get("actor_data", {}) as Dictionary).duplicate(true)
 	if actor_data.is_empty() and _bound_battle_map != null and _bound_battle_map.has_method("get_token"):
 		var tok: Node = _bound_battle_map.call("get_token", instance_id) as Node
-		if tok != null:
-			actor_data = tok.to_token_data()
+		if tok != null and tok.has_method("to_token_data"):
+			actor_data = tok.call("to_token_data") as Dictionary
 	if actor_data.is_empty():
 		actor_data = {
 			"instance_id": instance_id,
@@ -2556,7 +2556,7 @@ func _handle_set_elevation(action: Dictionary) -> bool:
 	if _bound_battle_map != null and _bound_battle_map.has_method("get_token"):
 		var tok: Node = _bound_battle_map.call("get_token", instance_id) as Node
 		if tok != null:
-			tok.elevation_ft = elevation_ft
+			tok.set("elevation_ft", elevation_ft)
 	return true
 
 
@@ -2601,8 +2601,8 @@ func _handle_mount_token(action: Dictionary) -> bool:
 	_rider_mounts[rider_id] = mount_id
 	if _bound_battle_map != null and _bound_battle_map.has_method("get_token"):
 		var mount_tok: Node = _bound_battle_map.call("get_token", mount_id) as Node
-		if mount_tok != null:
-			token_moved.emit(rider_id, mount_tok.grid_pos)
+		if mount_tok != null and mount_tok.get("grid_pos") is Vector2i:
+			token_moved.emit(rider_id, mount_tok.get("grid_pos") as Vector2i)
 	combat_log_emitted.emit("[color=#58D68D][骑乘] %s 骑乘 %s。[/color]" % [rider_id, mount_id])
 	return true
 
@@ -2824,12 +2824,13 @@ func _build_actor_snapshot_for_cpr(instance_id: String) -> Dictionary:
 	if _bound_battle_map != null and _bound_battle_map.has_method("get_token"):
 		tok = _bound_battle_map.call("get_token", instance_id) as Node
 	if tok != null:
-		var token_data: Dictionary = tok.to_token_data()
+		var token_data: Dictionary = tok.call("to_token_data") as Dictionary if tok.has_method("to_token_data") else {}
 		for key_var: Variant in token_data.keys():
 			out[str(key_var)] = token_data[key_var]
-		out["name"] = tok.token_name
-		if not tok.character_ref.is_empty():
-			var path: String = "res://data/characters/%s.json" % tok.character_ref
+		out["name"] = str(tok.get("token_name"))
+		var char_ref_str: String = str(tok.get("character_ref"))
+		if not char_ref_str.is_empty():
+			var path: String = "res://data/characters/%s.json" % char_ref_str
 			if FileAccess.file_exists(path):
 				var char_data: CharacterData = CharacterData.load_from_file(path)
 				if char_data != null:

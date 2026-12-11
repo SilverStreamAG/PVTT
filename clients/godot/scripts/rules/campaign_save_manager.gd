@@ -25,20 +25,23 @@ static func capture_battlefield_state(battle_map: Node = null, extra_meta: Dicti
 			if tok == null:
 				continue
 			var char_data_snapshot: Dictionary = _load_character_data_for_token(tok)
+			var tok_gp: Vector2i = _node_prop(tok, "grid_pos", Vector2i.ZERO) as Vector2i
+			var tok_conds_var: Variant = _node_prop(tok, "conditions", [])
+			var tok_res_var: Variant = _node_prop(tok, "turn_resources", {})
 			token_snapshots.append({
-				"instance_id": tok.instance_id,
-				"asset_id": tok.asset_id,
-				"character_ref": tok.character_ref,
-				"name": tok.token_name,
-				"faction": tok.faction,
-				"grid_pos": [tok.grid_pos.x, tok.grid_pos.y],
-				"size_tiles": tok.size_tiles,
-				"hp": tok.hp,
-				"max_hp": tok.max_hp,
-				"temp_hp": tok.temp_hp,
-				"conditions": tok.conditions.duplicate(),
-				"exhaustion_level": tok.exhaustion_level,
-				"turn_resources": tok.turn_resources.duplicate(true),
+				"instance_id": str(_node_prop(tok, "instance_id", "")),
+				"asset_id": str(_node_prop(tok, "asset_id", "")),
+				"character_ref": str(_node_prop(tok, "character_ref", "")),
+				"name": str(_node_prop(tok, "token_name", "")),
+				"faction": str(_node_prop(tok, "faction", "neutral")),
+				"grid_pos": [tok_gp.x, tok_gp.y],
+				"size_tiles": int(_node_prop(tok, "size_tiles", 1)),
+				"hp": int(_node_prop(tok, "hp", 1)),
+				"max_hp": int(_node_prop(tok, "max_hp", 1)),
+				"temp_hp": int(_node_prop(tok, "temp_hp", 0)),
+				"conditions": (tok_conds_var as Array).duplicate() if tok_conds_var is Array else [],
+				"exhaustion_level": int(_node_prop(tok, "exhaustion_level", 0)),
+				"turn_resources": (tok_res_var as Dictionary).duplicate(true) if tok_res_var is Dictionary else {},
 				"character_data": char_data_snapshot,
 			})
 
@@ -221,16 +224,23 @@ static func restore_battlefield_state(state: Dictionary, battle_map: Node = null
 			if tok == null:
 				continue
 
-			var grid_pos: Vector2i = _array_to_vec2i(token_state.get("grid_pos", [tok.grid_pos.x, tok.grid_pos.y]))
-			tok.size_tiles = maxi(1, int(token_state.get("size_tiles", tok.size_tiles)))
-			tok.set_grid_pos(grid_pos, int(_node_prop(map_node, "tile_size_px", 16)))
-			tok.update_hp(int(token_state.get("hp", tok.hp)), maxi(1, int(token_state.get("max_hp", tok.max_hp))))
-			tok.update_temp_hp(int(token_state.get("temp_hp", tok.temp_hp)))
-			tok.update_conditions(
-				_extract_string_array(token_state.get("conditions", tok.conditions)),
-				clampi(int(token_state.get("exhaustion_level", tok.exhaustion_level)), 0, 6)
-			)
-			tok.turn_resources = (token_turn_resources.get(tid, tok.turn_resources) as Dictionary).duplicate(true)
+			var cur_gp: Vector2i = _node_prop(tok, "grid_pos", Vector2i.ZERO) as Vector2i
+			var grid_pos: Vector2i = _array_to_vec2i(token_state.get("grid_pos", [cur_gp.x, cur_gp.y]))
+			tok.set("size_tiles", maxi(1, int(token_state.get("size_tiles", int(_node_prop(tok, "size_tiles", 1))))))
+			if tok.has_method("set_grid_pos"):
+				tok.call("set_grid_pos", grid_pos, int(_node_prop(map_node, "tile_size_px", 16)))
+			if tok.has_method("update_hp"):
+				tok.call("update_hp", int(token_state.get("hp", int(_node_prop(tok, "hp", 1)))), maxi(1, int(token_state.get("max_hp", int(_node_prop(tok, "max_hp", 1))))))
+			if tok.has_method("update_temp_hp"):
+				tok.call("update_temp_hp", int(token_state.get("temp_hp", int(_node_prop(tok, "temp_hp", 0)))))
+			if tok.has_method("update_conditions"):
+				tok.call(
+					"update_conditions",
+					_extract_string_array(token_state.get("conditions", _node_prop(tok, "conditions", []))),
+					clampi(int(token_state.get("exhaustion_level", int(_node_prop(tok, "exhaustion_level", 0)))), 0, 6)
+				)
+			var fallback_res: Variant = _node_prop(tok, "turn_resources", {})
+			tok.set("turn_resources", (token_turn_resources.get(tid, fallback_res) as Dictionary).duplicate(true))
 
 		var door_states: Dictionary = state.get("door_states", {}) as Dictionary
 		for door_id_var: Variant in door_states.keys():
@@ -268,7 +278,7 @@ static func _root_autoload(name: String) -> Node:
 
 
 static func _load_character_data_for_token(tok: Node) -> Dictionary:
-	var ref: String = tok.character_ref.strip_edges()
+	var ref: String = str(_node_prop(tok, "character_ref", "")).strip_edges()
 	if ref.is_empty():
 		return {}
 	var path: String = "res://data/characters/%s.json" % ref
