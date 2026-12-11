@@ -1,14 +1,16 @@
 extends RigidBody3D
 class_name Dice3DBody
-## 单个 3D 物理多面骰：真实物理弹跳 + Cinzel 碑铭体按内切圆比例光学居中刻字 + 停稳自动读取顶面点数
+## 单个 3D 物理多面骰：Cetus 风格 5 层光学宝石着色器 + 倒角金属棱边 + Cinzel 鎏金碑铭体刻字 + 停稳自动读取顶面点数
 
 signal settled(die: Dice3DBody, value: int)
 signal bounced(impact_strength: float)
 
 const CINZEL_FONT := preload("res://assets/fonts/Cinzel-Bold.ttf")
+const GEM_SHADER := preload("res://shaders/gem_dice.gdshader")
 
 var sides: int = 20
 var _faces: Array[Dictionary] = []
+var _gem_mat: ShaderMaterial = null
 var _is_settled: bool = false
 var _settle_timer: float = 0.0
 var _alive_timer: float = 0.0
@@ -33,24 +35,47 @@ func setup(p_sides: int, theme_cfg: Dictionary) -> void:
 
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.mesh = data["mesh"]
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = theme_cfg["body"]
-	mat.metallic = theme_cfg["metallic"]
-	mat.roughness = theme_cfg["roughness"]
-	if theme_cfg.has("emission") and theme_cfg["emission_energy"] > 0.0:
-		mat.emission_enabled = true
-		mat.emission = theme_cfg["emission"]
-		mat.emission_energy_multiplier = theme_cfg["emission_energy"]
-	mesh_inst.material_override = mat
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	_gem_mat = ShaderMaterial.new()
+	_gem_mat.shader = GEM_SHADER
+
+	var c_dark: Color = theme_cfg.get("gem_dark", Color("#051226"))
+	var c_body: Color = theme_cfg.get("gem_body", theme_cfg.get("body", Color("#0C2C59")))
+	var c_vein: Color = theme_cfg.get("gem_vein", theme_cfg.get("emission", Color("#1C8FB8")))
+	var c_light: Color = theme_cfg.get("gem_light", Color("#ADEBFF"))
+	var c_metal: Color = theme_cfg.get("edge_metal", Color("#D8B062"))
+	var metal_str: float = float(theme_cfg.get("edge_metal_strength", 0.78))
+
+	_gem_mat.set_shader_parameter("gem_dark", Vector3(c_dark.r, c_dark.g, c_dark.b))
+	_gem_mat.set_shader_parameter("gem_body", Vector3(c_body.r, c_body.g, c_body.b))
+	_gem_mat.set_shader_parameter("gem_vein", Vector3(c_vein.r, c_vein.g, c_vein.b))
+	_gem_mat.set_shader_parameter("gem_light", Vector3(c_light.r, c_light.g, c_light.b))
+	_gem_mat.set_shader_parameter("edge_metal_color", Vector3(c_metal.r, c_metal.g, c_metal.b))
+	_gem_mat.set_shader_parameter("edge_metal_strength", metal_str)
+	_gem_mat.set_shader_parameter("gem_core", maxf(0.25, float(data.get("inradius", 0.52)) * 1.15))
+	_gem_mat.set_shader_parameter("gem_power", 0.28)
+
+	var planes_raw: Array = data.get("planes", [])
+	var padded_planes: Array[Vector4] = []
+	for i in range(20):
+		if i < planes_raw.size():
+			padded_planes.append(planes_raw[i])
+		else:
+			padded_planes.append(Vector4(0.0, 1.0, 0.0, 10.0))
+	_gem_mat.set_shader_parameter("plane_count", mini(planes_raw.size(), 20))
+	_gem_mat.set_shader_parameter("gem_planes", padded_planes)
+
+	mesh_inst.material_override = _gem_mat
 	add_child(mesh_inst)
 
 	var col := CollisionShape3D.new()
 	col.shape = data["shape"]
 	add_child(col)
 
-	# Inscribed-circle calibrated Cinzel Bold font sizes & optical vertical lift
+	# Inscribed-circle calibrated Cinzel Bold gilded inlay numerals
 	var font_sz := 32 if sides == 6 else (25 if sides == 12 else (22 if sides == 10 else 20))
-	var opt_lift := 0.025 if (sides == 4 or sides == 8 or sides == 20) else (0.015 if sides == 12 else 0.0)
+	var opt_lift := 0.022 if (sides == 4 or sides == 8 or sides == 20) else (0.014 if sides == 12 else 0.0)
 
 	for f in _faces:
 		var lbl := Label3D.new()
@@ -58,10 +83,10 @@ func setup(p_sides: int, theme_cfg: Dictionary) -> void:
 		lbl.font = CINZEL_FONT
 		lbl.text = str(val) + ("." if (sides == 10 or sides == 12 or sides == 20) and (val == 6 or val == 9) else "")
 		lbl.font_size = font_sz
-		lbl.pixel_size = 0.0072
-		lbl.modulate = theme_cfg["ink"]
-		lbl.outline_modulate = theme_cfg["outline"]
-		lbl.outline_size = 5
+		lbl.pixel_size = 0.0068
+		lbl.modulate = theme_cfg.get("ink", Color("#F6DF9C"))
+		lbl.outline_modulate = theme_cfg.get("outline", Color("#120A04"))
+		lbl.outline_size = 6
 		lbl.double_sided = false
 		lbl.no_depth_test = false
 		lbl.shaded = false
@@ -70,10 +95,23 @@ func setup(p_sides: int, theme_cfg: Dictionary) -> void:
 		var u: Vector3 = f["up"].normalized()
 		var right := u.cross(n).normalized()
 		var ortho_up := n.cross(right).normalized()
-		lbl.transform = Transform3D(Basis(right, ortho_up, n), f["center"] + n * 0.016 + ortho_up * opt_lift)
+		lbl.transform = Transform3D(Basis(right, ortho_up, n), f["center"] + n * 0.009 + ortho_up * opt_lift)
 		add_child(lbl)
 
 	body_entered.connect(_on_body_entered)
+
+func pulse_gem_power(peak: float = 1.65, duration: float = 0.65) -> void:
+	if _gem_mat == null:
+		return
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		if _gem_mat:
+			_gem_mat.set_shader_parameter("gem_power", v)
+	, 0.28, peak, duration * 0.35)
+	tw.tween_method(func(v: float) -> void:
+		if _gem_mat:
+			_gem_mat.set_shader_parameter("gem_power", v)
+	, peak, 0.55, duration * 0.65)
 
 func _on_body_entered(_body: Node) -> void:
 	var spd := linear_velocity.length()

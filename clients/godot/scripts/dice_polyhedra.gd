@@ -1,9 +1,13 @@
 extends RefCounted
 class_name DicePolyhedra
-## 程序化生成标准 D&D 六种多面骰（d4/d6/d8/d10/d12/d20）的 3D 网格、碰撞体与面法线数据
+## 程序化生成标准 D&D 六种多面骰（d4/d6/d8/d10/d12/d20）的倒角 3D 网格、碰撞体、面法线与凸多面体半空间平面数据
 
-# 返回 Dictionary: { "mesh": ArrayMesh, "shape": ConvexPolygonShape3D, "faces": Array[Dictionary] }
-# 每个 face: { "value": int, "center": Vector3, "normal": Vector3, "up": Vector3 }
+# 返回 Dictionary:
+#   "mesh": ArrayMesh (带倒角金属棱边与顶点色 edge_dist / bevel_mask)
+#   "shape": ConvexPolygonShape3D
+#   "faces": Array[Dictionary] ({ "value": int, "center": Vector3, "normal": Vector3, "up": Vector3 })
+#   "planes": Array[Vector4] (每个面的 xyz=外法线, w=center.dot(normal)，供宝石着色器内部光追)
+#   "inradius": float
 
 static func build(sides: int, radius: float = 0.62) -> Dictionary:
 	match sides:
@@ -20,6 +24,10 @@ static func _finalize_from_polygons(polys: Array, values: Array, scale_r: float)
 
 	var all_pts := PackedVector3Array()
 	var faces: Array[Dictionary] = []
+	var planes: Array[Vector4] = []
+	var min_inradius: float = 999.0
+
+	var inset_ratio := 0.895
 
 	for i in range(polys.size()):
 		var poly: Array = polys[i]
@@ -38,14 +46,62 @@ static func _finalize_from_polygons(polys: Array, values: Array, scale_r: float)
 			pts.reverse()
 			n = -n
 
-		# Fan triangulate polygon (CW outward — Godot 4 front-face winding order)
-		for k in range(1, pts.size() - 1):
+		var plane_d: float = center.dot(n)
+		planes.append(Vector4(n.x, n.y, n.z, plane_d))
+		min_inradius = minf(min_inradius, plane_d)
+
+		# Build inset inner gem facet + watertight chamfered bevel ring
+		var m := pts.size()
+		var inner_pts: Array[Vector3] = []
+		for j in range(m):
+			inner_pts.append(center.lerp(pts[j], inset_ratio))
+
+		# 1. Inner gem facet fan (COLOR.r = edge_dist, COLOR.g = 0.0 bevel_mask)
+		for j in range(m):
+			var jn := (j + 1) % m
+			st.set_color(Color(1.0, 0.0, 0.0, 1.0))
 			st.set_normal(n)
-			st.add_vertex(pts[0])
+			st.add_vertex(center)
+
+			st.set_color(Color(0.22, 0.0, 0.0, 1.0))
 			st.set_normal(n)
-			st.add_vertex(pts[k + 1])
+			st.add_vertex(inner_pts[jn])
+
+			st.set_color(Color(0.22, 0.0, 0.0, 1.0))
 			st.set_normal(n)
-			st.add_vertex(pts[k])
+			st.add_vertex(inner_pts[j])
+
+		# 2. Chamfered metallic bevel ring (COLOR.r -> 0.0, COLOR.g = 1.0 bevel_mask)
+		for j in range(m):
+			var jn := (j + 1) % m
+			var bn_j := (n * 0.68 + pts[j].normalized() * 0.32).normalized()
+			var bn_jn := (n * 0.68 + pts[jn].normalized() * 0.32).normalized()
+
+			# Tri 1: inner[j], inner[jn], outer[jn]
+			st.set_color(Color(0.14, 0.92, 0.0, 1.0))
+			st.set_normal(n)
+			st.add_vertex(inner_pts[j])
+
+			st.set_color(Color(0.14, 0.92, 0.0, 1.0))
+			st.set_normal(n)
+			st.add_vertex(inner_pts[jn])
+
+			st.set_color(Color(0.0, 1.0, 0.0, 1.0))
+			st.set_normal(bn_jn)
+			st.add_vertex(pts[jn])
+
+			# Tri 2: inner[j], outer[jn], outer[j]
+			st.set_color(Color(0.14, 0.92, 0.0, 1.0))
+			st.set_normal(n)
+			st.add_vertex(inner_pts[j])
+
+			st.set_color(Color(0.0, 1.0, 0.0, 1.0))
+			st.set_normal(bn_jn)
+			st.add_vertex(pts[jn])
+
+			st.set_color(Color(0.0, 1.0, 0.0, 1.0))
+			st.set_normal(bn_j)
+			st.add_vertex(pts[j])
 
 		var up_vec := (pts[0] - center).normalized()
 		faces.append({
@@ -58,7 +114,13 @@ static func _finalize_from_polygons(polys: Array, values: Array, scale_r: float)
 	var mesh := st.commit()
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = all_pts
-	return {"mesh": mesh, "shape": shape, "faces": faces}
+	return {
+		"mesh": mesh,
+		"shape": shape,
+		"faces": faces,
+		"planes": planes,
+		"inradius": min_inradius,
+	}
 
 static func _build_d4(r: float) -> Dictionary:
 	var a := 1.0 / sqrt(3.0)

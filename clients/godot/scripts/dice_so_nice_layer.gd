@@ -1,54 +1,69 @@
 extends Control
 class_name DiceSoNiceLayer
-## 参考 Dice So Nice! 的全屏透明 3D 物理掷骰叠加层
-## 特性：透明 SubViewport 3D 物理骰盘 + 4 套奇幻材质主题 + 程序化木桌碰撞音效 + 大成功/大失败特效 + 自动淡出
+## 参考 Dice So Nice! + Cetus 宝石着色器的全屏透明 3D 物理掷骰叠加层
+## 特性：透明 SubViewport 3D 物理骰盘 + 5 套宝石级光学主题 + 棚拍反射光照 + 程序化木桌碰撞音效 + 大成功/大失败晶核脉冲特效
 
 const DICE_THEMES := {
-	"brass": {
-		"name": "鎏金黄铜",
-		"body": Color("#B8893D"),
-		"ink": Color("#FFF4D2"),
-		"outline": Color("#24170A"),
-		"metallic": 0.72,
-		"roughness": 0.28,
-		"emission": Color("#D8A657"),
-		"emission_energy": 0.08,
+	"sapphire": {
+		"name": "深海苍蓝",
+		"gem_dark": Color("#041126"),
+		"gem_body": Color("#0B2E5C"),
+		"gem_vein": Color("#1CA0CC"),
+		"gem_light": Color("#B6F0FF"),
+		"edge_metal": Color("#DEC074"),
+		"edge_metal_strength": 0.82,
+		"ink": Color("#FCE9B2"),
+		"outline": Color("#0A1320"),
 	},
-	"arcane": {
-		"name": "秘法曜石",
-		"body": Color("#191D26"),
-		"ink": Color("#7CE0FF"),
-		"outline": Color("#09141C"),
-		"metallic": 0.45,
-		"roughness": 0.22,
-		"emission": Color("#56B4D3"),
-		"emission_energy": 0.16,
+	"brass": {
+		"name": "鎏金琥珀",
+		"gem_dark": Color("#211104"),
+		"gem_body": Color("#63320A"),
+		"gem_vein": Color("#D98624"),
+		"gem_light": Color("#FFE6A6"),
+		"edge_metal": Color("#E3C275"),
+		"edge_metal_strength": 0.86,
+		"ink": Color("#FFF4D2"),
+		"outline": Color("#241304"),
 	},
 	"crimson": {
-		"name": "酒馆绯红",
-		"body": Color("#8A2424"),
-		"ink": Color("#F5D084"),
-		"outline": Color("#240A0A"),
-		"metallic": 0.35,
-		"roughness": 0.30,
-		"emission": Color("#B83B3B"),
-		"emission_energy": 0.10,
+		"name": "绯红石榴",
+		"gem_dark": Color("#240409"),
+		"gem_body": Color("#6B0F1E"),
+		"gem_vein": Color("#D93244"),
+		"gem_light": Color("#FFC2A8"),
+		"edge_metal": Color("#D8B064"),
+		"edge_metal_strength": 0.80,
+		"ink": Color("#FCE19C"),
+		"outline": Color("#220508"),
 	},
 	"emerald": {
-		"name": "林间翡翠",
-		"body": Color("#275E42"),
-		"ink": Color("#F3DFAC"),
-		"outline": Color("#0B1F14"),
-		"metallic": 0.40,
-		"roughness": 0.26,
-		"emission": Color("#4E8C62"),
-		"emission_energy": 0.10,
+		"name": "林间祖母绿",
+		"gem_dark": Color("#041E14"),
+		"gem_body": Color("#0D4F36"),
+		"gem_vein": Color("#25B57A"),
+		"gem_light": Color("#B8FFE0"),
+		"edge_metal": Color("#DFC178"),
+		"edge_metal_strength": 0.80,
+		"ink": Color("#F8E5B0"),
+		"outline": Color("#071C12"),
+	},
+	"arcane": {
+		"name": "秘法紫晶",
+		"gem_dark": Color("#120826"),
+		"gem_body": Color("#34186B"),
+		"gem_vein": Color("#8A52F0"),
+		"gem_light": Color("#D6C2FF"),
+		"edge_metal": Color("#C9D6E8"),
+		"edge_metal_strength": 0.84,
+		"ink": Color("#A6EEFF"),
+		"outline": Color("#0B0618"),
 	},
 }
 
-const THEME_ORDER := ["brass", "arcane", "crimson", "emerald"]
+const THEME_ORDER := ["sapphire", "brass", "crimson", "emerald", "arcane"]
 
-var current_theme_key: String = "brass"
+var current_theme_key: String = "sapphire"
 
 var _viewport: SubViewport
 var _dice_root: Node3D
@@ -100,30 +115,49 @@ func _build_3d_overlay() -> void:
 	_viewport.handle_input_locally = false
 	svc.add_child(_viewport)
 
-	# World Environment (warm subtle ambient)
+	# Studio Reflection Sky + Transparent Background + ACES Filmic Tonemap
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#FFEBD0")
-	env.ambient_light_energy = 0.55
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#DDEEFF")
+	sky_mat.sky_horizon_color = Color("#7A94B5")
+	sky_mat.ground_bottom_color = Color("#121722")
+	sky_mat.ground_horizon_color = Color("#343E52")
+	sky_mat.sun_angle_max = 18.0
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.65
+	env.ambient_light_energy = 0.72
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.06
 	env_node.environment = env
 	_viewport.add_child(env_node)
 
-	# Warm Candlelight Key Light + Cool Arcane Rim Fill
+	# 3-Point Studio Gem Lighting: Warm Key + Cool Rim + Subtle Gold Fill
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-62, 28, 0)
-	key_light.light_color = Color("#FFF0D6")
-	key_light.light_energy = 1.65
+	key_light.rotation_degrees = Vector3(-58, 32, 0)
+	key_light.light_color = Color("#FFF3DE")
+	key_light.light_energy = 1.85
 	key_light.shadow_enabled = true
 	_viewport.add_child(key_light)
 
 	var rim_light := OmniLight3D.new()
-	rim_light.position = Vector3(-6.0, 6.5, -4.0)
-	rim_light.light_color = Color("#7AD7F0")
-	rim_light.light_energy = 2.2
+	rim_light.position = Vector3(-6.2, 6.8, -4.2)
+	rim_light.light_color = Color("#7CDDF5")
+	rim_light.light_energy = 2.6
 	rim_light.omni_range = 24.0
 	_viewport.add_child(rim_light)
+
+	var fill_light := OmniLight3D.new()
+	fill_light.position = Vector3(5.8, 5.2, 4.0)
+	fill_light.light_color = Color("#FFCA8A")
+	fill_light.light_energy = 1.4
+	fill_light.omni_range = 22.0
+	_viewport.add_child(fill_light)
 
 	# Top-down Perspective Camera looking at the invisible glass dice table
 	var cam := Camera3D.new()
@@ -213,7 +247,7 @@ func _on_dice_roll_requested(meta: Dictionary) -> void:
 	_pending_meta = meta
 	_settled_results.clear()
 
-	var theme_cfg: Dictionary = DICE_THEMES[current_theme_key]
+	var theme_cfg: Dictionary = DICE_THEMES.get(current_theme_key, DICE_THEMES["sapphire"])
 	var specs: Array = meta.get("dice", [{"sides": 20, "count": 1}])
 	var spawn_idx := 0
 
@@ -243,6 +277,8 @@ func _on_die_settled(die: Dice3DBody, value: int) -> void:
 	if not _active_dice.has(die):
 		return
 	_settled_results[die.get_instance_id()] = {"sides": die.sides, "value": value, "pos": die.global_position}
+	if die.sides == 20 and (value == 20 or value == 1):
+		die.pulse_gem_power(1.85 if value == 20 else 1.25)
 	if _settled_results.size() >= _active_dice.size():
 		_finalize_roll()
 
