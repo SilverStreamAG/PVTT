@@ -304,12 +304,16 @@ func _spawn_impact(spell_id: String, cfg: Dictionary, target_pos: Vector2) -> vo
 	)
 
 
+var _shake_tween: Tween = null
+
 func _do_micro_shake() -> void:
 	if _shake_target == null or not is_instance_valid(_shake_target):
 		return
-	var orig := _shake_target.position
-	var tw := create_tween()
-	tw.tween_property(_shake_target, "position", orig + Vector2(5, -4), 0.035)
-	tw.tween_property(_shake_target, "position", orig + Vector2(-4, 3), 0.035)
-	tw.tween_property(_shake_target, "position", orig + Vector2(2, -2), 0.035)
-	tw.tween_property(_shake_target, "position", orig, 0.04)
+	if _shake_tween != null and _shake_tween.is_running():
+		_shake_tween.kill()
+	_shake_target.position = Vector2.ZERO
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(_shake_target, "position", Vector2(5, -4), 0.035)
+	_shake_tween.tween_property(_shake_target, "position", Vector2(-4, 3), 0.035)
+	_shake_tween.tween_property(_shake_target, "position", Vector2(2, -2), 0.035)
+	_shake_tween.tween_property(_shake_target, "position", Vector2.ZERO, 0.04)

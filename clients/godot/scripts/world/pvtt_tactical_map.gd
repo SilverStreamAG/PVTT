@@ -112,6 +112,7 @@ func _setup_3d_viewport() -> void:
 
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
+	_viewport.world_3d = World3D.new()
 	_viewport.handle_input_locally = false
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_viewport.msaa_3d = Viewport.MSAA_2X
@@ -880,6 +881,8 @@ func rotate_camera_90(dir: int = 1) -> void:
 		_build_walls()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc: Key = (event as InputEventKey).keycode
 		if kc == KEY_Q:

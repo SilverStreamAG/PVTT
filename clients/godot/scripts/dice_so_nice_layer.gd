@@ -87,7 +87,7 @@ func get_theme_name() -> String:
 
 func _build_3d_overlay() -> void:
 	var svc := SubViewportContainer.new()
-	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(svc)
@@ -95,6 +95,7 @@ func _build_3d_overlay() -> void:
 	_viewport = SubViewport.new()
 	_viewport.transparent_bg = true
 	_viewport.own_world_3d = true
+	_viewport.world_3d = World3D.new()
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.handle_input_locally = false
 	svc.add_child(_viewport)
