@@ -202,6 +202,13 @@ func _build_initiative_tracker() -> void:
 		i_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
 		v.add_child(i_lbl)
 
+		var cid_click: String = str(c["id"])
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				if _tactical_map != null:
+					_tactical_map.select_token_by_id(cid_click)
+		)
 		hbox.add_child(card)
 		_init_cards.append(card)
 
@@ -703,6 +710,8 @@ func _execute_action_resolution(act: Dictionary, caster_screen: Vector2, target_
 	if _vfx_player and act.has("vfx_id"):
 		_vfx_player.play_spell(str(act["vfx_id"]), caster_screen, target_screen)
 
+	_apply_combat_resolution_to_tokens(act, hit_token_ids)
+
 	if str(act["name"]) == "疾走 Dash" and _tactical_map != null:
 		var active_id := str(GameState.get_active_combatant().get("id", GameState.player_id))
 		var tok := _tactical_map.get_token(active_id)
@@ -862,3 +871,98 @@ func _on_tool_rail_pressed(idx: int) -> void:
 				_append_log_card("地图", "楼层切墙", "高台/二层切墙已%s。" % ("开启" if on else "关闭"), "#D8A657")
 		6:
 			open_grimoire_requested.emit()
+
+
+func _roll_dice_sum(count: int, sides: int, bonus: int = 0) -> int:
+	var total: int = bonus
+	for _i in range(maxi(1, count)):
+		total += randi_range(1, maxi(2, sides))
+	return maxi(1, total)
+
+func _apply_combat_resolution_to_tokens(act: Dictionary, hit_token_ids: Array[String]) -> void:
+	if _tactical_map == null or hit_token_ids.is_empty():
+		return
+	var kind: String = str(act.get("kind", ""))
+	if not (kind in ["attack", "save", "auto", "heal"]):
+		return
+	var caster_id: String = _tactical_map.selected_token_id
+	var caster_tok: PvttTacticalToken = _tactical_map.get_token(caster_id)
+	var caster_name: String = caster_tok.display_name if caster_tok != null else str(GameState.get_active_combatant().get("name", "冒险者"))
+	var dmg_spec: Array = act.get("dmg", [1, 6, 0]) as Array
+	var d_cnt: int = int(dmg_spec[0]) if dmg_spec.size() > 0 else 1
+	var d_sides: int = int(dmg_spec[1]) if dmg_spec.size() > 1 else 6
+	var d_mod: int = int(dmg_spec[2]) if dmg_spec.size() > 2 else 0
+	var dmg_type: String = str(act.get("dmg_type", "伤害"))
+	var adv: int = GameState.adv_mode
+	var lines: PackedStringArray = PackedStringArray()
+
+	match kind:
+		"attack":
+			var hit_bonus: int = int(act.get("hit", 5))
+			for tid in hit_token_ids:
+				if tid == caster_id:
+					continue
+				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
+				if tok == null or tok.current_hp <= 0:
+					continue
+				var cover: String = _tactical_map.compute_auto_cover(caster_id, tid)
+				var cover_ac: int = 2 if cover == "half" else 0
+				var eff_ac: int = tok.ac + cover_ac
+				var r1: int = randi_range(1, 20)
+				var r2: int = randi_range(1, 20)
+				var d20: int = maxi(r1, r2) if adv == 1 else (mini(r1, r2) if adv == -1 else r1)
+				var total_atk: int = d20 + hit_bonus
+				var cover_note: String = "（半掩体+2AC）" if cover_ac > 0 else ""
+				if d20 == 20:
+					var dmg: int = _roll_dice_sum(d_cnt * 2, d_sides, d_mod)
+					GameState.apply_damage(tid, dmg)
+					tok.play_hit_flash()
+					tok.spawn_floating_text("暴击 -%d!" % dmg, Color("#F6C95E"), 1.2)
+					lines.append("★ [b]%s[/b] 大成功命中！造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, dmg, dmg_type, tok.current_hp, tok.max_hp])
+				elif d20 != 1 and total_atk >= eff_ac:
+					var dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
+					GameState.apply_damage(tid, dmg)
+					tok.play_hit_flash()
+					tok.spawn_floating_text("-%d" % dmg, Color("#FF5A5A"), 1.05)
+					lines.append("⚔️ [b]%s[/b] 命中（%d vs AC %d%s），造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, total_atk, eff_ac, cover_note, dmg, dmg_type, tok.current_hp, tok.max_hp])
+				else:
+					tok.spawn_floating_text("MISS", Color("#B8B2A6"), 0.95)
+					lines.append("🛡️ [b]%s[/b] 未命中（%d vs AC %d%s）" % [tok.display_name, total_atk, eff_ac, cover_note])
+		"save":
+			var dc: int = int(act.get("dc", 14))
+			var base_dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
+			for tid in hit_token_ids:
+				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
+				if tok == null or tok.current_hp <= 0:
+					continue
+				var save_roll: int = randi_range(1, 20) + 2
+				var passed: bool = save_roll >= dc
+				var dmg: int = maxi(1, base_dmg / 2) if passed else base_dmg
+				GameState.apply_damage(tid, dmg)
+				tok.play_hit_flash()
+				tok.spawn_floating_text("%s -%d" % ["半伤" if passed else "重创", dmg], Color("#FF9E44") if passed else Color("#FF4A4A"), 1.05)
+				lines.append("💥 [b]%s[/b] 豁免 %d vs DC %d（%s），受到 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, save_roll, dc, "成功半伤" if passed else "失败全伤", dmg, dmg_type, tok.current_hp, tok.max_hp])
+		"auto":
+			for tid in hit_token_ids:
+				if tid == caster_id:
+					continue
+				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
+				if tok == null or tok.current_hp <= 0:
+					continue
+				var dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
+				GameState.apply_damage(tid, dmg)
+				tok.play_hit_flash()
+				tok.spawn_floating_text("-%d" % dmg, Color("#7CE0FF"), 1.1)
+				lines.append("✨ [b]%s[/b] 必中受到 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, dmg, dmg_type, tok.current_hp, tok.max_hp])
+		"heal":
+			for tid in hit_token_ids:
+				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
+				if tok == null:
+					continue
+				var heal_amt: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
+				GameState.apply_heal(tid, heal_amt)
+				tok.spawn_floating_text("+%d" % heal_amt, Color("#56D682"), 1.15)
+				lines.append("💚 [b]%s[/b] 恢复 [b]%d[/b] 点生命值（当前 %d/%d）" % [tok.display_name, heal_amt, tok.current_hp, tok.max_hp])
+
+	if not lines.is_empty():
+		_append_log_card(caster_name, str(act["name"]) + " · 实战结算", "\n".join(lines), "#D8A657")

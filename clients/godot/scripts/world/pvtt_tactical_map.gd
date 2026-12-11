@@ -51,6 +51,9 @@ var _pending_spell: Dictionary = {}
 var _hover_grid: Vector2i = Vector2i(-1, -1)
 var _measure_start: Vector2i = Vector2i(-1, -1)
 var _active_path_preview: Array[Vector2i] = []
+var _hover_path_preview: Array[Vector2i] = []
+var _hover_path_over_budget: bool = false
+var _hover_los_blocked: bool = false
 
 # 3D 视口与相机状态（1:1 复刻 hd2d-map-toolkit）
 var _vp_container: SubViewportContainer
@@ -751,17 +754,25 @@ func _rebuild_aoe_overlay() -> void:
 	_clear_group(_overlay_group)
 	if map_data == null:
 		return
-	# 1. 寻路路径预览点
+	# 1. 正在行走的路径点
 	if not _active_path_preview.is_empty():
 		for gp in _active_path_preview:
-			var tile := _make_flat_tile_mesh(Color(0.35, 0.85, 0.62, 0.34), 0.72)
+			var tile := _make_flat_tile_mesh(Color(0.32, 0.88, 0.58, 0.38), 0.68)
 			tile.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.04, float(gp.y) + 0.5)
 			_overlay_group.add_child(tile)
-	# 2. 法术 AoE 模板预览
+	# 2. 悬停移动路径预览（绿=本回合可达，琥珀黄=超出当前移动力）
+	elif tool_mode == ToolMode.SELECT_MOVE and not _hover_path_preview.is_empty():
+		var path_col: Color = Color(0.92, 0.68, 0.22, 0.34) if _hover_path_over_budget else Color(0.32, 0.86, 0.56, 0.32)
+		for gp in _hover_path_preview:
+			var tile := _make_flat_tile_mesh(path_col, 0.62)
+			tile.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.038, float(gp.y) + 0.5)
+			_overlay_group.add_child(tile)
+	# 3. 法术 AoE 模板预览（视线受阻时呈暗红）
 	if tool_mode == ToolMode.SPELL_TARGET and map_data.is_in_bounds(_hover_grid):
 		var aoe_cells: Array[Vector2i] = _get_aoe_cells(_hover_grid, _pending_spell)
+		var aoe_col: Color = Color(0.45, 0.12, 0.14, 0.48) if _hover_los_blocked else Color(0.95, 0.38, 0.18, 0.40)
 		for gp in aoe_cells:
-			var tile := _make_flat_tile_mesh(Color(0.95, 0.38, 0.18, 0.40), 0.92)
+			var tile := _make_flat_tile_mesh(aoe_col, 0.92)
 			tile.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.045, float(gp.y) + 0.5)
 			_overlay_group.add_child(tile)
 
@@ -786,25 +797,58 @@ func _spawn_default_tokens() -> void:
 	if map_data == null:
 		return
 
-	var sp0: Vector2i = map_data.hero_spawns[0] if map_data.hero_spawns.size() > 0 else Vector2i(6, 6)
-	var sp1: Vector2i = map_data.hero_spawns[1] if map_data.hero_spawns.size() > 1 else Vector2i(8, 7)
-
-	# 默认与 GameState 遭遇战名单对齐：优先用高清 8 帧像素小人
-	var roster: Array[Dictionary] = [
-		{"id": "pc_paladin", "name": "奥德里克", "team": "player", "grid_pos": sp0, "hp": 44, "max_hp": 44, "ac": 18, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_paladin.png", "sprite_sheet": HERO_FIGHTER_TEX, "facing": 1},
-		{"id": "pc_wizard",  "name": "艾尔德林", "team": "player", "grid_pos": sp1, "hp": 32, "max_hp": 32, "ac": 14, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_wizard.png",  "sprite_sheet": HERO_WIZARD_TEX, "facing": -1},
-	]
-	# 若 GameState 中有怪物，按安全空位放入立牌
-	var enemy_spots: Array[Vector2i] = [Vector2i(9, 4), Vector2i(10, 6), Vector2i(4, 3)]
+	var ally_spots: Array[Vector2i] = [Vector2i(6, 6), Vector2i(8, 7), Vector2i(7, 8)]
+	var enemy_spots: Array[Vector2i] = [Vector2i(9, 4), Vector2i(10, 6), Vector2i(6, 4)]
 	if map_data.biome == "dungeon":
+		ally_spots = [Vector2i(6, 11), Vector2i(8, 11), Vector2i(7, 10)]
 		enemy_spots = [Vector2i(6, 3), Vector2i(8, 3), Vector2i(7, 4)]
 	elif map_data.biome == "forest":
+		ally_spots = [Vector2i(6, 7), Vector2i(7, 10), Vector2i(6, 9)]
 		enemy_spots = [Vector2i(11, 11), Vector2i(4, 5), Vector2i(8, 4)]
 	elif map_data.biome == "desert":
+		ally_spots = [Vector2i(6, 7), Vector2i(7, 8), Vector2i(5, 8)]
 		enemy_spots = [Vector2i(10, 3), Vector2i(9, 6), Vector2i(5, 4)]
 
-	roster.append({"id": "npc_goblin", "name": "哥布林弓手", "team": "enemy", "grid_pos": enemy_spots[0], "hp": 14, "max_hp": 14, "ac": 15, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_goblin.png", "facing": -1})
-	roster.append({"id": "npc_orc",    "name": "兽人狂战",   "team": "enemy", "grid_pos": enemy_spots[1], "hp": 30, "max_hp": 30, "ac": 13, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_orc.png", "facing": -1})
+	var roster: Array[Dictionary] = []
+	var gs: Node = get_node_or_null("/root/GameState")
+	if gs != null and gs.get("combatants") is Array:
+		var ai: int = 0
+		var ei: int = 0
+		for c_var in (gs.get("combatants") as Array):
+			if not (c_var is Dictionary):
+				continue
+			var c: Dictionary = c_var as Dictionary
+			var is_ally: bool = bool(c.get("ally", true))
+			var gp: Vector2i = ally_spots[ai % ally_spots.size()] if is_ally else enemy_spots[ei % enemy_spots.size()]
+			if is_ally:
+				ai += 1
+			else:
+				ei += 1
+			var cid: String = str(c.get("id", "unit"))
+			var sheet: String = ""
+			if cid == "aldrich":
+				sheet = HERO_FIGHTER_TEX
+			elif cid == "eldrin":
+				sheet = HERO_WIZARD_TEX
+			roster.append({
+				"id": cid,
+				"name": str(c.get("name", cid)),
+				"team": "player" if is_ally else "enemy",
+				"grid_pos": gp,
+				"hp": int(c.get("hp", 30)),
+				"max_hp": int(c.get("max_hp", 30)),
+				"temp_hp": int(c.get("temp_hp", 0)),
+				"ac": int(c.get("ac", 15)),
+				"speed_ft": int(c.get("speed_ft", 30)),
+				"portrait": str(c.get("portrait", "")),
+				"sprite_sheet": sheet,
+				"facing": 1 if is_ally else -1,
+			})
+	else:
+		roster = [
+			{"id": "aldrich", "name": "奥德里克", "team": "player", "grid_pos": ally_spots[0], "hp": 44, "max_hp": 44, "ac": 18, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_paladin.png", "sprite_sheet": HERO_FIGHTER_TEX, "facing": 1},
+			{"id": "eldrin", "name": "艾尔德林", "team": "player", "grid_pos": ally_spots[1], "hp": 32, "max_hp": 32, "ac": 14, "speed_ft": 30, "portrait": "res://assets/ui/portraits/portrait_wizard.png", "sprite_sheet": HERO_WIZARD_TEX, "facing": -1},
+		]
 
 	var bus: Node = get_node_or_null("/root/ActionBus")
 	for cfg in roster:
@@ -817,7 +861,15 @@ func _spawn_default_tokens() -> void:
 		if bus != null and bus.has_method("register_token_hp"):
 			bus.call("register_token_hp", tok.instance_id, tok.current_hp, tok.max_hp, tok.temp_hp)
 
-	selected_token_id = "pc_paladin"
+	var active_id: String = "aldrich"
+	if gs != null and gs.has_method("get_active_combatant"):
+		var ac: Dictionary = gs.call("get_active_combatant") as Dictionary
+		if not ac.is_empty() and tokens_by_id.has(str(ac.get("id", ""))):
+			active_id = str(ac["id"])
+	selected_token_id = active_id
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		(tokens_by_id[tid] as PvttTacticalToken).is_active_turn = (tid == active_id)
 	_refresh_token_selection()
 
 func _sample_walkable_height(gp: Vector2i) -> float:
@@ -978,11 +1030,30 @@ func _pick_token_at_screen(screen_pos: Vector2) -> PvttTacticalToken:
 			best_tok = tok
 	return best_tok
 
+func _build_occupancy_sets(mover: PvttTacticalToken) -> Dictionary:
+	var enemy_blocked: Dictionary = {}
+	var ally_occupied: Dictionary = {}
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		if tid == mover.instance_id:
+			continue
+		var ot: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		if ot.current_hp <= 0:
+			continue
+		if ot.team == mover.team:
+			ally_occupied[ot.grid_pos] = true
+		else:
+			enemy_blocked[ot.grid_pos] = true
+	return {"enemy": enemy_blocked, "ally": ally_occupied}
+
 func _update_hover(screen_pos: Vector2) -> void:
 	var res: Dictionary = _screen_to_world_grid(screen_pos)
 	if not bool(res.get("hit", false)):
 		_hover_grid = Vector2i(-1, -1)
 		_hover_cursor_mesh.visible = false
+		if not _hover_path_preview.is_empty():
+			_hover_path_preview.clear()
+			_rebuild_aoe_overlay()
 		return
 	var gp: Vector2i = res["grid"] as Vector2i
 	if gp != _hover_grid:
@@ -990,6 +1061,22 @@ func _update_hover(screen_pos: Vector2) -> void:
 		_hover_cursor_mesh.visible = true
 		_hover_cursor_mesh.position = Vector3(float(gp.x) + 0.5, map_data.get_walkable_height_at(gp) + 0.032, float(gp.y) + 0.5)
 		if tool_mode == ToolMode.SPELL_TARGET:
+			var caster: PvttTacticalToken = get_token(selected_token_id)
+			var is_melee: bool = str(_pending_spell.get("name", "")).contains("挥砍") or str(_pending_spell.get("vfx_id", "")) == "divine_smite"
+			_hover_los_blocked = (caster != null and not is_melee and not map_data.has_line_of_sight(caster.grid_pos, gp))
+			_rebuild_aoe_overlay()
+		elif tool_mode == ToolMode.SELECT_MOVE and _active_path_preview.is_empty():
+			var active_tok: PvttTacticalToken = get_token(selected_token_id)
+			if active_tok != null and active_tok.current_hp > 0 and gp != active_tok.grid_pos:
+				var occ: Dictionary = _build_occupancy_sets(active_tok)
+				var pr: Dictionary = map_data.find_path_3d(active_tok.grid_pos, gp, occ["enemy"] as Dictionary, occ["ally"] as Dictionary)
+				if bool(pr.get("ok", false)):
+					_hover_path_preview = pr["path"] as Array[Vector2i]
+					_hover_path_over_budget = int(pr.get("cost_ft", 0)) > active_tok.remaining_speed_ft
+				else:
+					_hover_path_preview.clear()
+			else:
+				_hover_path_preview.clear()
 			_rebuild_aoe_overlay()
 
 func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
@@ -1000,6 +1087,10 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 			return
 		var target_gp: Vector2i = hit_s["grid"] as Vector2i
 		var caster_tok: PvttTacticalToken = get_token(selected_token_id)
+		var is_melee_act: bool = str(_pending_spell.get("name", "")).contains("挥砍") or str(_pending_spell.get("vfx_id", "")) == "divine_smite"
+		if caster_tok != null and not is_melee_act and not map_data.has_line_of_sight(caster_tok.grid_pos, target_gp):
+			_emit_log("⛔ 视线被实墙、关闭的门或浓雾阻挡，无法施放 %s！" % str(_pending_spell.get("name", "法术")))
+			return
 		if caster_tok != null:
 			caster_tok.play_attack_anim(hit_s["point"] as Vector3)
 		var aoe_cells: Array[Vector2i] = _get_aoe_cells(target_gp, _pending_spell)
@@ -1060,34 +1151,93 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 		return
 
 	var active_tok: PvttTacticalToken = get_token(selected_token_id)
-	if active_tok == null:
+	if active_tok == null or active_tok.current_hp <= 0:
 		return
 
-	var blocked: Dictionary = {}
-	for tid_var in tokens_by_id.keys():
-		var tid: String = str(tid_var)
-		if tid == active_tok.instance_id:
-			continue
-		var ot: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
-		if ot.current_hp > 0:
-			blocked[ot.grid_pos] = true
-
-	var path_res: Dictionary = map_data.find_path_3d(active_tok.grid_pos, target_cell, blocked)
+	var occ: Dictionary = _build_occupancy_sets(active_tok)
+	var path_res: Dictionary = map_data.find_path_3d(active_tok.grid_pos, target_cell, occ["enemy"] as Dictionary, occ["ally"] as Dictionary)
 	if not bool(path_res.get("ok", false)):
-		_emit_log("⛔ 无法抵达 (%d,%d)：被墙体、关闭的门、深水阻挡，或需要走楼梯/爬梯。" % [target_cell.x, target_cell.y])
+		_emit_log("⛔ 无法抵达 (%d,%d)：被墙体、关闭的门、深水或单位阻挡，或需要走楼梯/爬梯。" % [target_cell.x, target_cell.y])
 		return
 
 	var path: Array[Vector2i] = path_res["path"] as Array[Vector2i]
 	var cost_ft: int = int(path_res.get("cost_ft", 0))
+	if cost_ft > active_tok.remaining_speed_ft:
+		_emit_log("⛔ %s 剩余移动力仅 %d ft，抵达 (%d,%d) 需要 %d ft（可点击「疾走 Dash」或结束回合）。" % [active_tok.display_name, active_tok.remaining_speed_ft, target_cell.x, target_cell.y, cost_ft])
+		return
+
+	# 离开敌方 5ft 威胁范围触发借机攻击
+	_check_opportunity_attacks(active_tok, path)
+
+	active_tok.spend_movement(cost_ft)
+	_hover_path_preview.clear()
 	_active_path_preview = path.duplicate()
 	_rebuild_aoe_overlay()
 	active_tok.start_path_walk(path)
-	_emit_log("👣 %s 寻路移动至 (%d,%d) · 消耗 %d ft" % [active_tok.display_name, target_cell.x, target_cell.y, cost_ft])
+	token_selected.emit(active_tok.instance_id)
+	_emit_log("👣 %s 移动至 (%d,%d) · 消耗 %d ft（剩余 %d ft）" % [active_tok.display_name, target_cell.x, target_cell.y, cost_ft, active_tok.remaining_speed_ft])
+
+func _check_opportunity_attacks(mover: PvttTacticalToken, path: Array[Vector2i]) -> void:
+	if path.is_empty():
+		return
+	var start_cell: Vector2i = mover.grid_pos
+	var first_step: Vector2i = path[0]
+	var gs: Node = get_node_or_null("/root/GameState")
+	for tid_var in tokens_by_id.keys():
+		var tid: String = str(tid_var)
+		var enemy: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
+		if enemy.team == mover.team or enemy.current_hp <= 0:
+			continue
+		var was_adj: bool = maxi(absi(start_cell.x - enemy.grid_pos.x), absi(start_cell.y - enemy.grid_pos.y)) <= 1
+		var still_adj: bool = maxi(absi(first_step.x - enemy.grid_pos.x), absi(first_step.y - enemy.grid_pos.y)) <= 1
+		if was_adj and not still_adj:
+			enemy.play_attack_anim(mover.position)
+			var d20: int = randi_range(1, 20)
+			var atk_total: int = d20 + 4
+			if d20 == 20 or (d20 != 1 and atk_total >= mover.ac):
+				var dmg: int = randi_range(1, 6) + 2
+				if d20 == 20:
+					dmg += randi_range(1, 6)
+				mover.play_hit_flash()
+				mover.spawn_floating_text("借机 -%d" % dmg, Color("#FF5A5A"), 1.05)
+				if gs != null and gs.has_method("apply_damage"):
+					gs.call("apply_damage", mover.instance_id, dmg)
+				_emit_log("⚡ 借机攻击！%s 趁 %s 撤离挥击（d20=%d+4=%d vs AC %d），命中造成 %d 伤害！" % [enemy.display_name, mover.display_name, d20, atk_total, mover.ac, dmg])
+			else:
+				mover.spawn_floating_text("借机 MISS", Color("#B8B2A6"), 0.9)
+				_emit_log("⚡ 借机攻击！%s 挥击 %s（d20=%d+4=%d vs AC %d），未命中。" % [enemy.display_name, mover.display_name, d20, atk_total, mover.ac])
 
 func _on_token_step_reached(tok: PvttTacticalToken, cell: Vector2i) -> void:
 	if not _active_path_preview.is_empty() and _active_path_preview[0] == cell:
 		_active_path_preview.remove_at(0)
 		_rebuild_aoe_overlay()
+	if map_data == null:
+		return
+	var gs: Node = get_node_or_null("/root/GameState")
+	# 踩入燃烧火焰格造成 1d6 火焰灼烧
+	if str(map_data.surfaces.get(cell, "")) == "fire":
+		var burn: int = randi_range(1, 6)
+		tok.play_hit_flash()
+		tok.spawn_floating_text("🔥 -%d" % burn, Color("#FF7B29"), 1.0)
+		if gs != null and gs.has_method("apply_damage"):
+			gs.call("apply_damage", tok.instance_id, burn)
+		_emit_log("🔥 %s 踏入燃烧地面，受到 %d 点火焰伤害！" % [tok.display_name, burn])
+	# 踩入触发区
+	for i in range(map_data.triggers.size()):
+		var tr: Dictionary = map_data.triggers[i]
+		if int(tr.get("gx", -99)) == cell.x and int(tr.get("gz", -99)) == cell.y and not bool(tr.get("triggered", false)):
+			tr["triggered"] = true
+			map_data.triggers[i] = tr
+			var ttype: String = str(tr.get("type", "trap"))
+			if ttype == "trap":
+				var tdmg: int = randi_range(1, 6)
+				tok.play_hit_flash()
+				tok.spawn_floating_text("陷阱 -%d" % tdmg, Color("#F43F5E"), 1.05)
+				if gs != null and gs.has_method("apply_damage"):
+					gs.call("apply_damage", tok.instance_id, tdmg)
+				_emit_log("⚠️ %s 触发陷阱，受到 %d 点穿刺伤害！" % [tok.display_name, tdmg])
+			else:
+				_emit_log("⚔️ %s 踏入触发区域（%s）！" % [tok.display_name, ttype])
 
 func _on_token_path_finished(tok: PvttTacticalToken, final_cell: Vector2i) -> void:
 	_active_path_preview.clear()
@@ -1170,8 +1320,21 @@ func get_token_distance_ft(attacker_id: String, target_id: String) -> int:
 	var dz: int = absi(a.grid_pos.y - b.grid_pos.y)
 	return maxi(dx, dz) * 5
 
-func compute_auto_cover(_attacker_id: String, _target_id: String) -> String:
-	return "none"
+func compute_auto_cover(attacker_id: String, target_id: String) -> String:
+	var a: PvttTacticalToken = get_token(attacker_id)
+	var b: PvttTacticalToken = get_token(target_id)
+	if a == null or b == null or map_data == null:
+		return "none"
+	return "half" if map_data.has_half_cover_between(a.grid_pos, b.grid_pos) else "none"
+
+func select_token_by_id(token_id: String) -> void:
+	if not tokens_by_id.has(token_id):
+		return
+	selected_token_id = token_id
+	_hover_path_preview.clear()
+	_rebuild_aoe_overlay()
+	_refresh_token_selection()
+	token_selected.emit(token_id)
 
 func _is_cell_walkable(gp: Vector2i) -> bool:
 	if map_data == null or not map_data.is_in_bounds(gp):
@@ -1220,11 +1383,22 @@ func _on_bus_conditions_changed(instance_id: String, conds: Array, _exh: int) ->
 	if tok != null:
 		tok.set_conditions(conds)
 
-func _on_gs_turn_changed(active_id: String, _round_num: int) -> void:
+func _on_gs_turn_changed(_round_num: int, _active_index: int) -> void:
+	var gs: Node = get_node_or_null("/root/GameState")
+	var active_id: String = ""
+	if gs != null and gs.has_method("get_active_combatant"):
+		var ac: Dictionary = gs.call("get_active_combatant") as Dictionary
+		active_id = str(ac.get("id", ""))
 	for tid_var in tokens_by_id.keys():
 		var tid: String = str(tid_var)
 		var tok: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
-		tok.is_active_turn = (tid == active_id)
+		var is_cur: bool = (tid == active_id)
+		tok.is_active_turn = is_cur
+		if is_cur:
+			tok.reset_turn_movement()
 	if tokens_by_id.has(active_id):
 		selected_token_id = active_id
+		_hover_path_preview.clear()
+		_rebuild_aoe_overlay()
 		_refresh_token_selection()
+		token_selected.emit(active_id)

@@ -484,11 +484,11 @@ func can_walk_to(from_cell: Vector2i, to_cell: Vector2i) -> int:
 	var is_difficult: bool = (sf == "oil" or sf == "ice" or sf == "fire" or is_shallow_water_at(wx, wz))
 	return 10 if is_difficult else 5
 
-func find_path_3d(start_cell: Vector2i, goal_cell: Vector2i, blocked_cells: Dictionary = {}) -> Dictionary:
-	## 3D 多层 A* 寻路，返回 {"ok": bool, "path": Array[Vector2i], "cost_ft": int}
+func find_path_3d(start_cell: Vector2i, goal_cell: Vector2i, blocked_cells: Dictionary = {}, ally_cells: Dictionary = {}) -> Dictionary:
+	## 3D 多层 A* 寻路（友军格可穿过不可停留，敌军格不可穿过），返回 {"ok": bool, "path": Array[Vector2i], "cost_ft": int}
 	if start_cell == goal_cell:
 		return {"ok": true, "path": [] as Array[Vector2i], "cost_ft": 0}
-	if not is_in_bounds(goal_cell) or blocked_cells.has(goal_cell):
+	if not is_in_bounds(goal_cell) or blocked_cells.has(goal_cell) or ally_cells.has(goal_cell):
 		return {"ok": false, "path": [] as Array[Vector2i], "cost_ft": 0}
 
 	var open: Array[Dictionary] = [{"cell": start_cell, "g": 0, "f": (absi(goal_cell.x - start_cell.x) + absi(goal_cell.y - start_cell.y)) * 5}]
@@ -583,6 +583,64 @@ func has_line_of_sight(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 		if Vector2i(cx, cy) != to_cell and str(surfaces.get(Vector2i(cx, cy), "")) == "steam":
 			return false
 	return true
+
+
+func has_half_cover_between(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	## 检查两点之间是否隔着半掩体护栏（fence_wood / parapet_stone / parapet_sand）或掩体家具
+	if from_cell == to_cell:
+		return false
+	var x0: int = from_cell.x
+	var y0: int = from_cell.y
+	var x1: int = to_cell.x
+	var y1: int = to_cell.y
+	var dx: int = absi(x1 - x0)
+	var dy: int = absi(y1 - y0)
+	var sx: int = 1 if x0 < x1 else -1
+	var sy: int = 1 if y0 < y1 else -1
+	var err: int = dx - dy
+	var cx: int = x0
+	var cy: int = y0
+	var guard: int = 0
+	while (cx != x1 or cy != y1) and guard < 64:
+		guard += 1
+		var prev := Vector2i(cx, cy)
+		var e2: int = 2 * err
+		if e2 > -dy:
+			err -= dy
+			cx += sx
+			if _edge_has_half_cover(prev, Vector2i(cx, cy)):
+				return true
+			prev = Vector2i(cx, cy)
+		if e2 < dx:
+			err += dx
+			cy += sy
+			if _edge_has_half_cover(prev, Vector2i(cx, cy)):
+				return true
+		var cur_gp := Vector2i(cx, cy)
+		if cur_gp != from_cell and cur_gp != to_cell and _cell_has_cover_prop(cur_gp):
+			return true
+	return false
+
+func _edge_has_half_cover(a: Vector2i, b: Vector2i) -> bool:
+	for w in walls:
+		if bool(w.get("destroyed", false)):
+			continue
+		var op: String = str(w.get("opening", "solid"))
+		if op != "fence_wood" and op != "parapet_stone" and op != "parapet_sand":
+			continue
+		if _wall_separates(int(w.get("x", 0)), int(w.get("z", 0)), str(w.get("dir", "N")).to_upper(), a, b):
+			return true
+	return false
+
+func _cell_has_cover_prop(gp: Vector2i) -> bool:
+	var cx: float = float(gp.x) + 0.5
+	var cz: float = float(gp.y) + 0.5
+	for pr in free_props:
+		var ptype: String = str(pr.get("type", ""))
+		if ptype in ["prop_table", "prop_bar", "prop_barrels", "prop_pillar", "prop_boulder", "prop_altar", "prop_hearth", "prop_bookshelf", "prop_rubble", "prop_obelisk"]:
+			if absf(float(pr.get("x", -99.0)) - cx) < 0.65 and absf(float(pr.get("z", -99.0)) - cz) < 0.65:
+				return true
+	return false
 
 func apply_fire_reaction(center: Vector2i, radius_tiles: int) -> Array[String]:
 	var triggered: Array[String] = []

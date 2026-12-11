@@ -85,9 +85,9 @@ func setup(cfg: Dictionary, height_sampler: Callable = Callable()) -> void:
 	if sprite_sheet_path.is_empty():
 		var lid: String = instance_id.to_lower()
 		var lname: String = display_name.to_lower()
-		if lid.contains("paladin") or lid.contains("fighter") or lname.contains("战士") or lname.contains("圣骑士") or lname.contains("奥德里克"):
+		if lid == "aldrich" or lid.contains("paladin") or lid.contains("fighter") or lname.contains("奥德里克"):
 			sprite_sheet_path = HERO_FIGHTER_TEX
-		elif lid.contains("wizard") or lid.contains("mage") or lid.contains("ranger") or lname.contains("法师") or lname.contains("游侠") or lname.contains("艾尔德林") or lname.contains("西尔维娅"):
+		elif lid == "eldrin" or lid.contains("wizard") or lid.contains("mage") or lname.contains("艾尔德林"):
 			sprite_sheet_path = HERO_WIZARD_TEX
 
 	uses_8f_sprite = (not sprite_sheet_path.is_empty()) and ResourceLoader.exists(sprite_sheet_path)
@@ -234,6 +234,41 @@ func set_conditions(conds: Array) -> void:
 	for c in conds:
 		conditions.append(str(c))
 
+
+func reset_turn_movement() -> void:
+	remaining_speed_ft = base_speed_ft
+	remaining_move_ft = base_speed_ft
+
+func spend_movement(cost_ft: int) -> void:
+	remaining_speed_ft = maxi(0, remaining_speed_ft - maxi(0, cost_ft))
+	remaining_move_ft = remaining_speed_ft
+
+func spawn_floating_text(text_str: String, col: Color = Color("#F5E6C8"), scale_mult: float = 1.0) -> void:
+	if not is_inside_tree():
+		return
+	var lbl := Label3D.new()
+	lbl.text = text_str
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.shaded = false
+	lbl.font_size = int(round(44.0 * scale_mult))
+	lbl.outline_size = 12
+	lbl.outline_modulate = Color(0.06, 0.04, 0.03, 0.95)
+	lbl.modulate = col
+	lbl.pixel_size = 0.0085
+	var start_y: float = (1.62 if uses_8f_sprite else 1.28) + randf_range(-0.06, 0.08)
+	lbl.position = Vector3(randf_range(-0.18, 0.18), start_y, 0.0)
+	add_child(lbl)
+
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", start_y + 0.85, 0.95).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.35).set_delay(0.60)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
 func get_world_center() -> Vector3:
 	return position + Vector3(0.0, 0.72 if uses_8f_sprite else 0.50, 0.0)
 
@@ -336,4 +371,6 @@ func _refresh_hp_visual() -> void:
 	else:
 		_hp_fill_mat.albedo_color = Color("#4EBA72") if ratio > 0.35 else Color("#E69A3A")
 	if _sprite != null and _hit_flash_time <= 0.0:
-		_sprite.modulate = Color(0.55, 0.55, 0.55, 0.7) if current_hp <= 0 else Color.WHITE
+		_sprite.modulate = Color(0.45, 0.42, 0.42, 0.65) if current_hp <= 0 else Color.WHITE
+		_sprite.position.y = (0.35 if current_hp <= 0 else (0.72 if uses_8f_sprite else 0.52))
+	_refresh_ring_visual()
