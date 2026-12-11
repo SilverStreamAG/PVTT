@@ -45,9 +45,9 @@ var _pending_spell_action: Dictionary = {}
 var _pending_aoe_cells: Array[Vector2i] = []
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	clip_contents = true
+	clip_contents = false
 
 	if ActionBus != null and ActionBus.has_method("bind_battle_map"):
 		ActionBus.bind_battle_map(self)
@@ -64,6 +64,8 @@ func _ready() -> void:
 	load_biome(GameState.current_biome)
 	_spawn_combatant_tokens()
 	_select_token(GameState.player_id)
+	call_deferred("_layout_all_tokens")
+	call_deferred("queue_redraw")
 
 func load_biome(biome_key: String) -> void:
 	_loader = PvttMapV4Loader.create_biome_preset(biome_key)

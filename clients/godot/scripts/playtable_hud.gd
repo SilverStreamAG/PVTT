@@ -96,12 +96,14 @@ func set_dice_theme_label(theme_name: String) -> void:
 
 func _build_ui() -> void:
 	_tactical_map = PvttTacticalMap.new()
+	_tactical_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_tactical_map.spell_target_confirmed.connect(_on_spell_target_confirmed)
 	_tactical_map.spell_target_cancelled.connect(_on_spell_target_cancelled)
 	_tactical_map.token_selected.connect(_on_token_selected)
 	add_child(_tactical_map)
 
 	_vfx_player = SpellVFXPlayer.new()
+	_vfx_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_vfx_player.bind_shake_target(_tactical_map)
 	add_child(_vfx_player)
 
