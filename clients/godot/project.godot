@@ -1,0 +1,34 @@
+; Engine configuration file.
+; PVTT — D&D 5r Virtual Tabletop Client UI (Godot 4.3+)
+; Visual Style: Gilded Miniature Diorama (BG3 x HD-2D)
+
+config_version=5
+
+[application]
+
+config/name="PVTT — D&D 5r Virtual Tabletop"
+config/description="BG3 x HD-2D Gilded Miniature Diorama UI for PVTT"
+run/main_scene="res://scenes/pvtt_app.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[autoload]
+
+PvttTokens="*res://scripts/pvtt_tokens.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://theme/pvtt_theme.tres"
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0.0705882, 0.0627451, 0.054902, 1)
+textures/canvas_textures/default_texture_filter=1

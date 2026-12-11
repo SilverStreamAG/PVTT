@@ -6,12 +6,15 @@ D&D 5r 虚拟桌面（VTT）主平台仓库。
 
 - **[AGENTS.md](./AGENTS.md)**：仓库架构、跨窗口分工边界、开发铁律与接口契约
 - **[docs/STATUS.md](./docs/STATUS.md)**：当前模块进度看板与待办交接
+- **[docs/ART_STYLE_GUIDE.md](./docs/ART_STYLE_GUIDE.md)**：UI × HD-2D 地编视觉统一规范
 - **Skills 规范目录**：
   - [`skills/hd2d-map-toolkit/SKILL.md`](./skills/hd2d-map-toolkit/SKILL.md) — HD-2D 战术地编子模块开发与视觉 QA 规范
   - [`skills/pvtt-collab-workflow/SKILL.md`](./skills/pvtt-collab-workflow/SKILL.md) — 多窗口 Git 协同与交接流程
+  - [`skills/pvtt-ui-design/SKILL.md`](./skills/pvtt-ui-design/SKILL.md) — PVTT UI 设计系统与 Godot 4 界面开发规范
 
 ## 子模块目录
 
+- `clients/godot/` — PVTT Godot 4.3+ 主客户端 UI（战役大厅、BG3 风格跑团桌面 HUD、翻开的魔法书角色卡、Dice So Nice 风格 3D 物理掷骰系统及 55 枚透明底像素 UI 资产）。
 - `modules/hd2d-map-toolkit/` — BG3 风格 HD-2D 像素战术地编工具（含单文件开箱版 `index.html`、源码模板、44 张统一像素素材、便携构建脚本、四生态预览图及 Godot 4 骨架）。
 
 ## 快速构建地编子模块

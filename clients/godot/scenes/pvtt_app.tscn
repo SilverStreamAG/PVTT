@@ -1,0 +1,26 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/pvtt_app.gd" id="1_app"]
+[ext_resource type="PackedScene" path="res://scenes/campaign_hall.tscn" id="2_hall"]
+[ext_resource type="PackedScene" path="res://scenes/playtable_hud.tscn" id="3_play"]
+[ext_resource type="PackedScene" path="res://scenes/grimoire_sheet.tscn" id="4_grim"]
+[ext_resource type="PackedScene" path="res://scenes/dice_so_nice_layer.tscn" id="5_dsn"]
+
+[node name="PvttApp" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_app")
+
+[node name="CampaignHall" parent="." instance=ExtResource("2_hall")]
+visible = false
+
+[node name="PlaytableHUD" parent="." instance=ExtResource("3_play")]
+
+[node name="GrimoireSheet" parent="." instance=ExtResource("4_grim")]
+visible = false
+
+[node name="DiceSoNiceLayer" parent="." instance=ExtResource("5_dsn")]

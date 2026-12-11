@@ -9,10 +9,12 @@ PVTT/
 ├── AGENTS.md                        # 本协作总纲（架构、红线、交接规范）
 ├── README.md                        # 项目总览与快速入口
 ├── docs/
-│   └── STATUS.md                    # 跨窗口进度看板、当前基线与待办交接
+│   ├── STATUS.md                    # 跨窗口进度看板、当前基线与待办交接
+│   └── ART_STYLE_GUIDE.md           # UI 与 HD-2D 地编视觉统一规范（必读）
 ├── skills/
 │   ├── hd2d-map-toolkit/SKILL.md    # HD-2D 战术地编工具开发与视觉 QA 规范
-│   └── pvtt-collab-workflow/SKILL.md# 多窗口 Git 协同、分支与交接工作流
+│   ├── pvtt-collab-workflow/SKILL.md# 多窗口 Git 协同、分支与交接工作流
+│   └── pvtt-ui-design/SKILL.md      # PVTT UI 设计系统与 Godot 4 界面开发规范
 └── modules/
     └── hd2d-map-toolkit/            # [已上线] BG3 风格 HD-2D 像素战术地编子模块
         ├── index.html               # 编译产物（44 张像素图 Base64 内联，禁止手改）
@@ -58,3 +60,4 @@ PVTT/
 | --- | --- |
 | `skills/hd2d-map-toolkit/SKILL.md` | 修改地编工具功能、新增生态/组件/贴图、构建与视觉 QA |
 | `skills/pvtt-collab-workflow/SKILL.md` | 多窗口并行开发、Git 同步/提交规范、更新 `docs/STATUS.md` 交接 |
+| `skills/pvtt-ui-design/SKILL.md` | PVTT 全平台 UI 设计、魔法书角色卡、3D 物理骰盘与 Godot 4 界面开发 |
