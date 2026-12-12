@@ -99,7 +99,7 @@ func _apply_biome_visuals(biome_key: String) -> void:
 	if _scene_title_lbl:
 		_scene_title_lbl.text = str(info["title"])
 	if _biome_opt != null:
-		var keys := ["tavern", "dungeon", "forest", "desert"]
+		var keys: Array[String] = ["tavern", "dungeon", "forest", "desert", "forge_town", "snow_polar", "arcane_temple", "volcano_planar"]
 		var idx := keys.find(biome_key)
 		if idx >= 0 and _biome_opt.selected != idx:
 			_biome_opt.select(idx)
@@ -250,8 +250,8 @@ func _build_responsive_top_bar() -> void:
 	_biome_opt.custom_minimum_size = Vector2(82, 32)
 	_biome_opt.add_theme_font_size_override("font_size", 11)
 	_biome_opt.tooltip_text = "切换内置生态战棋场景"
-	var biome_keys := ["tavern", "dungeon", "forest", "desert"]
-	var biome_names := ["酒馆", "地牢", "森林", "沙漠"]
+	var biome_keys: Array[String] = ["tavern", "dungeon", "forest", "desert", "forge_town", "snow_polar", "arcane_temple", "volcano_planar"]
+	var biome_names: Array[String] = ["酒馆", "地牢", "森林", "沙漠", "锻造镇", "极地雪原", "奥术圣殿", "熔岩星界"]
 	for i in range(biome_keys.size()):
 		_biome_opt.add_item(biome_names[i], i)
 	_biome_opt.item_selected.connect(func(idx: int):

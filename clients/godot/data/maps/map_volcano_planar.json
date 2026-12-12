@@ -1,0 +1,573 @@
+{
+  "format": "dnd5r-bg3-hd2d-godot4-v4",
+  "biome": "volcano_planar",
+  "title": "黑曜裂隙 · 熔岩星界圣所",
+  "subtitle": "玄武岩熔岩河 · 星界大理石圣坛 · 火焰/奥术双传送门 · 符文法阵",
+  "map_size_tiles": [
+    14,
+    14
+  ],
+  "grid_unit_ft": 5,
+  "ground_tex": "tex_basalt_crack",
+  "walls": [
+    {
+      "x": 2,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 6,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 7,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "arch_planar_rift_frame",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 10,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 3,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 2,
+      "z": 4,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 1,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 2,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 3,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 12,
+      "z": 4,
+      "dir": "W",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 6,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "arch_obsidian_gate",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false,
+      "linkId": "planar_gate"
+    },
+    {
+      "x": 7,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "arch_obsidian_gate",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "sanctum_wall",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    }
+  ],
+  "decks": [
+    {
+      "x0": 2.0,
+      "z0": 1.0,
+      "x1": 12.0,
+      "z1": 5.0,
+      "layer": 1,
+      "style": "astral_marble",
+      "stilts": false
+    },
+    {
+      "x0": 5.2,
+      "z0": 1.2,
+      "x1": 8.8,
+      "z1": 3.4,
+      "layer": 2,
+      "style": "planar_obsidian",
+      "stilts": false
+    }
+  ],
+  "connectors": [
+    {
+      "x": 6.5,
+      "z": 5.4,
+      "layer": 1,
+      "style": "stair_stone",
+      "dirIdx": 0
+    },
+    {
+      "x": 7.5,
+      "z": 5.4,
+      "layer": 1,
+      "style": "stair_stone",
+      "dirIdx": 0
+    },
+    {
+      "x": 7.0,
+      "z": 3.8,
+      "layer": 2,
+      "style": "stair_stone",
+      "dirIdx": 0
+    }
+  ],
+  "bridges": [
+    {
+      "cx": 7.0,
+      "cz": 8.2,
+      "dir": "NS",
+      "length": 4.4,
+      "width": 2.4,
+      "style": "bridge_stone",
+      "baseY": 0.3,
+      "archH": 0.38
+    }
+  ],
+  "ladders": [],
+  "free_decals": [
+    {
+      "type": "decal_rune_circle",
+      "x": 7.0,
+      "z": 2.3,
+      "scale": 2.5,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_starlight_dust",
+      "x": 4.0,
+      "z": 3.2,
+      "scale": 2.2,
+      "rotY": 0.4
+    },
+    {
+      "type": "decal_starlight_dust",
+      "x": 10.0,
+      "z": 3.2,
+      "scale": 2.2,
+      "rotY": -0.4
+    },
+    {
+      "type": "decal_moon_sundial",
+      "x": 7.0,
+      "z": 11.0,
+      "scale": 2.6,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_lava_scorch",
+      "x": 3.2,
+      "z": 10.6,
+      "scale": 2.2,
+      "rotY": 0.2
+    }
+  ],
+  "free_props": [
+    {
+      "type": "prop_floating_crystal_orb",
+      "x": 7.0,
+      "z": 2.2,
+      "scale": 1.15,
+      "flipX": false
+    },
+    {
+      "type": "prop_fire_portal",
+      "x": 3.6,
+      "z": 2.4,
+      "scale": 1.15,
+      "flipX": false
+    },
+    {
+      "type": "prop_arcane_portal",
+      "x": 10.4,
+      "z": 2.4,
+      "scale": 1.15,
+      "flipX": true
+    },
+    {
+      "type": "prop_astral_obelisk",
+      "x": 2.7,
+      "z": 4.3,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_astral_obelisk",
+      "x": 11.3,
+      "z": 4.3,
+      "scale": 1.12,
+      "flipX": true
+    },
+    {
+      "type": "prop_moon_brazier",
+      "x": 5.5,
+      "z": 4.2,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_moon_brazier",
+      "x": 8.5,
+      "z": 4.2,
+      "scale": 1.0,
+      "flipX": true
+    },
+    {
+      "type": "prop_magma_vent",
+      "x": 2.6,
+      "z": 6.6,
+      "scale": 1.08,
+      "flipX": false
+    },
+    {
+      "type": "prop_magma_vent",
+      "x": 11.4,
+      "z": 6.8,
+      "scale": 1.08,
+      "flipX": true
+    },
+    {
+      "type": "prop_obsidian_crystal",
+      "x": 3.2,
+      "z": 11.2,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_obsidian_crystal",
+      "x": 11.0,
+      "z": 10.8,
+      "scale": 1.06,
+      "flipX": true
+    },
+    {
+      "type": "prop_volcanic_boulder",
+      "x": 1.9,
+      "z": 9.8,
+      "scale": 1.08,
+      "flipX": false
+    },
+    {
+      "type": "prop_volcanic_boulder",
+      "x": 12.0,
+      "z": 9.6,
+      "scale": 1.05,
+      "flipX": true
+    },
+    {
+      "type": "prop_waystone_rune",
+      "x": 5.2,
+      "z": 10.4,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_waystone_rune",
+      "x": 8.8,
+      "z": 10.4,
+      "scale": 1.0,
+      "flipX": true
+    },
+    {
+      "type": "prop_planar_mirror",
+      "x": 9.8,
+      "z": 4.1,
+      "scale": 1.02,
+      "flipX": true
+    },
+    {
+      "type": "prop_night_lantern",
+      "x": 5.7,
+      "z": 6.4,
+      "scale": 0.98,
+      "flipX": false
+    },
+    {
+      "type": "prop_night_lantern",
+      "x": 8.3,
+      "z": 6.4,
+      "scale": 0.98,
+      "flipX": true
+    }
+  ],
+  "surfaces": [
+    {
+      "gx": 2,
+      "gz": 8,
+      "type": "surf_lava_flow_f01"
+    },
+    {
+      "gx": 3,
+      "gz": 8,
+      "type": "surf_lava_flow_f01"
+    },
+    {
+      "gx": 4,
+      "gz": 8,
+      "type": "surf_fire_rift_pool"
+    },
+    {
+      "gx": 9,
+      "gz": 8,
+      "type": "surf_fire_rift_pool"
+    },
+    {
+      "gx": 10,
+      "gz": 8,
+      "type": "surf_lava_flow_f01"
+    },
+    {
+      "gx": 11,
+      "gz": 8,
+      "type": "surf_lava_flow_f01"
+    },
+    {
+      "gx": 4,
+      "gz": 3,
+      "type": "surf_astral_pool"
+    },
+    {
+      "gx": 10,
+      "gz": 3,
+      "type": "surf_astral_pool"
+    }
+  ],
+  "triggers": [
+    {
+      "gx": 7,
+      "gz": 5,
+      "type": "ambush"
+    }
+  ],
+  "mechanisms": [
+    {
+      "gx": 5,
+      "gz": 11,
+      "type": "pressure_plate",
+      "linkId": "planar_gate",
+      "activated": false
+    }
+  ],
+  "roofs": [],
+  "hero_spawns": [
+    [
+      6,
+      11
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      7,
+      10
+    ]
+  ]
+}

@@ -215,7 +215,7 @@ func _build_main_content() -> ScrollContainer:
 	grid.add_theme_constant_override("v_separation", 24)
 	vbox.add_child(grid)
 
-	for biome_key in ["tavern", "dungeon", "forest", "desert"]:
+	for biome_key in ["tavern", "dungeon", "forest", "desert", "forge_town", "snow_polar", "arcane_temple", "volcano_planar"]:
 		grid.add_child(_build_campaign_card(biome_key))
 
 	return scroll

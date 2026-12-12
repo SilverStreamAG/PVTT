@@ -10,6 +10,7 @@ const WATER_Y := 0.06
 
 var format: String = SUPPORTED_FORMAT
 var biome: String = "tavern"
+var ground_tex: String = ""
 var map_size: Vector2i = Vector2i(14, 14)
 var grid_unit_ft: int = 5
 var terrain_channels: Array[String] = []
@@ -41,6 +42,7 @@ static func from_dict(data: Dictionary) -> PvttMapV4Loader:
 	var loader := PvttMapV4Loader.new()
 	loader.format = str(data.get("format", SUPPORTED_FORMAT))
 	loader.biome = str(data.get("biome", "tavern"))
+	loader.ground_tex = str(data.get("ground_tex", ""))
 	var sz_var: Variant = data.get("map_size_tiles", [14, 14])
 	if sz_var is Array and (sz_var as Array).size() >= 2:
 		loader.map_size = Vector2i(maxi(4, int((sz_var as Array)[0])), maxi(4, int((sz_var as Array)[1])))
@@ -97,6 +99,11 @@ static func _make_wall(x: int, z: int, dir: String, layer: int, style: String, o
 	return d
 
 static func create_biome_preset(biome_key: String) -> PvttMapV4Loader:
+	if biome_key in ["forge_town", "snow_polar", "arcane_temple", "volcano_planar"]:
+		var json_path: String = "res://data/maps/map_%s.json" % biome_key
+		var loaded: PvttMapV4Loader = load_from_file(json_path)
+		if loaded != null:
+			return loaded
 	## 1:1 复刻 modules/hd2d-map-toolkit/src/dnd5r_bg3_hd2d_toolkit.html 四生态完整预设
 	var walls_arr: Array = []
 	var decks_arr: Array = []
@@ -347,8 +354,22 @@ func is_in_bounds(gp: Vector2i) -> bool:
 
 func sample_terrain_height(wx: float, wz: float) -> float:
 	match biome:
-		"tavern":
+		"tavern", "forge_town", "arcane_temple":
 			return 0.22
+		"snow_polar":
+			var dist_s: float = absf(wz - (8.2 + sin(wx * 0.42) * 0.90))
+			var hs: float = 0.26
+			if dist_s < 1.8:
+				var ts: float = maxf(0.0, 1.0 - dist_s / 1.8)
+				hs -= ts * ts * (3.0 - 2.0 * ts) * 0.72
+			return hs
+		"volcano_planar":
+			var dist_v: float = absf(wz - (8.2 + sin(wx * 0.45) * 0.95))
+			var hv: float = 0.26
+			if dist_v < 1.85:
+				var tv: float = maxf(0.0, 1.0 - dist_v / 1.85)
+				hv -= tv * tv * (3.0 - 2.0 * tv) * 0.74
+			return hv
 		"dungeon":
 			var dist_c: float = absf(wz - (8.4 + sin(wx * 0.42) * 1.05))
 			var h: float = 0.24
@@ -411,13 +432,13 @@ func get_walkable_height_at(gp: Vector2i) -> float:
 	return maxf(get_surface_height_world(float(gp.x) + 0.5, float(gp.y) + 0.5), WATER_Y - 0.12)
 
 func is_deep_water_at(wx: float, wz: float) -> bool:
-	if biome == "tavern":
+	if biome in ["tavern", "forge_town", "arcane_temple"]:
 		return false
 	var deck_or_bridge: float = maxf(get_deck_height_at(wx, wz), get_bridge_height_at(wx, wz))
 	return deck_or_bridge <= WATER_Y and (WATER_Y - sample_terrain_height(wx, wz)) > 0.34
 
 func is_shallow_water_at(wx: float, wz: float) -> bool:
-	if biome == "tavern":
+	if biome in ["tavern", "forge_town", "arcane_temple"]:
 		return false
 	var deck_or_bridge: float = maxf(get_deck_height_at(wx, wz), get_bridge_height_at(wx, wz))
 	var depth: float = WATER_Y - sample_terrain_height(wx, wz)
@@ -450,11 +471,11 @@ func is_edge_blocked(from_cell: Vector2i, to_cell: Vector2i, for_sight: bool = f
 		if not _wall_separates(wx, wz, wdir, from_cell, to_cell):
 			continue
 		var opening: String = str(w.get("opening", "solid"))
-		if opening == "door_wood" or opening == "door_iron":
+		if opening == "door_wood" or opening == "door_iron" or opening.contains("door") or opening.contains("gate") or opening.contains("portal"):
 			if bool(w.get("doorOpen", false)):
 				continue
 			return true
-		if opening == "win_tavern" or opening == "win_stone":
+		if opening == "win_tavern" or opening == "win_stone" or opening.contains("window") or opening.contains("rift"):
 			if for_sight:
 				continue
 			return true
@@ -481,7 +502,7 @@ func can_walk_to(from_cell: Vector2i, to_cell: Vector2i) -> int:
 		if not (has_stair_or_ladder_at(from_cell) or has_stair_or_ladder_at(to_cell)):
 			return -1
 	var sf: String = str(surfaces.get(to_cell, ""))
-	var is_difficult: bool = (sf == "oil" or sf == "ice" or sf == "fire" or sf == "vines" or is_shallow_water_at(wx, wz))
+	var is_difficult: bool = (sf == "oil" or sf == "ice" or sf == "fire" or sf == "vines" or sf.begins_with("surf_") or is_shallow_water_at(wx, wz))
 	return 10 if is_difficult else 5
 
 func find_path_3d(start_cell: Vector2i, goal_cell: Vector2i, blocked_cells: Dictionary = {}, ally_cells: Dictionary = {}) -> Dictionary:
@@ -537,7 +558,7 @@ func toggle_door_near(cell: Vector2i) -> Dictionary:
 	for i in range(walls.size()):
 		var w: Dictionary = walls[i]
 		var op: String = str(w.get("opening", "solid"))
-		if op != "door_wood" and op != "door_iron":
+		if not (op == "door_wood" or op == "door_iron" or op.contains("door") or op.contains("gate") or op.contains("portal")):
 			continue
 		var wx: int = int(w.get("x", 0))
 		var wz: int = int(w.get("z", 0))

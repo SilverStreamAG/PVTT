@@ -37,6 +37,105 @@ const PROP_SPECS := {
 	"prop_chest":     {"scale": 1.08, "light": null},
 	"prop_rubble":    {"scale": 1.40, "light": null},
 	"prop_gate":      {"scale": 2.25, "light": null},
+	# --- Pack 01: Interior Tavern & Gothic Town ---
+	"prop_forge_furnace":    {"scale": 2.25, "light": {"color": "#ff7220", "energy": 2.5, "range": 7.0, "y": 0.80, "mode": "flicker"}},
+	"prop_anvil_bench":      {"scale": 1.28, "light": null},
+	"prop_quench_trough":    {"scale": 1.28, "light": null},
+	"prop_weapon_rack":      {"scale": 1.65, "light": null},
+	"prop_armor_stand":      {"scale": 1.80, "light": null},
+	"prop_market_stall_red": {"scale": 2.15, "light": null},
+	"prop_market_stall_gold":{"scale": 2.15, "light": null},
+	"prop_gothic_lamp":      {"scale": 2.05, "light": {"color": "#ffcc70", "energy": 1.7, "range": 5.2, "y": 1.40, "mode": "steady"}},
+	"prop_plaza_fountain":   {"scale": 2.10, "light": null},
+	"prop_merchant_cart":    {"scale": 1.75, "light": null},
+	"prop_tavern_booth":     {"scale": 1.55, "light": null},
+	"prop_notice_board":     {"scale": 1.55, "light": null},
+	"prop_street_crates":    {"scale": 1.28, "light": null},
+	"prop_town_well":        {"scale": 1.75, "light": null},
+	# --- Pack 02: Arcane Library & Temple ---
+	"prop_arcane_bookshelf": {"scale": 2.10, "light": null},
+	"prop_orrery_desk":      {"scale": 1.75, "light": {"color": "#66dcff", "energy": 1.3, "range": 4.5, "y": 0.90, "mode": "pulse"}},
+	"prop_temple_altar":     {"scale": 2.05, "light": {"color": "#ffe08a", "energy": 1.8, "range": 5.5, "y": 0.90, "mode": "pulse"}},
+	"prop_mansion_fireplace":{"scale": 2.15, "light": {"color": "#ff7a28", "energy": 2.2, "range": 6.2, "y": 0.75, "mode": "flicker"}},
+	"prop_alchemy_table":    {"scale": 1.55, "light": {"color": "#58e2b8", "energy": 1.1, "range": 3.8, "y": 0.75, "mode": "pulse"}},
+	"prop_lectern_tome":     {"scale": 1.45, "light": {"color": "#ffe49a", "energy": 0.9, "range": 3.2, "y": 0.80, "mode": "steady"}},
+	"prop_church_pew":       {"scale": 1.38, "light": null},
+	"prop_marble_statue":    {"scale": 2.25, "light": null},
+	"prop_candelabra_gold":  {"scale": 1.85, "light": {"color": "#ffd078", "energy": 1.5, "range": 4.8, "y": 1.20, "mode": "flicker"}},
+	"prop_velvet_armchair":  {"scale": 1.35, "light": null},
+	"prop_arcane_globe":     {"scale": 1.75, "light": {"color": "#56d4ff", "energy": 1.5, "range": 4.8, "y": 1.00, "mode": "pulse"}},
+	"prop_potion_shelf":     {"scale": 1.75, "light": null},
+	"prop_temple_brazier_gold":{"scale": 1.60, "light": {"color": "#ffa438", "energy": 1.9, "range": 5.4, "y": 1.00, "mode": "flicker"}},
+	"prop_grandfather_clock":{"scale": 2.15, "light": null},
+	# --- Pack 03: Dungeon, Crypt & Mine ---
+	"prop_glow_crystal":     {"scale": 1.65, "light": {"color": "#58d8ff", "energy": 1.6, "range": 4.8, "y": 0.80, "mode": "pulse"}},
+	"prop_crypt_brazier":    {"scale": 1.55, "light": {"color": "#ff7828", "energy": 1.9, "range": 5.4, "y": 0.95, "mode": "flicker"}},
+	"prop_sarcophagus":      {"scale": 1.50, "light": null},
+	"prop_dwarf_dome":       {"scale": 2.20, "light": null},
+	"prop_mine_cart":        {"scale": 1.40, "light": null},
+	"prop_dungeon_pillar":   {"scale": 2.35, "light": null},
+	"prop_iron_cage":        {"scale": 1.85, "light": null},
+	"prop_crypt_urns":       {"scale": 1.15, "light": null},
+	"prop_stalagmite":       {"scale": 1.90, "light": null},
+	"prop_treasure_hoard":   {"scale": 1.35, "light": {"color": "#ffd866", "energy": 1.1, "range": 3.5, "y": 0.50, "mode": "pulse"}},
+	"prop_mine_lantern_post":{"scale": 1.85, "light": {"color": "#ffbe58", "energy": 1.5, "range": 4.6, "y": 1.25, "mode": "flicker"}},
+	"prop_wall_chains":      {"scale": 1.50, "light": null},
+	"prop_crypt_well":       {"scale": 1.65, "light": null},
+	"prop_glow_mushroom":    {"scale": 1.25, "light": {"color": "#64f0b8", "energy": 1.0, "range": 3.4, "y": 0.45, "mode": "pulse"}},
+	# --- Pack 04: Snow & Polar ---
+	"prop_snow_campfire":    {"scale": 1.35, "light": {"color": "#ff7d28", "energy": 2.4, "range": 6.5, "y": 0.65, "mode": "flicker"}},
+	"prop_ice_altar":        {"scale": 1.95, "light": {"color": "#68e4ff", "energy": 1.9, "range": 5.6, "y": 0.85, "mode": "pulse"}},
+	"prop_snow_pine":        {"scale": 2.55, "light": null},
+	"prop_fur_tent":         {"scale": 2.15, "light": null},
+	"prop_snow_sled":        {"scale": 1.42, "light": null},
+	"prop_firewood_stack":   {"scale": 1.22, "light": null},
+	"prop_ice_stalagmite":   {"scale": 1.95, "light": null},
+	"prop_nordic_braziers":  {"scale": 1.58, "light": {"color": "#ff862c", "energy": 1.9, "range": 5.2, "y": 0.95, "mode": "flicker"}},
+	"prop_snow_boulder":     {"scale": 1.42, "light": null},
+	"prop_frozen_barrels":   {"scale": 1.30, "light": null},
+	"prop_wolf_banner":      {"scale": 2.05, "light": null},
+	"prop_dead_winter_stump":{"scale": 1.30, "light": null},
+	"prop_ice_chest":        {"scale": 1.15, "light": null},
+	# --- Pack 05: Castle & Ruins ---
+	"prop_war_tent":         {"scale": 2.20, "light": null},
+	"prop_ruin_pillar":      {"scale": 2.30, "light": null},
+	"prop_royal_throne":     {"scale": 2.05, "light": null},
+	"prop_ballista":         {"scale": 1.65, "light": null},
+	"prop_banner_stand":     {"scale": 2.05, "light": null},
+	"prop_knight_statue":    {"scale": 2.25, "light": null},
+	"prop_siege_barricade":  {"scale": 1.45, "light": null},
+	"prop_castle_brazier":   {"scale": 1.58, "light": {"color": "#ff8428", "energy": 1.9, "range": 5.4, "y": 0.95, "mode": "flicker"}},
+	"prop_weapon_crate_fort":{"scale": 1.30, "light": null},
+	"prop_training_dummy":   {"scale": 1.55, "light": null},
+	"prop_ruin_obelisk":     {"scale": 2.25, "light": null},
+	"prop_banquet_table":    {"scale": 1.55, "light": null},
+	"prop_collapsed_arch_pile":{"scale": 1.55, "light": null},
+	"prop_castle_well":      {"scale": 1.75, "light": null},
+	# --- Pack 06: Wilderness Extreme ---
+	"prop_gnarled_tree":     {"scale": 2.55, "light": null},
+	"prop_grove_fountain":   {"scale": 2.05, "light": null},
+	"prop_magma_vent":       {"scale": 1.55, "light": {"color": "#ff5014", "energy": 2.0, "range": 5.2, "y": 0.60, "mode": "flicker"}},
+	"prop_obsidian_crystal": {"scale": 1.85, "light": null},
+	"prop_swamp_totem":      {"scale": 1.95, "light": {"color": "#72e88c", "energy": 1.2, "range": 4.0, "y": 1.10, "mode": "pulse"}},
+	"prop_swamp_reed_clump": {"scale": 1.35, "light": null},
+	"prop_elven_lantern":    {"scale": 1.85, "light": {"color": "#9ef2d8", "energy": 1.5, "range": 4.8, "y": 1.15, "mode": "pulse"}},
+	"prop_giant_toadstool":  {"scale": 1.75, "light": null},
+	"prop_sunken_rowboat":   {"scale": 1.50, "light": null},
+	"prop_volcanic_boulder": {"scale": 1.45, "light": null},
+	# --- Pack 07: Planar & Night Lighting ---
+	"prop_fire_portal":      {"scale": 2.40, "light": {"color": "#ff5e1a", "energy": 2.6, "range": 6.8, "y": 1.10, "mode": "flicker"}},
+	"prop_arcane_portal":    {"scale": 2.40, "light": {"color": "#52ccff", "energy": 2.5, "range": 6.8, "y": 1.10, "mode": "pulse"}},
+	"prop_astral_obelisk":   {"scale": 2.35, "light": {"color": "#88b4ff", "energy": 1.2, "range": 4.4, "y": 1.20, "mode": "pulse"}},
+	"prop_night_lantern":    {"scale": 1.85, "light": {"color": "#ffcc72", "energy": 1.5, "range": 4.8, "y": 1.20, "mode": "steady"}},
+	"prop_fey_tree_glow":    {"scale": 2.55, "light": {"color": "#7ef0e8", "energy": 1.4, "range": 5.0, "y": 1.30, "mode": "pulse"}},
+	"prop_moon_brazier":     {"scale": 1.58, "light": {"color": "#80d8ff", "energy": 1.7, "range": 5.0, "y": 0.95, "mode": "pulse"}},
+	"prop_astral_sundial_pillar":{"scale": 2.05, "light": {"color": "#a8c8ff", "energy": 1.1, "range": 4.0, "y": 1.10, "mode": "steady"}},
+	"prop_waystone_rune":    {"scale": 1.70, "light": {"color": "#60c8ff", "energy": 1.1, "range": 4.0, "y": 0.90, "mode": "pulse"}},
+	"prop_night_campfire":   {"scale": 1.35, "light": {"color": "#ff8028", "energy": 2.2, "range": 6.0, "y": 0.65, "mode": "flicker"}},
+	"prop_floating_crystal_orb":{"scale": 1.95, "light": {"color": "#a87aff", "energy": 2.2, "range": 6.2, "y": 1.10, "mode": "pulse"}},
+	"prop_fey_lantern_flower":{"scale": 1.35, "light": {"color": "#88f2d8", "energy": 1.0, "range": 3.6, "y": 0.70, "mode": "pulse"}},
+	"prop_planar_mirror":    {"scale": 2.05, "light": {"color": "#a6d4ff", "energy": 1.3, "range": 4.2, "y": 1.00, "mode": "pulse"}},
+	"prop_night_tent":       {"scale": 2.10, "light": null},
 }
 
 var map_data: PvttMapV4Loader = null
@@ -270,6 +369,30 @@ func _apply_biome_lighting(biome_key: String) -> void:
 			env.ambient_light_energy = 0.80
 			_dir_light.light_color = Color("#fff1cc")
 			_dir_light.light_energy = 1.12
+		"forge_town":
+			env.background_color = Color("#1a1412")
+			env.ambient_light_color = Color("#ffe0b2")
+			env.ambient_light_energy = 0.70
+			_dir_light.light_color = Color("#ffcf88")
+			_dir_light.light_energy = 0.95
+		"snow_polar":
+			env.background_color = Color("#101824")
+			env.ambient_light_color = Color("#c2dcff")
+			env.ambient_light_energy = 0.80
+			_dir_light.light_color = Color("#dceeff")
+			_dir_light.light_energy = 1.05
+		"arcane_temple":
+			env.background_color = Color("#141220")
+			env.ambient_light_color = Color("#dfd8ff")
+			env.ambient_light_energy = 0.72
+			_dir_light.light_color = Color("#ffe4b8")
+			_dir_light.light_energy = 0.90
+		"volcano_planar":
+			env.background_color = Color("#160f18")
+			env.ambient_light_color = Color("#c89cff")
+			env.ambient_light_energy = 0.56
+			_dir_light.light_color = Color("#ffb38a")
+			_dir_light.light_energy = 0.82
 		_:
 			env.background_color = Color("#291e14")
 			env.ambient_light_color = Color("#ffeec2")
@@ -331,11 +454,16 @@ func _build_terrain() -> void:
 	st.generate_normals()
 	var terrain_mesh := MeshInstance3D.new()
 	terrain_mesh.mesh = st.commit()
-	var base_tex: String = "tex_wood"
-	match map_data.biome:
-		"dungeon": base_tex = "tex_dungeon"
-		"forest":  base_tex = "tex_grass"
-		"desert":  base_tex = "tex_sand"
+	var base_tex: String = map_data.ground_tex if not map_data.ground_tex.is_empty() else "tex_wood"
+	if map_data.ground_tex.is_empty():
+		match map_data.biome:
+			"dungeon":        base_tex = "tex_dungeon"
+			"forest":         base_tex = "tex_grass"
+			"desert":         base_tex = "tex_sand"
+			"forge_town":     base_tex = "tex_gothic_cobble"
+			"snow_polar":     base_tex = "tex_trampled_snow"
+			"arcane_temple":  base_tex = "tex_temple_marble"
+			"volcano_planar": base_tex = "tex_basalt_crack"
 	terrain_mesh.material_override = _make_pixel_mat(base_tex)
 	_terrain_group.add_child(terrain_mesh)
 
@@ -358,18 +486,28 @@ func _build_terrain() -> void:
 		back_floor.material_override = _make_pixel_mat("tex_mahogany", Vector3(2.0, 2.5, 1.0))
 		_terrain_group.add_child(back_floor)
 
-	# 地牢 / 森林 / 沙漠水域平面
-	if map_data.biome != "tavern":
+	# 地牢 / 森林 / 沙漠 / 雪原 / 熔岩水域平面
+	if not (map_data.biome in ["tavern", "forge_town", "arcane_temple"]):
 		var water := MeshInstance3D.new()
 		var wp := PlaneMesh.new()
 		wp.size = Vector2(mw - 0.08, mh - 0.08)
 		water.mesh = wp
 		water.position = Vector3(mw * 0.5, PvttMapV4Loader.WATER_Y, mh * 0.5)
-		var w_col: Color = Color(0.14, 0.48, 0.46, 0.76) if map_data.biome == "dungeon" else Color(0.24, 0.68, 0.72, 0.74)
+		var w_col: Color = Color(0.24, 0.68, 0.72, 0.74)
+		if map_data.biome == "dungeon":
+			w_col = Color(0.14, 0.48, 0.46, 0.76)
+		elif map_data.biome == "snow_polar":
+			w_col = Color(0.32, 0.66, 0.85, 0.74)
+		elif map_data.biome == "volcano_planar":
+			w_col = Color(1.0, 0.32, 0.09, 0.90)
 		var w_mat := StandardMaterial3D.new()
 		w_mat.albedo_color = w_col
 		w_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		w_mat.roughness = 0.22
+		if map_data.biome == "volcano_planar":
+			w_mat.emission_enabled = true
+			w_mat.emission = Color("#ff4a14")
+			w_mat.emission_energy_multiplier = 1.35
 		water.material_override = w_mat
 		_terrain_group.add_child(water)
 
@@ -520,6 +658,10 @@ func _build_walls() -> void:
 			"crypt": tex_key = "tex_crypt_wall"
 			"wood":  tex_key = "tex_wood"
 			"stone": tex_key = "tex_sandstone"
+			_:
+				var custom_key: String = style if style.begins_with("tex_") else ("tex_" + style)
+				if _load_biome_tex(custom_key) != null:
+					tex_key = custom_key
 
 		var wroot := Node3D.new()
 		if wdir == "N":
@@ -531,7 +673,9 @@ func _build_walls() -> void:
 
 		var wall_mat: StandardMaterial3D = _make_pixel_mat(tex_key, Vector3(1.0, wall_h / PvttMapV4Loader.WALL_H, 1.0))
 
-		if (opening == "door_wood" or opening == "door_iron") and not is_cutaway:
+		var is_door_op: bool = (opening == "door_wood" or opening == "door_iron" or opening.contains("door") or opening.contains("gate") or opening.contains("portal"))
+		var is_win_op: bool = (opening == "win_tavern" or opening == "win_stone" or opening.contains("window") or opening.contains("rift") or opening.contains("arch_ice"))
+		if is_door_op and not is_cutaway:
 			# 门框两侧柱 + 门楣
 			var lintel := MeshInstance3D.new()
 			var lbox := BoxMesh.new()
@@ -553,7 +697,7 @@ func _build_walls() -> void:
 			dbox.size = Vector3(0.84, wall_h - 0.22, 0.10)
 			leaf.mesh = dbox
 			leaf.position = Vector3(0.42, (wall_h - 0.22) * 0.5, 0.0)
-			var door_tex: String = "arch_door_wood" if opening == "door_wood" else "arch_door_iron"
+			var door_tex: String = opening if opening.begins_with("arch_") else ("arch_door_wood" if opening == "door_wood" else "arch_door_iron")
 			leaf.material_override = _make_pixel_mat(door_tex)
 			door_pivot.add_child(leaf)
 
@@ -562,7 +706,7 @@ func _build_walls() -> void:
 				"wall_index": i,
 				"world_pos": wroot.position + Vector3(0.0, 0.55, 0.0),
 			})
-		elif (opening == "win_tavern" or opening == "win_stone") and not is_cutaway:
+		elif is_win_op and not is_cutaway:
 			# 实墙主体 + 嵌发光窗贴片
 			var body := MeshInstance3D.new()
 			var wbox := BoxMesh.new()
@@ -572,10 +716,10 @@ func _build_walls() -> void:
 			body.material_override = wall_mat
 			wroot.add_child(body)
 
-			var win_tex: String = "arch_win_tavern" if opening == "win_tavern" else "arch_win_stone"
+			var win_tex: String = opening if opening.begins_with("arch_") else ("arch_win_tavern" if opening == "win_tavern" else "arch_win_stone")
 			var win_mat: StandardMaterial3D = _make_pixel_mat(win_tex, Vector3.ONE, Color.WHITE, true)
 			win_mat.emission_enabled = true
-			win_mat.emission = Color("#ffcf77") if opening == "win_tavern" else Color("#7ab8e8")
+			win_mat.emission = Color("#d8a6ff") if opening.contains("stained") else (Color("#ffcf77") if (opening == "win_tavern" or opening.contains("shop")) else Color("#7ab8e8"))
 			win_mat.emission_energy_multiplier = 0.55
 			for side in [-1.0, 1.0]:
 				var wp := MeshInstance3D.new()
@@ -729,8 +873,9 @@ func _build_surfaces() -> void:
 		var wy: float = map_data.get_walkable_height_at(gp) + 0.03
 
 		var tex_name: String = ""
-		if stype == "oil": tex_name = "surf_oil"
-		elif stype == "fire": tex_name = "surf_fire"
+		if stype.begins_with("surf_"): tex_name = stype
+		elif stype == "oil": tex_name = "surf_oil"
+		elif stype == "fire" or stype.contains("lava") or stype.contains("fire_rift"): tex_name = "surf_fire"
 		elif stype == "ice": tex_name = "surf_ice"
 
 		if not tex_name.is_empty():
@@ -1050,6 +1195,18 @@ func _spawn_default_tokens() -> void:
 	elif map_data.biome == "desert":
 		ally_spots = [Vector2i(6, 7), Vector2i(7, 8), Vector2i(5, 8)]
 		enemy_spots = [Vector2i(10, 3), Vector2i(9, 6), Vector2i(5, 4)]
+	elif map_data.biome == "forge_town":
+		ally_spots = [Vector2i(5, 8), Vector2i(7, 10), Vector2i(4, 9)]
+		enemy_spots = [Vector2i(4, 3), Vector2i(10, 3), Vector2i(9, 8)]
+	elif map_data.biome == "snow_polar":
+		ally_spots = [Vector2i(6, 11), Vector2i(8, 11), Vector2i(7, 10)]
+		enemy_spots = [Vector2i(4, 3), Vector2i(10, 3), Vector2i(7, 6)]
+	elif map_data.biome == "arcane_temple":
+		ally_spots = [Vector2i(6, 10), Vector2i(8, 10), Vector2i(7, 9)]
+		enemy_spots = [Vector2i(9, 3), Vector2i(3, 4), Vector2i(8, 6)]
+	elif map_data.biome == "volcano_planar":
+		ally_spots = [Vector2i(6, 11), Vector2i(8, 11), Vector2i(7, 10)]
+		enemy_spots = [Vector2i(7, 3), Vector2i(4, 3), Vector2i(10, 3)]
 
 	var roster: Array[Dictionary] = []
 	var gs: Node = get_node_or_null("/root/GameState")

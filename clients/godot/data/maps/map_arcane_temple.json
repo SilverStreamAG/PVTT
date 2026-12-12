@@ -1,0 +1,867 @@
+{
+  "format": "dnd5r-bg3-hd2d-godot4-v4",
+  "biome": "arcane_temple",
+  "title": "星象大图书馆 · 奥术圣殿",
+  "subtitle": "彩绘玻璃圣窗 · 橡木藏书阁 · 圣殿星象祭坛 · 奥术水池",
+  "map_size_tiles": [
+    14,
+    14
+  ],
+  "grid_unit_ft": 5,
+  "ground_tex": "tex_temple_marble",
+  "walls": [
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 6,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 7,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 10,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 6,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 1,
+      "z": 7,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 8,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 9,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 10,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 11,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 3,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 6,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 7,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_temple_portal",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 10,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 12,
+      "dir": "N",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 13,
+      "z": 6,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 7,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 8,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 9,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 10,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "arch_stained_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 11,
+      "dir": "W",
+      "layer": 0,
+      "style": "temple_pillar_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "arch_library_door",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "wainscot_wall",
+      "opening": "solid",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 6,
+      "dir": "N",
+      "layer": 1,
+      "style": "stone",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 3,
+      "z": 6,
+      "dir": "N",
+      "layer": 1,
+      "style": "stone",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 6,
+      "dir": "N",
+      "layer": 1,
+      "style": "stone",
+      "opening": "parapet_stone",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    }
+  ],
+  "decks": [
+    {
+      "x0": 1.1,
+      "z0": 1.1,
+      "x1": 4.95,
+      "z1": 5.9,
+      "layer": 1,
+      "style": "oak_parquet",
+      "stilts": true
+    },
+    {
+      "x0": 6.2,
+      "z0": 1.1,
+      "x1": 12.2,
+      "z1": 4.6,
+      "layer": 1,
+      "style": "arcane_slate",
+      "stilts": false
+    },
+    {
+      "x0": 7.8,
+      "z0": 1.2,
+      "x1": 10.6,
+      "z1": 3.0,
+      "layer": 2,
+      "style": "temple_marble",
+      "stilts": false
+    }
+  ],
+  "connectors": [
+    {
+      "x": 5.4,
+      "z": 4.2,
+      "layer": 1,
+      "style": "stair_wood",
+      "dirIdx": 3
+    },
+    {
+      "x": 9.2,
+      "z": 5.0,
+      "layer": 1,
+      "style": "stair_stone",
+      "dirIdx": 0
+    },
+    {
+      "x": 9.2,
+      "z": 3.4,
+      "layer": 2,
+      "style": "stair_stone",
+      "dirIdx": 0
+    }
+  ],
+  "bridges": [],
+  "ladders": [],
+  "free_decals": [
+    {
+      "type": "decal_velvet_runner",
+      "x": 7.5,
+      "z": 8.8,
+      "scale": 3.1,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_astro_mosaic",
+      "x": 7.5,
+      "z": 6.4,
+      "scale": 2.8,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_scattered_scrolls",
+      "x": 3.2,
+      "z": 8.2,
+      "scale": 2.1,
+      "rotY": 0.35
+    },
+    {
+      "type": "decal_incense_ash",
+      "x": 9.2,
+      "z": 4.0,
+      "scale": 1.9,
+      "rotY": 0.1
+    }
+  ],
+  "free_props": [
+    {
+      "type": "prop_temple_altar",
+      "x": 9.2,
+      "z": 2.0,
+      "scale": 1.15,
+      "flipX": false
+    },
+    {
+      "type": "prop_temple_brazier_gold",
+      "x": 6.9,
+      "z": 2.6,
+      "scale": 1.02,
+      "flipX": false
+    },
+    {
+      "type": "prop_temple_brazier_gold",
+      "x": 11.5,
+      "z": 2.6,
+      "scale": 1.02,
+      "flipX": true
+    },
+    {
+      "type": "prop_marble_statue",
+      "x": 6.5,
+      "z": 4.3,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_marble_statue",
+      "x": 11.9,
+      "z": 4.3,
+      "scale": 1.12,
+      "flipX": true
+    },
+    {
+      "type": "prop_arcane_bookshelf",
+      "x": 1.8,
+      "z": 2.2,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_arcane_bookshelf",
+      "x": 3.5,
+      "z": 1.8,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_orrery_desk",
+      "x": 3.1,
+      "z": 4.0,
+      "scale": 1.06,
+      "flipX": false
+    },
+    {
+      "type": "prop_mansion_fireplace",
+      "x": 1.8,
+      "z": 7.6,
+      "scale": 1.1,
+      "flipX": false
+    },
+    {
+      "type": "prop_velvet_armchair",
+      "x": 3.3,
+      "z": 7.8,
+      "scale": 0.96,
+      "flipX": true
+    },
+    {
+      "type": "prop_alchemy_table",
+      "x": 2.8,
+      "z": 10.3,
+      "scale": 1.04,
+      "flipX": false
+    },
+    {
+      "type": "prop_potion_shelf",
+      "x": 1.7,
+      "z": 10.4,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_arcane_globe",
+      "x": 11.2,
+      "z": 7.6,
+      "scale": 1.04,
+      "flipX": false
+    },
+    {
+      "type": "prop_lectern_tome",
+      "x": 7.5,
+      "z": 7.1,
+      "scale": 0.96,
+      "flipX": false
+    },
+    {
+      "type": "prop_church_pew",
+      "x": 5.5,
+      "z": 9.2,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_church_pew",
+      "x": 9.8,
+      "z": 9.2,
+      "scale": 1.0,
+      "flipX": true
+    },
+    {
+      "type": "prop_candelabra_gold",
+      "x": 5.4,
+      "z": 6.4,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_candelabra_gold",
+      "x": 10.2,
+      "z": 6.4,
+      "scale": 1.0,
+      "flipX": true
+    },
+    {
+      "type": "prop_grandfather_clock",
+      "x": 12.1,
+      "z": 9.8,
+      "scale": 1.06,
+      "flipX": true
+    }
+  ],
+  "surfaces": [
+    {
+      "gx": 10,
+      "gz": 10,
+      "type": "surf_arcane_water"
+    },
+    {
+      "gx": 11,
+      "gz": 10,
+      "type": "surf_arcane_water"
+    },
+    {
+      "gx": 11,
+      "gz": 11,
+      "type": "surf_arcane_water"
+    }
+  ],
+  "triggers": [
+    {
+      "gx": 7,
+      "gz": 6,
+      "type": "shadow"
+    }
+  ],
+  "mechanisms": [],
+  "roofs": [],
+  "hero_spawns": [
+    [
+      6,
+      10
+    ],
+    [
+      8,
+      10
+    ],
+    [
+      7,
+      9
+    ]
+  ]
+}

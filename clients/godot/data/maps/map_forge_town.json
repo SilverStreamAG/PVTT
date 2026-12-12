@@ -1,0 +1,808 @@
+{
+  "format": "dnd5r-bg3-hd2d-godot4-v4",
+  "biome": "forge_town",
+  "title": "铁砧巷 · 哥特锻造镇",
+  "subtitle": "哥特石板广场 · 锻造炉工坊 · 集市摊位 · 二层木廊",
+  "map_size_tiles": [
+    14,
+    14
+  ],
+  "grid_unit_ft": 5,
+  "ground_tex": "tex_gothic_cobble",
+  "walls": [
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 6,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 7,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 9,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 10,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 12,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 1,
+      "z": 6,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 7,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 8,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 9,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 1,
+      "z": 10,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_town_gate",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 11,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 3,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_forge_gate",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false,
+      "linkId": "forge_main_gate"
+    },
+    {
+      "x": 5,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 6,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 7,
+      "z": 6,
+      "dir": "N",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 8,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "door_wood",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 5,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 13,
+      "z": 6,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 7,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "arch_shop_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 8,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 9,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 10,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 11,
+      "dir": "W",
+      "layer": 0,
+      "style": "timber_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "wood",
+      "opening": "fence_wood",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 10,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "wood",
+      "opening": "fence_wood",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 5,
+      "dir": "N",
+      "layer": 1,
+      "style": "wood",
+      "opening": "fence_wood",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 4,
+      "dir": "W",
+      "layer": 1,
+      "style": "wood",
+      "opening": "fence_wood",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    }
+  ],
+  "decks": [
+    {
+      "x0": 1.05,
+      "z0": 1.05,
+      "x1": 7.95,
+      "z1": 5.95,
+      "layer": 0.04,
+      "style": "forge_stone",
+      "stilts": false
+    },
+    {
+      "x0": 8.6,
+      "z0": 1.1,
+      "x1": 12.95,
+      "z1": 5.0,
+      "layer": 1,
+      "style": "tavern_plank_dark",
+      "stilts": true
+    }
+  ],
+  "connectors": [
+    {
+      "x": 8.2,
+      "z": 3.0,
+      "layer": 1,
+      "style": "stair_wood",
+      "dirIdx": 1
+    },
+    {
+      "x": 8.2,
+      "z": 4.0,
+      "layer": 1,
+      "style": "stair_wood",
+      "dirIdx": 1
+    }
+  ],
+  "bridges": [],
+  "ladders": [
+    {
+      "x": 12.2,
+      "z": 5.1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ladder_wood"
+    }
+  ],
+  "free_decals": [
+    {
+      "type": "decal_soot_scorch",
+      "x": 3.5,
+      "z": 2.4,
+      "scale": 2.4,
+      "rotY": 0.1
+    },
+    {
+      "type": "decal_red_carpet",
+      "x": 10.6,
+      "z": 3.0,
+      "scale": 2.6,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_cobble_puddle",
+      "x": 6.4,
+      "z": 9.8,
+      "scale": 2.1,
+      "rotY": 0.4
+    },
+    {
+      "type": "decal_market_straw",
+      "x": 10.8,
+      "z": 10.2,
+      "scale": 2.3,
+      "rotY": 0.25
+    }
+  ],
+  "free_props": [
+    {
+      "type": "prop_forge_furnace",
+      "x": 3.3,
+      "z": 1.7,
+      "scale": 1.15,
+      "flipX": false
+    },
+    {
+      "type": "prop_anvil_bench",
+      "x": 3.8,
+      "z": 3.5,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_quench_trough",
+      "x": 5.8,
+      "z": 2.2,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_weapon_rack",
+      "x": 1.9,
+      "z": 3.6,
+      "scale": 1.02,
+      "flipX": false
+    },
+    {
+      "type": "prop_armor_stand",
+      "x": 6.8,
+      "z": 4.7,
+      "scale": 1.04,
+      "flipX": true
+    },
+    {
+      "type": "prop_tavern_booth",
+      "x": 10.8,
+      "z": 2.7,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_plaza_fountain",
+      "x": 6.5,
+      "z": 8.6,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_market_stall_red",
+      "x": 10.6,
+      "z": 7.6,
+      "scale": 1.08,
+      "flipX": false
+    },
+    {
+      "type": "prop_market_stall_gold",
+      "x": 10.9,
+      "z": 10.8,
+      "scale": 1.06,
+      "flipX": true
+    },
+    {
+      "type": "prop_merchant_cart",
+      "x": 3.3,
+      "z": 10.4,
+      "scale": 1.05,
+      "flipX": false
+    },
+    {
+      "type": "prop_town_well",
+      "x": 2.4,
+      "z": 7.6,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_notice_board",
+      "x": 5.5,
+      "z": 6.5,
+      "scale": 0.96,
+      "flipX": false
+    },
+    {
+      "type": "prop_street_crates",
+      "x": 8.5,
+      "z": 11.4,
+      "scale": 0.98,
+      "flipX": false
+    },
+    {
+      "type": "prop_gothic_lamp",
+      "x": 4.9,
+      "z": 7.0,
+      "scale": 1.02,
+      "flipX": false
+    },
+    {
+      "type": "prop_gothic_lamp",
+      "x": 8.7,
+      "z": 8.6,
+      "scale": 1.02,
+      "flipX": true
+    },
+    {
+      "type": "prop_gothic_lamp",
+      "x": 4.8,
+      "z": 11.4,
+      "scale": 1.02,
+      "flipX": false
+    }
+  ],
+  "surfaces": [
+    {
+      "gx": 5,
+      "gz": 2,
+      "type": "surf_quench_spill"
+    },
+    {
+      "gx": 6,
+      "gz": 2,
+      "type": "surf_quench_spill"
+    },
+    {
+      "gx": 2,
+      "gz": 9,
+      "type": "oil"
+    },
+    {
+      "gx": 3,
+      "gz": 9,
+      "type": "oil"
+    }
+  ],
+  "triggers": [
+    {
+      "gx": 4,
+      "gz": 6,
+      "type": "trap"
+    }
+  ],
+  "mechanisms": [
+    {
+      "gx": 6,
+      "gz": 4,
+      "type": "lever",
+      "linkId": "forge_main_gate",
+      "activated": true
+    }
+  ],
+  "roofs": [],
+  "hero_spawns": [
+    [
+      5,
+      8
+    ],
+    [
+      7,
+      10
+    ],
+    [
+      4,
+      9
+    ]
+  ]
+}

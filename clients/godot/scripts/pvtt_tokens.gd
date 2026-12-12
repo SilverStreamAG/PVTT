@@ -48,6 +48,34 @@ const BIOMES := {
 		"preview": "res://assets/biomes/preview_desert.png",
 		"tint": Color(0.98, 0.85, 0.55, 0.08),
 	},
+	"forge_town": {
+		"title": "铁砧巷 · 哥特锻造镇",
+		"subtitle": "哥特石板 · 锻造炉工坊",
+		"badge": "res://assets/ui/badges/biome_tavern.png",
+		"preview": "res://assets/biomes/preview_forge_town.png",
+		"tint": Color(1.0, 0.86, 0.68, 0.08),
+	},
+	"snow_polar": {
+		"title": "霜狼前哨 · 极地雪原",
+		"subtitle": "极地冰川 · 北欧原木哨屋",
+		"badge": "res://assets/ui/badges/biome_forest.png",
+		"preview": "res://assets/biomes/preview_snow_polar.png",
+		"tint": Color(0.62, 0.86, 1.0, 0.08),
+	},
+	"arcane_temple": {
+		"title": "星象大图书馆 · 奥术圣殿",
+		"subtitle": "彩绘圣窗 · 橡木藏书阁",
+		"badge": "res://assets/ui/badges/biome_desert.png",
+		"preview": "res://assets/biomes/preview_arcane_temple.png",
+		"tint": Color(0.76, 0.72, 1.0, 0.08),
+	},
+	"volcano_planar": {
+		"title": "黑曜裂隙 · 熔岩星界圣所",
+		"subtitle": "熔岩河 · 双界传送门",
+		"badge": "res://assets/ui/badges/biome_dungeon.png",
+		"preview": "res://assets/biomes/preview_volcano_planar.png",
+		"tint": Color(0.96, 0.52, 0.42, 0.08),
+	},
 }
 
 signal log_roll_requested(actor: String, label: String, detail: String, accent_hex: String)

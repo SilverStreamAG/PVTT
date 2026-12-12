@@ -1,0 +1,557 @@
+{
+  "format": "dnd5r-bg3-hd2d-godot4-v4",
+  "biome": "snow_polar",
+  "title": "霜狼前哨 · 极地雪原",
+  "subtitle": "北欧原木哨屋 · 冰川祭坛高台 · 冻结冰溪石桥 · 营火暖光",
+  "map_size_tiles": [
+    14,
+    14
+  ],
+  "grid_unit_ft": 5,
+  "ground_tex": "tex_trampled_snow",
+  "walls": [
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 9,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_frosted_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 10,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 11,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_frosted_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 1,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": true,
+      "torchLit": true
+    },
+    {
+      "x": 8,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_frosted_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_snow_cabin_door",
+      "doorOpen": true,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 9,
+      "z": 5,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 10,
+      "z": 5,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_frosted_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 11,
+      "z": 5,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 12,
+      "z": 5,
+      "dir": "N",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 1,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 2,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 3,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "arch_frosted_window",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 13,
+      "z": 4,
+      "dir": "W",
+      "layer": 0,
+      "style": "nordic_log_wall",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "arch_ice_cavern_arch",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 4,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 5,
+      "z": 1,
+      "dir": "N",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "dir": "W",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "dir": "W",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "dir": "W",
+      "layer": 1,
+      "style": "ice_cliff",
+      "opening": "solid",
+      "doorOpen": false,
+      "hasTorch": false,
+      "torchLit": false
+    }
+  ],
+  "decks": [
+    {
+      "x0": 1.0,
+      "z0": 1.0,
+      "x1": 6.2,
+      "z1": 4.8,
+      "layer": 1,
+      "style": "glacial_floor",
+      "stilts": false
+    },
+    {
+      "x0": 8.05,
+      "z0": 1.05,
+      "x1": 12.95,
+      "z1": 4.95,
+      "layer": 0.04,
+      "style": "snow_cobble",
+      "stilts": false
+    }
+  ],
+  "connectors": [
+    {
+      "x": 4.5,
+      "z": 5.2,
+      "layer": 1,
+      "style": "stair_stone",
+      "dirIdx": 0
+    },
+    {
+      "x": 5.5,
+      "z": 5.2,
+      "layer": 1,
+      "style": "stair_stone",
+      "dirIdx": 0
+    }
+  ],
+  "bridges": [
+    {
+      "cx": 7.0,
+      "cz": 8.2,
+      "dir": "NS",
+      "length": 4.6,
+      "width": 2.3,
+      "style": "bridge_stone",
+      "baseY": 0.3,
+      "archH": 0.38
+    }
+  ],
+  "ladders": [],
+  "free_decals": [
+    {
+      "type": "decal_snow_drift",
+      "x": 6.8,
+      "z": 5.6,
+      "scale": 2.4,
+      "rotY": 0.2
+    },
+    {
+      "type": "decal_boot_tracks",
+      "x": 7.2,
+      "z": 10.6,
+      "scale": 2.5,
+      "rotY": 0.0
+    },
+    {
+      "type": "decal_frost_rim",
+      "x": 3.5,
+      "z": 3.0,
+      "scale": 2.6,
+      "rotY": 0.5
+    },
+    {
+      "type": "decal_snow_drift",
+      "x": 11.0,
+      "z": 6.2,
+      "scale": 2.2,
+      "rotY": 1.1
+    }
+  ],
+  "free_props": [
+    {
+      "type": "prop_ice_altar",
+      "x": 3.4,
+      "z": 2.5,
+      "scale": 1.12,
+      "flipX": false
+    },
+    {
+      "type": "prop_ice_stalagmite",
+      "x": 1.8,
+      "z": 3.9,
+      "scale": 1.06,
+      "flipX": false
+    },
+    {
+      "type": "prop_ice_stalagmite",
+      "x": 5.5,
+      "z": 2.1,
+      "scale": 0.98,
+      "flipX": true
+    },
+    {
+      "type": "prop_ice_chest",
+      "x": 2.1,
+      "z": 1.9,
+      "scale": 0.95,
+      "flipX": false
+    },
+    {
+      "type": "prop_snow_campfire",
+      "x": 10.5,
+      "z": 3.0,
+      "scale": 1.05,
+      "flipX": false
+    },
+    {
+      "type": "prop_firewood_stack",
+      "x": 9.0,
+      "z": 4.2,
+      "scale": 0.95,
+      "flipX": false
+    },
+    {
+      "type": "prop_frozen_barrels",
+      "x": 11.9,
+      "z": 2.1,
+      "scale": 0.96,
+      "flipX": false
+    },
+    {
+      "type": "prop_fur_tent",
+      "x": 3.0,
+      "z": 11.2,
+      "scale": 1.15,
+      "flipX": false
+    },
+    {
+      "type": "prop_snow_campfire",
+      "x": 5.1,
+      "z": 11.5,
+      "scale": 1.02,
+      "flipX": false
+    },
+    {
+      "type": "prop_snow_sled",
+      "x": 10.2,
+      "z": 10.9,
+      "scale": 1.04,
+      "flipX": true
+    },
+    {
+      "type": "prop_wolf_banner",
+      "x": 5.6,
+      "z": 6.4,
+      "scale": 1.05,
+      "flipX": false
+    },
+    {
+      "type": "prop_wolf_banner",
+      "x": 8.4,
+      "z": 6.4,
+      "scale": 1.05,
+      "flipX": true
+    },
+    {
+      "type": "prop_nordic_braziers",
+      "x": 5.8,
+      "z": 9.6,
+      "scale": 1.0,
+      "flipX": false
+    },
+    {
+      "type": "prop_nordic_braziers",
+      "x": 8.2,
+      "z": 9.6,
+      "scale": 1.0,
+      "flipX": true
+    },
+    {
+      "type": "prop_snow_pine",
+      "x": 1.7,
+      "z": 6.2,
+      "scale": 1.18,
+      "flipX": false
+    },
+    {
+      "type": "prop_snow_pine",
+      "x": 12.2,
+      "z": 6.6,
+      "scale": 1.12,
+      "flipX": true
+    },
+    {
+      "type": "prop_snow_pine",
+      "x": 12.1,
+      "z": 11.8,
+      "scale": 1.16,
+      "flipX": false
+    },
+    {
+      "type": "prop_snow_boulder",
+      "x": 2.2,
+      "z": 9.4,
+      "scale": 1.04,
+      "flipX": false
+    }
+  ],
+  "surfaces": [
+    {
+      "gx": 3,
+      "gz": 8,
+      "type": "surf_deep_ice"
+    },
+    {
+      "gx": 4,
+      "gz": 8,
+      "type": "surf_frozen_stream"
+    },
+    {
+      "gx": 9,
+      "gz": 8,
+      "type": "surf_frozen_stream"
+    },
+    {
+      "gx": 10,
+      "gz": 8,
+      "type": "surf_deep_ice"
+    },
+    {
+      "gx": 11,
+      "gz": 8,
+      "type": "surf_deep_ice"
+    }
+  ],
+  "triggers": [
+    {
+      "gx": 7,
+      "gz": 8,
+      "type": "ambush"
+    }
+  ],
+  "mechanisms": [],
+  "roofs": [],
+  "hero_spawns": [
+    [
+      6,
+      11
+    ],
+    [
+      8,
+      11
+    ],
+    [
+      7,
+      10
+    ]
+  ]
+}
