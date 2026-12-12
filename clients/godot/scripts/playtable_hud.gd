@@ -25,26 +25,32 @@ var _move_lbl: Label
 var _ac_lbl: Label
 var _spell_gem_row: HBoxContainer
 var _tool_buttons: Array[Button] = []
+var _ai_toggle_btn: Button
+var _econ_action_lbl: Label
+var _econ_bonus_lbl: Label
+var _econ_react_lbl: Label
 
 var _drawer_open: bool = true
+var ai_enemy_turns_enabled: bool = true
+var _ai_turn_in_progress: bool = false
 
 const HOTBAR_ACTIONS := [
-	{"name": "巨剑挥砍", "icon": "res://assets/ui/combat/act_slash.png", "kind": "attack", "hit": 6, "dmg": [2, 6, 3], "dmg_type": "挥砍", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
-	{"name": "盾牌格挡", "icon": "res://assets/ui/combat/act_shield.png", "kind": "buff", "desc": "采取回避动作，针对你的攻击具有劣势", "slot": 0},
-	{"name": "疾走 Dash", "icon": "res://assets/ui/combat/act_dash.png", "kind": "buff", "desc": "本回合额外获得 30 ft 移动力", "slot": 0},
-	{"name": "撤离", "icon": "res://assets/ui/combat/act_disengage.png", "kind": "buff", "desc": "本回合移动不会引发借机攻击", "slot": 0},
-	{"name": "治疗药水", "icon": "res://assets/ui/combat/act_potion.png", "kind": "heal", "dmg": [2, 4, 2], "slot": 0},
-	{"name": "火球术", "vfx_id": "fireball", "icon": "res://assets/ui/combat/spell_fireball.png", "kind": "save", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2, "targeted": true, "aoe_shape": "sphere", "aoe_radius_tiles": 4},
-	{"name": "魔法飞弹", "vfx_id": "magic_missile", "icon": "res://assets/ui/combat/spell_magic_missile.png", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
-	{"name": "护盾术", "vfx_id": "shield", "icon": "res://assets/ui/combat/spell_shield.png", "kind": "buff", "desc": "反应施法：直至今回合开始前 AC +5", "slot": 1},
-	{"name": "疗伤术", "vfx_id": "cure_wounds", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "kind": "heal", "dmg": [1, 8, 3], "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
-	{"name": "至圣斩", "vfx_id": "divine_smite", "icon": "res://assets/ui/combat/spell_divine_smite.png", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
-	{"name": "祝福术", "vfx_id": "bless", "icon": "res://assets/ui/combat/spell_bless.png", "kind": "buff", "desc": "最多 3 名盟友攻击检定与豁免 +1d4（专注）", "slot": 1},
-	{"name": "隐匿", "icon": "res://assets/ui/combat/act_stealth.png", "kind": "check", "mod": 1, "slot": 0},
-	{"name": "火焰箭", "vfx_id": "fire_bolt", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
-	{"name": "秘法卷轴", "icon": "res://assets/ui/combat/act_scroll.png", "kind": "buff", "desc": "展开法术卷轴准备吟唱", "slot": 0},
-	{"name": "雷鸣波", "vfx_id": "thunderwave", "icon": "res://assets/ui/combat/spell_thunderwave.png", "kind": "save", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1, "targeted": true, "aoe_shape": "cube", "aoe_radius_tiles": 1},
-	{"name": "搜寻检定", "icon": "res://assets/ui/combat/act_search.png", "kind": "check", "mod": 4, "slot": 0},
+	{"name": "巨剑挥砍", "icon": "res://assets/ui/combat/act_slash.png", "econ": "action", "kind": "attack", "hit": 6, "dmg": [2, 6, 3], "dmg_type": "挥砍", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "回避格挡", "icon": "res://assets/ui/combat/act_shield.png", "econ": "action", "kind": "buff", "buff_id": "dodge", "desc": "采取回避动作，直至下回合开始前针对你的攻击具有劣势", "slot": 0},
+	{"name": "疾走 Dash", "icon": "res://assets/ui/combat/act_dash.png", "econ": "action", "kind": "buff", "buff_id": "dash", "desc": "本回合额外获得 30 ft 移动力", "slot": 0},
+	{"name": "撤离", "icon": "res://assets/ui/combat/act_disengage.png", "econ": "action", "kind": "buff", "buff_id": "disengage", "desc": "本回合移动不会引发借机攻击", "slot": 0},
+	{"name": "治疗药水", "icon": "res://assets/ui/combat/act_potion.png", "econ": "bonus", "kind": "heal", "dmg": [2, 4, 2], "slot": 0},
+	{"name": "火球术", "vfx_id": "fireball", "icon": "res://assets/ui/combat/spell_fireball.png", "econ": "action", "kind": "save", "save_stat": "DEX", "dc": 15, "dmg": [8, 6, 0], "dmg_type": "火焰", "slot": 2, "targeted": true, "aoe_shape": "sphere", "aoe_radius_tiles": 4},
+	{"name": "魔法飞弹", "vfx_id": "magic_missile", "icon": "res://assets/ui/combat/spell_magic_missile.png", "econ": "action", "kind": "auto", "dmg": [3, 4, 3], "dmg_type": "力场", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "护盾术", "vfx_id": "shield", "icon": "res://assets/ui/combat/spell_shield.png", "econ": "reaction", "kind": "buff", "buff_id": "shield", "desc": "反应施法：直至下回合开始前 AC +5", "slot": 1},
+	{"name": "治愈真言", "vfx_id": "healing_word", "icon": "res://assets/ui/combat/spell_cure_wounds.png", "econ": "bonus", "kind": "heal", "dmg": [1, 4, 3], "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "至圣斩", "vfx_id": "divine_smite", "icon": "res://assets/ui/combat/spell_divine_smite.png", "econ": "bonus", "kind": "auto", "dmg": [2, 8, 0], "dmg_type": "光耀", "slot": 1, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "祝福术", "vfx_id": "bless", "icon": "res://assets/ui/combat/spell_bless.png", "econ": "action", "kind": "buff", "buff_id": "bless", "concentration": true, "desc": "所有友方攻击检定与豁免 +1d4（专注）", "slot": 1},
+	{"name": "燃烧之手", "vfx_id": "burning_hands", "icon": "res://assets/ui/combat/act_scroll.png", "econ": "action", "kind": "save", "save_stat": "DEX", "dc": 14, "dmg": [3, 6, 0], "dmg_type": "火焰", "slot": 1, "targeted": true, "aoe_shape": "cone", "aoe_radius_tiles": 3},
+	{"name": "火焰箭", "vfx_id": "fire_bolt", "icon": "res://assets/ui/combat/spell_fire_bolt.png", "econ": "action", "kind": "attack", "hit": 6, "dmg": [1, 10, 0], "dmg_type": "火焰", "slot": 0, "targeted": true, "aoe_shape": "single", "aoe_radius_tiles": 0},
+	{"name": "闪电束", "vfx_id": "lightning_bolt", "icon": "res://assets/ui/combat/spell_thunderwave.png", "econ": "action", "kind": "save", "save_stat": "DEX", "dc": 15, "dmg": [6, 6, 0], "dmg_type": "闪电", "slot": 2, "targeted": true, "aoe_shape": "line", "aoe_radius_tiles": 8},
+	{"name": "雷鸣波", "vfx_id": "thunderwave", "icon": "res://assets/ui/combat/act_search.png", "econ": "action", "kind": "save", "save_stat": "CON", "dc": 14, "dmg": [2, 8, 0], "dmg_type": "雷鸣", "slot": 1, "targeted": true, "aoe_shape": "cube", "aoe_radius_tiles": 1},
+	{"name": "纠缠术", "vfx_id": "entangle", "icon": "res://assets/ui/combat/act_stealth.png", "econ": "action", "kind": "save", "save_stat": "STR", "dc": 14, "dmg": [0, 0, 0], "dmg_type": "控制", "apply_cond": "restrained", "concentration": true, "slot": 1, "targeted": true, "aoe_shape": "zone", "aoe_radius_tiles": 1},
 ]
 
 func _ready() -> void:
@@ -61,6 +67,7 @@ func _ready() -> void:
 	GameState.adv_mode_changed.connect(_on_adv_mode_changed)
 	GameState.vitals_changed.connect(_on_vitals_changed)
 	GameState.spell_slots_changed.connect(_on_spell_slots_changed)
+	GameState.action_economy_changed.connect(_on_action_economy_changed)
 	GameState.spell_vfx_requested.connect(_on_spell_vfx_requested)
 
 	if ActionBus != null and not ActionBus.token_moved.is_connected(_on_bus_token_moved):
@@ -217,7 +224,7 @@ func _build_top_right_controls() -> void:
 	tr_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	tr_panel.offset_top = 16
 	tr_panel.offset_right = -18
-	tr_panel.offset_left = -430
+	tr_panel.offset_left = -525
 	tr_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 8))
 	add_child(tr_panel)
 
@@ -247,6 +254,14 @@ func _build_top_right_controls() -> void:
 			_map_file_dialog.popup_centered_ratio(0.6)
 	)
 	h.add_child(btn_import)
+
+	_ai_toggle_btn = Button.new()
+	_ai_toggle_btn.text = "AI敌方:开"
+	_ai_toggle_btn.tooltip_text = "开启/关闭敌方 AI 自动寻路与攻击回合"
+	_ai_toggle_btn.custom_minimum_size = Vector2(88, 44)
+	_ai_toggle_btn.add_theme_font_size_override("font_size", 12)
+	_ai_toggle_btn.pressed.connect(_toggle_ai_enemy_turns)
+	h.add_child(_ai_toggle_btn)
 
 	_btn_toggle_drawer = Button.new()
 	_btn_toggle_drawer.text = "日志 ▸"
@@ -442,9 +457,13 @@ func _build_bottom_hotbar() -> void:
 	for act in HOTBAR_ACTIONS:
 		var slot_btn := Button.new()
 		slot_btn.custom_minimum_size = Vector2(52, 52)
-		var tip := str(act["name"])
+		var econ_str := str(act.get("econ", "action"))
+		var econ_zh := "动作" if econ_str == "action" else ("附赠" if econ_str == "bonus" else "反应")
+		var tip := "%s [%s]" % [str(act["name"]), econ_zh]
 		if int(act["slot"]) > 0:
-			tip += "（消耗 %d 环法术位）" % int(act["slot"])
+			tip += "（%d环）" % int(act["slot"])
+		if bool(act.get("concentration", false)):
+			tip += " · 专注" 
 		if bool(act.get("targeted", false)):
 			tip += " · 点击后在网格瞄准"
 		slot_btn.tooltip_text = tip
@@ -540,9 +559,37 @@ func _on_v4_map_file_selected(path: String) -> void:
 	else:
 		_append_log_card("地图", "地图载入失败", "[color=#E05A5A]无法解析所选 JSON（需符合 dnd5r-bg3-hd2d-godot4-v4 格式）。[/color]", "#B83B3B")
 
+func _toggle_ai_enemy_turns() -> void:
+	ai_enemy_turns_enabled = not ai_enemy_turns_enabled
+	if _ai_toggle_btn:
+		_ai_toggle_btn.text = "AI敌方:开" if ai_enemy_turns_enabled else "AI敌方:关"
+	_append_log_card("系统", "敌方 AI 回合", "敌方自动寻路与攻击回合已%s。" % ("开启" if ai_enemy_turns_enabled else "关闭"), "#D8A657")
+
+func _on_action_economy_changed(_actor_id: String) -> void:
+	_refresh_action_economy()
+
 func _on_turn_changed(_round_num: int, _active_idx: int) -> void:
 	_refresh_initiative_highlight()
 	_refresh_player_vitals()
+	_refresh_action_economy()
+	var active := GameState.get_active_combatant()
+	if active.is_empty():
+		return
+	var aid := str(active.get("id", ""))
+	var hp := int(active.get("hp", 0))
+	var is_ally := bool(active.get("ally", true))
+	if hp <= 0:
+		_append_log_card(str(active.get("name", aid)), "昏迷跳过", "生命值为 0，自动跳过本回合。", "#888078")
+		call_deferred("_deferred_skip_turn")
+		return
+	if not is_ally and ai_enemy_turns_enabled and not _ai_turn_in_progress:
+		_ai_turn_in_progress = true
+		call_deferred("run_enemy_ai_step", aid, true)
+
+func _deferred_skip_turn() -> void:
+	if is_inside_tree():
+		await get_tree().create_timer(0.25).timeout
+		_advance_turn()
 
 func _on_adv_mode_changed(_mode: int) -> void:
 	_refresh_adv_button()
@@ -570,6 +617,8 @@ func _on_spell_vfx_requested(vfx_id: String, _meta: Dictionary) -> void:
 
 func _on_token_selected(token_id: String) -> void:
 	_refresh_move_label(token_id)
+	_refresh_action_economy()
+	_refresh_player_vitals()
 
 func _on_bus_token_moved(instance_id: String, _to_grid: Vector2i) -> void:
 	_refresh_move_label(instance_id)
@@ -595,7 +644,12 @@ func _refresh_player_vitals() -> void:
 		_hp_lbl.text = "%d/%d" % [int(p["hp"]), int(p["max_hp"])]
 	_refresh_move_label(GameState.player_id)
 	if _ac_lbl:
-		_ac_lbl.text = "AC %d" % int(p["ac"])
+		var ac_val: int = int(p["ac"])
+		if _tactical_map != null:
+			var ptok := _tactical_map.get_token(GameState.player_id)
+			if ptok != null:
+				ac_val = ptok.get_effective_ac()
+		_ac_lbl.text = "AC %d" % ac_val
 
 func _refresh_initiative_highlight() -> void:
 	var active_idx := GameState.active_turn_index
@@ -636,16 +690,90 @@ func _refresh_spell_gems() -> void:
 		var path := "res://assets/ui/badges/gem_spell_full.png" if i < lvl2_cur else "res://assets/ui/badges/gem_spell_empty.png"
 		_spell_gem_row.add_child(PvttTokens.make_pixel_icon(path, Vector2(20, 20)))
 
+	var econ_sep := Label.new()
+	econ_sep.text = "  |"
+	econ_sep.add_theme_font_size_override("font_size", 12)
+	econ_sep.add_theme_color_override("font_color", PvttTokens.COL_BRASS_DIM)
+	_spell_gem_row.add_child(econ_sep)
+
+	_econ_action_lbl = Label.new()
+	_econ_action_lbl.add_theme_font_size_override("font_size", 11)
+	_spell_gem_row.add_child(_econ_action_lbl)
+
+	_econ_bonus_lbl = Label.new()
+	_econ_bonus_lbl.add_theme_font_size_override("font_size", 11)
+	_spell_gem_row.add_child(_econ_bonus_lbl)
+
+	_econ_react_lbl = Label.new()
+	_econ_react_lbl.add_theme_font_size_override("font_size", 11)
+	_spell_gem_row.add_child(_econ_react_lbl)
+	_refresh_action_economy()
+
+	var short_btn := Button.new()
+	short_btn.text = "短休"
+	short_btn.flat = true
+	short_btn.add_theme_font_size_override("font_size", 11)
+	short_btn.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
+	short_btn.pressed.connect(func():
+		GameState.short_rest(true)
+		if _tactical_map != null:
+			for tid in _tactical_map.tokens_by_id.keys():
+				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+				if t.team == "player":
+					t.reset_turn_movement()
+		_refresh_action_economy()
+		_append_log_card("队伍", "完成短休", "友方角色消耗生命骰恢复生命值，并恢复 1 个一环法术位。", "#4E8C62")
+	)
+	_spell_gem_row.add_child(short_btn)
+
 	var rest_btn := Button.new()
-	rest_btn.text = "长休恢复"
+	rest_btn.text = "长休"
 	rest_btn.flat = true
 	rest_btn.add_theme_font_size_override("font_size", 11)
 	rest_btn.add_theme_color_override("font_color", PvttTokens.COL_ARCANE)
 	rest_btn.pressed.connect(func():
 		GameState.long_rest(true)
-		_append_log_card("队伍", "完成长休", "所有友方角色法术位与生命值已恢复。", "#4E8C62")
+		if _tactical_map != null:
+			_tactical_map.clear_entangle_vines()
+			for tid in _tactical_map.tokens_by_id.keys():
+				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+				if t.team == "player":
+					t.conditions.clear()
+					t.clear_concentration()
+					t.reset_turn_movement()
+		_refresh_action_economy()
+		_append_log_card("队伍", "完成长休", "所有友方角色生命值、法术位与负面状态已完全恢复。", "#4E8C62")
 	)
 	_spell_gem_row.add_child(rest_btn)
+
+func _get_acting_token() -> PvttTacticalToken:
+	if _tactical_map == null:
+		return null
+	var sel_id: String = _tactical_map.selected_token_id
+	if not sel_id.is_empty():
+		var sel_tok := _tactical_map.get_token(sel_id)
+		if sel_tok != null:
+			return sel_tok
+	var aid := str(GameState.get_active_combatant().get("id", GameState.player_id))
+	return _tactical_map.get_token(aid)
+
+func _refresh_action_economy() -> void:
+	if _econ_action_lbl == null or _econ_bonus_lbl == null or _econ_react_lbl == null:
+		return
+	var act_ok: bool = true
+	var bon_ok: bool = true
+	var rea_ok: bool = true
+	var tok := _get_acting_token()
+	if tok != null:
+		act_ok = tok.action_available
+		bon_ok = tok.bonus_available
+		rea_ok = tok.reaction_available
+	_econ_action_lbl.text = "●动作" if act_ok else "○动作"
+	_econ_action_lbl.add_theme_color_override("font_color", Color("#56D682") if act_ok else Color("#6A6258"))
+	_econ_bonus_lbl.text = "●附赠" if bon_ok else "○附赠"
+	_econ_bonus_lbl.add_theme_color_override("font_color", Color("#F0A848") if bon_ok else Color("#6A6258"))
+	_econ_react_lbl.text = "●反应" if rea_ok else "○反应"
+	_econ_react_lbl.add_theme_color_override("font_color", Color("#56B4D3") if rea_ok else Color("#6A6258"))
 
 func _advance_turn() -> void:
 	if _tactical_map != null:
@@ -674,17 +802,48 @@ func _roll_tray_die(sides: int) -> void:
 		"accent_hex": "#D8A657",
 	})
 
+func _check_action_economy_available(tok: PvttTacticalToken, econ_kind: String) -> bool:
+	if tok == null:
+		return true
+	match econ_kind:
+		"action": return tok.action_available
+		"bonus": return tok.bonus_available
+		"reaction": return tok.reaction_available
+	return true
+
+func _spend_action_economy(tok: PvttTacticalToken, econ_kind: String) -> void:
+	if tok == null:
+		return
+	match econ_kind:
+		"action": tok.action_available = false
+		"bonus": tok.bonus_available = false
+		"reaction": tok.reaction_available = false
+	GameState.consume_action(econ_kind, tok.instance_id)
+	_refresh_action_economy()
+
 func _trigger_hotbar_action(act: Dictionary) -> void:
-	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
+	var actor_tok := _get_acting_token()
+	var actor := actor_tok.display_name if actor_tok != null else str(GameState.get_active_combatant().get("name", "冒险者"))
+	var econ_kind := str(act.get("econ", "action"))
+	if not _check_action_economy_available(actor_tok, econ_kind):
+		var econ_zh := "标准动作" if econ_kind == "action" else ("附赠动作" if econ_kind == "bonus" else "反应")
+		_append_log_card(actor, str(act["name"]), "[color=#E05A5A]本回合%s已消耗，请结束回合或使用其他动作。[/color]" % econ_zh, "#B83B3B")
+		return
 	var slot_cost: int = int(act.get("slot", 0))
 	if slot_cost > 0 and GameState.get_spell_slots(slot_cost) <= 0:
-		_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
+		_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先短休或长休恢复。[/color]" % slot_cost, "#B83B3B")
 		return
 
 	if bool(act.get("targeted", false)) and _tactical_map != null:
 		_tactical_map.begin_spell_targeting(act)
 		var shape := str(act.get("aoe_shape", "single"))
-		var shape_zh := "20ft 球形 AoE" if shape == "sphere" else ("15ft 立方 AoE" if shape == "cube" else "单体格点")
+		var shape_zh := "单体格点"
+		match shape:
+			"sphere": shape_zh = "20ft 球形 AoE"
+			"cube": shape_zh = "15ft 立方 AoE"
+			"cone": shape_zh = "15ft 锥形 AoE"
+			"line": shape_zh = "40ft 直线 AoE"
+			"zone": shape_zh = "15ft 蔓藤控制区（专注）"
 		_append_log_card(actor, "瞄准 · " + str(act["name"]), "请在战棋网格左键点击落点（%s），右键或 Esc 取消。" % shape_zh, "#56B4D3")
 		return
 
@@ -699,26 +858,74 @@ func _on_spell_target_confirmed(act: Dictionary, caster_screen: Vector2, target_
 func _on_spell_target_cancelled() -> void:
 	_select_tool(0)
 
+func _clear_previous_concentration_effects(tok: PvttTacticalToken) -> void:
+	if tok == null or tok.concentrating_spell.is_empty():
+		return
+	var prev: String = tok.clear_concentration()
+	if prev == "纠缠术" and _tactical_map != null:
+		_tactical_map.clear_entangle_vines()
+	elif prev == "祝福术" and _tactical_map != null:
+		for tid in _tactical_map.tokens_by_id.keys():
+			var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+			if t.team == "player":
+				t.remove_condition("blessed")
+
 func _execute_action_resolution(act: Dictionary, caster_screen: Vector2, target_screen: Vector2, target_grid: Vector2i, hit_token_ids: Array[String], reactions: Array[String]) -> void:
-	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
+	var actor_tok := _get_acting_token()
+	var actor := actor_tok.display_name if actor_tok != null else str(GameState.get_active_combatant().get("name", "冒险者"))
+	var econ_kind := str(act.get("econ", "action"))
+	if not _check_action_economy_available(actor_tok, econ_kind):
+		_append_log_card(actor, str(act["name"]), "[color=#E05A5A]本回合对应动作资源已耗尽。[/color]", "#B83B3B")
+		return
 	var slot_cost: int = int(act.get("slot", 0))
 	if slot_cost > 0:
 		if not GameState.consume_spell_slot(slot_cost):
-			_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先长休恢复。[/color]" % slot_cost, "#B83B3B")
+			_append_log_card(actor, str(act["name"]), "[color=#E05A5A]%d 环法术位已耗尽，请先短休或长休恢复。[/color]" % slot_cost, "#B83B3B")
 			return
+
+	_spend_action_economy(actor_tok, econ_kind)
+
+	if bool(act.get("concentration", false)) and actor_tok != null:
+		_clear_previous_concentration_effects(actor_tok)
+		actor_tok.set_concentration(str(act["name"]))
 
 	if _vfx_player and act.has("vfx_id"):
 		_vfx_player.play_spell(str(act["vfx_id"]), caster_screen, target_screen)
 
-	_apply_combat_resolution_to_tokens(act, hit_token_ids)
+	# Self-heal fallback for non-targeted healing (e.g. 治疗药水)
+	var eff_hits: Array[String] = hit_token_ids.duplicate()
+	if str(act.get("kind", "")) == "heal" and eff_hits.is_empty() and actor_tok != null:
+		eff_hits.append(actor_tok.instance_id)
 
-	if str(act["name"]) == "疾走 Dash" and _tactical_map != null:
-		var active_id := str(GameState.get_active_combatant().get("id", GameState.player_id))
-		var tok := _tactical_map.get_token(active_id)
-		if tok != null:
-			tok.remaining_speed_ft += tok.base_speed_ft
-			_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
-			_refresh_move_label(active_id)
+	_apply_combat_resolution_to_tokens(act, eff_hits)
+
+	var buff_id := str(act.get("buff_id", ""))
+	if actor_tok != null and not buff_id.is_empty():
+		match buff_id:
+			"dodge":
+				actor_tok.is_dodging = true
+				actor_tok.spawn_floating_text("回避!", Color("#56B4D3"), 1.05)
+			"dash":
+				actor_tok.remaining_speed_ft += actor_tok.base_speed_ft
+				actor_tok.remaining_move_ft = actor_tok.remaining_speed_ft
+				actor_tok.spawn_floating_text("+%dft 疾走" % actor_tok.base_speed_ft, Color("#56D682"), 1.05)
+				if _tactical_map != null:
+					_tactical_map.set_tool_mode(PvttTacticalMap.ToolMode.SELECT_MOVE)
+				_refresh_move_label(actor_tok.instance_id)
+			"disengage":
+				actor_tok.is_disengaged = true
+				actor_tok.spawn_floating_text("撤离!", Color("#D8A657"), 1.05)
+			"shield":
+				actor_tok.shield_ac_bonus = 5
+				actor_tok.spawn_floating_text("AC +5!", Color("#56B4D3"), 1.1)
+				_refresh_player_vitals()
+			"bless":
+				if _tactical_map != null:
+					for tid in _tactical_map.tokens_by_id.keys():
+						var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+						if t.team == "player" and t.current_hp > 0:
+							t.add_condition("blessed")
+							t.spawn_floating_text("祝福 +1d4", Color("#F6C95E"), 0.95)
 
 	var tactical_notes: PackedStringArray = PackedStringArray()
 	if target_grid.x >= 0 and target_grid.y >= 0:
@@ -879,21 +1086,44 @@ func _roll_dice_sum(count: int, sides: int, bonus: int = 0) -> int:
 		total += randi_range(1, maxi(2, sides))
 	return maxi(1, total)
 
+func _handle_concentration_check(tok: PvttTacticalToken, dmg: int, lines: PackedStringArray) -> void:
+	if tok == null or dmg <= 0 or tok.concentrating_spell.is_empty():
+		return
+	var res: Dictionary = tok.check_concentration_on_damage(dmg, 2)
+	if not bool(res.get("checked", false)):
+		return
+	var roll_v: int = int(res.get("total", res.get("roll", 0)))
+	var dc_v: int = int(res.get("dc", 10))
+	if bool(res.get("passed", true)):
+		lines.append("🧘 [b]%s[/b] 维持专注 [%s]（体质豁免 %d vs DC %d）" % [tok.display_name, tok.concentrating_spell, roll_v, dc_v])
+	else:
+		var broken: String = str(res.get("spell", ""))
+		lines.append("💔 [b]%s[/b] 专注中断！[%s] 消散（%d vs DC %d）" % [tok.display_name, broken, roll_v, dc_v])
+		if broken == "纠缠术" and _tactical_map != null:
+			_tactical_map.clear_entangle_vines()
+		elif broken == "祝福术" and _tactical_map != null:
+			for tid in _tactical_map.tokens_by_id.keys():
+				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+				if t.team == "player":
+					t.remove_condition("blessed")
+
 func _apply_combat_resolution_to_tokens(act: Dictionary, hit_token_ids: Array[String]) -> void:
 	if _tactical_map == null or hit_token_ids.is_empty():
 		return
 	var kind: String = str(act.get("kind", ""))
 	if not (kind in ["attack", "save", "auto", "heal"]):
 		return
-	var caster_id: String = _tactical_map.selected_token_id
-	var caster_tok: PvttTacticalToken = _tactical_map.get_token(caster_id)
+	var caster_tok: PvttTacticalToken = _get_acting_token()
+	var caster_id: String = caster_tok.instance_id if caster_tok != null else _tactical_map.selected_token_id
 	var caster_name: String = caster_tok.display_name if caster_tok != null else str(GameState.get_active_combatant().get("name", "冒险者"))
 	var dmg_spec: Array = act.get("dmg", [1, 6, 0]) as Array
-	var d_cnt: int = int(dmg_spec[0]) if dmg_spec.size() > 0 else 1
+	var d_cnt: int = int(dmg_spec[0]) if dmg_spec.size() > 0 else 0
 	var d_sides: int = int(dmg_spec[1]) if dmg_spec.size() > 1 else 6
 	var d_mod: int = int(dmg_spec[2]) if dmg_spec.size() > 2 else 0
 	var dmg_type: String = str(act.get("dmg_type", "伤害"))
-	var adv: int = GameState.adv_mode
+	var apply_cond: String = str(act.get("apply_cond", ""))
+	var save_stat: String = str(act.get("save_stat", "DEX"))
+	var adv_base: int = GameState.adv_mode
 	var lines: PackedStringArray = PackedStringArray()
 
 	match kind:
@@ -905,43 +1135,97 @@ func _apply_combat_resolution_to_tokens(act: Dictionary, hit_token_ids: Array[St
 				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
 				if tok == null or tok.current_hp <= 0:
 					continue
+				if caster_tok != null:
+					caster_tok.play_attack_anim(tok.get_world_center())
 				var cover: String = _tactical_map.compute_auto_cover(caster_id, tid)
 				var cover_ac: int = 2 if cover == "half" else 0
-				var eff_ac: int = tok.ac + cover_ac
+				var eff_ac: int = tok.get_effective_ac() + cover_ac
+				var dist_ft: int = _tactical_map.get_token_distance_ft(caster_id, tid)
+
+				var adv_cnt: int = 1 if adv_base == 1 else 0
+				var dis_cnt: int = 1 if adv_base == -1 else 0
+				var mod_notes: PackedStringArray = PackedStringArray()
+				if cover_ac > 0:
+					mod_notes.append("半掩体+2AC")
+				if tok.shield_ac_bonus > 0:
+					mod_notes.append("护盾+%dAC" % tok.shield_ac_bonus)
+				if tok.is_dodging:
+					dis_cnt += 1
+					mod_notes.append("回避劣势")
+				if caster_tok != null and (caster_tok.has_condition("restrained") or caster_tok.has_condition("poisoned")):
+					dis_cnt += 1
+					mod_notes.append("受限劣势")
+				if tok.has_condition("restrained"):
+					adv_cnt += 1
+					mod_notes.append("受缚优势")
+				if tok.has_condition("prone"):
+					if dist_ft <= 5:
+						adv_cnt += 1
+						mod_notes.append("倒地近战优势")
+					else:
+						dis_cnt += 1
+						mod_notes.append("倒地远程劣势")
+
+				var eff_adv: int = 1 if (adv_cnt > 0 and dis_cnt == 0) else (-1 if (dis_cnt > 0 and adv_cnt == 0) else 0)
 				var r1: int = randi_range(1, 20)
 				var r2: int = randi_range(1, 20)
-				var d20: int = maxi(r1, r2) if adv == 1 else (mini(r1, r2) if adv == -1 else r1)
-				var total_atk: int = d20 + hit_bonus
-				var cover_note: String = "（半掩体+2AC）" if cover_ac > 0 else ""
+				var d20: int = maxi(r1, r2) if eff_adv == 1 else (mini(r1, r2) if eff_adv == -1 else r1)
+				var bless_bonus: int = randi_range(1, 4) if (caster_tok != null and caster_tok.has_condition("blessed")) else 0
+				if bless_bonus > 0:
+					mod_notes.append("祝福+%d" % bless_bonus)
+				var total_atk: int = d20 + hit_bonus + bless_bonus
+				var note_str: String = ("（%s）" % "、".join(mod_notes)) if not mod_notes.is_empty() else ""
+
 				if d20 == 20:
 					var dmg: int = _roll_dice_sum(d_cnt * 2, d_sides, d_mod)
 					GameState.apply_damage(tid, dmg)
 					tok.play_hit_flash()
 					tok.spawn_floating_text("暴击 -%d!" % dmg, Color("#F6C95E"), 1.2)
-					lines.append("★ [b]%s[/b] 大成功命中！造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, dmg, dmg_type, tok.current_hp, tok.max_hp])
+					lines.append("★ [b]%s[/b] 大成功命中！造成 [b]%d[/b] %s伤害（剩余 %d/%d）%s" % [tok.display_name, dmg, dmg_type, tok.current_hp, tok.max_hp, note_str])
+					_handle_concentration_check(tok, dmg, lines)
+					if tok.current_hp <= 0:
+						tok.add_condition("unconscious")
 				elif d20 != 1 and total_atk >= eff_ac:
 					var dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
 					GameState.apply_damage(tid, dmg)
 					tok.play_hit_flash()
 					tok.spawn_floating_text("-%d" % dmg, Color("#FF5A5A"), 1.05)
-					lines.append("⚔️ [b]%s[/b] 命中（%d vs AC %d%s），造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, total_atk, eff_ac, cover_note, dmg, dmg_type, tok.current_hp, tok.max_hp])
+					lines.append("⚔️ [b]%s[/b] 命中（%d vs AC %d%s），造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, total_atk, eff_ac, note_str, dmg, dmg_type, tok.current_hp, tok.max_hp])
+					_handle_concentration_check(tok, dmg, lines)
+					if tok.current_hp <= 0:
+						tok.add_condition("unconscious")
 				else:
 					tok.spawn_floating_text("MISS", Color("#B8B2A6"), 0.95)
-					lines.append("🛡️ [b]%s[/b] 未命中（%d vs AC %d%s）" % [tok.display_name, total_atk, eff_ac, cover_note])
+					lines.append("🛡️ [b]%s[/b] 未命中（%d vs AC %d%s）" % [tok.display_name, total_atk, eff_ac, note_str])
 		"save":
 			var dc: int = int(act.get("dc", 14))
-			var base_dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
+			var base_dmg: int = _roll_dice_sum(d_cnt, d_sides, d_mod) if d_cnt > 0 else 0
 			for tid in hit_token_ids:
 				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
 				if tok == null or tok.current_hp <= 0:
 					continue
-				var save_roll: int = randi_range(1, 20) + 2
+				var sr1: int = randi_range(1, 20)
+				var sr2: int = randi_range(1, 20)
+				var raw_d20: int = mini(sr1, sr2) if (save_stat == "DEX" and tok.has_condition("restrained")) else sr1
+				var bless_s: int = randi_range(1, 4) if tok.has_condition("blessed") else 0
+				var save_roll: int = raw_d20 + 2 + bless_s
 				var passed: bool = save_roll >= dc
-				var dmg: int = maxi(1, base_dmg / 2) if passed else base_dmg
-				GameState.apply_damage(tid, dmg)
-				tok.play_hit_flash()
-				tok.spawn_floating_text("%s -%d" % ["半伤" if passed else "重创", dmg], Color("#FF9E44") if passed else Color("#FF4A4A"), 1.05)
-				lines.append("💥 [b]%s[/b] 豁免 %d vs DC %d（%s），受到 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, save_roll, dc, "成功半伤" if passed else "失败全伤", dmg, dmg_type, tok.current_hp, tok.max_hp])
+				if base_dmg > 0:
+					var dmg: int = maxi(1, base_dmg / 2) if passed else base_dmg
+					GameState.apply_damage(tid, dmg)
+					tok.play_hit_flash()
+					tok.spawn_floating_text("%s -%d" % ["半伤" if passed else "重创", dmg], Color("#FF9E44") if passed else Color("#FF4A4A"), 1.05)
+					lines.append("💥 [b]%s[/b] %s豁免 %d vs DC %d（%s），受到 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, save_stat, save_roll, dc, "成功半伤" if passed else "失败全伤", dmg, dmg_type, tok.current_hp, tok.max_hp])
+					_handle_concentration_check(tok, dmg, lines)
+					if tok.current_hp <= 0:
+						tok.add_condition("unconscious")
+				if not apply_cond.is_empty():
+					if not passed:
+						tok.add_condition(apply_cond)
+						tok.spawn_floating_text("受缚!" if apply_cond == "restrained" else apply_cond, Color("#4E8C62"), 1.1)
+						lines.append("🌿 [b]%s[/b] %s豁免失败（%d vs DC %d），陷入 [b]%s[/b] 状态！" % [tok.display_name, save_stat, save_roll, dc, "受缚" if apply_cond == "restrained" else apply_cond])
+					else:
+						lines.append("🌿 [b]%s[/b] %s豁免成功（%d vs DC %d），挣脱了蔓藤。" % [tok.display_name, save_stat, save_roll, dc])
 		"auto":
 			for tid in hit_token_ids:
 				if tid == caster_id:
@@ -954,6 +1238,9 @@ func _apply_combat_resolution_to_tokens(act: Dictionary, hit_token_ids: Array[St
 				tok.play_hit_flash()
 				tok.spawn_floating_text("-%d" % dmg, Color("#7CE0FF"), 1.1)
 				lines.append("✨ [b]%s[/b] 必中受到 [b]%d[/b] %s伤害（剩余 %d/%d）" % [tok.display_name, dmg, dmg_type, tok.current_hp, tok.max_hp])
+				_handle_concentration_check(tok, dmg, lines)
+				if tok.current_hp <= 0:
+					tok.add_condition("unconscious")
 		"heal":
 			for tid in hit_token_ids:
 				var tok: PvttTacticalToken = _tactical_map.get_token(tid)
@@ -961,8 +1248,190 @@ func _apply_combat_resolution_to_tokens(act: Dictionary, hit_token_ids: Array[St
 					continue
 				var heal_amt: int = _roll_dice_sum(d_cnt, d_sides, d_mod)
 				GameState.apply_heal(tid, heal_amt)
+				if tok.current_hp > 0 and tok.has_condition("unconscious"):
+					tok.remove_condition("unconscious")
 				tok.spawn_floating_text("+%d" % heal_amt, Color("#56D682"), 1.15)
 				lines.append("💚 [b]%s[/b] 恢复 [b]%d[/b] 点生命值（当前 %d/%d）" % [tok.display_name, heal_amt, tok.current_hp, tok.max_hp])
 
 	if not lines.is_empty():
-		_append_log_card(caster_name, str(act["name"]) + " · 实战结算", "\n".join(lines), "#D8A657")
+		_append_log_card(caster_name, str(act["name"]) + " · 实战结算", "
+".join(lines), "#D8A657")
+
+# --- 敌方 AI 自动回合系统 ---
+
+func _get_enemy_attack_profile(enemy_id: String) -> Dictionary:
+	match enemy_id:
+		"goblin_archer":
+			return {"name": "短弓射击", "ranged": true, "range_tiles": 7, "hit": 4, "dmg": [1, 6, 2], "dmg_type": "穿刺"}
+		"orc_berserker":
+			return {"name": "巨斧劈砍", "ranged": false, "range_tiles": 1, "hit": 5, "dmg": [1, 12, 3], "dmg_type": "挥砍"}
+		"warg":
+			return {"name": "座狼撕咬", "ranged": false, "range_tiles": 1, "hit": 5, "dmg": [2, 6, 2], "dmg_type": "穿刺"}
+		_:
+			return {"name": "武器攻击", "ranged": false, "range_tiles": 1, "hit": 4, "dmg": [1, 8, 2], "dmg_type": "钝击"}
+
+func run_enemy_ai_step(actor_id: String, auto_advance: bool = true) -> Dictionary:
+	var summary := {"actor_id": actor_id, "moved": false, "attacked": false, "target_id": "", "hit": false, "dmg": 0}
+	if _tactical_map == null or _tactical_map.map_data == null:
+		_ai_turn_in_progress = false
+		return summary
+	var enemy_tok := _tactical_map.get_token(actor_id)
+	if enemy_tok == null or enemy_tok.current_hp <= 0:
+		_ai_turn_in_progress = false
+		if auto_advance:
+			call_deferred("_advance_turn")
+		return summary
+
+	_tactical_map.select_token_by_id(actor_id)
+	var profile: Dictionary = _get_enemy_attack_profile(actor_id)
+	var is_ranged: bool = bool(profile.get("ranged", false))
+	var max_range: int = int(profile.get("range_tiles", 1))
+
+	# 1. 查找最近的存活玩家 Token
+	var best_target: PvttTacticalToken = null
+	var best_dist: int = 9999
+	for tid in _tactical_map.tokens_by_id.keys():
+		var cand: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+		if cand.team == "player" and cand.current_hp > 0:
+			var d: int = maxi(absi(cand.grid_pos.x - enemy_tok.grid_pos.x), absi(cand.grid_pos.y - enemy_tok.grid_pos.y))
+			if d < best_dist:
+				best_dist = d
+				best_target = cand
+
+	if best_target == null:
+		_append_log_card(enemy_tok.display_name, "AI 回合", "战场上已无存活的冒险者目标。", "#B83B3B")
+		_ai_turn_in_progress = false
+		if auto_advance:
+			_schedule_ai_advance()
+		return summary
+
+	summary["target_id"] = best_target.instance_id
+	var occ: Dictionary = _tactical_map._build_occupancy_sets(enemy_tok)
+	var enemies_set: Dictionary = occ["enemy"]
+	var allies_set: Dictionary = occ["ally"]
+
+	# 2. 寻路移动阶段
+	var has_los: bool = _tactical_map.has_token_line_of_sight(actor_id, best_target.instance_id)
+	var need_move: bool = (best_dist > max_range) or (is_ranged and not has_los)
+	if need_move and not enemy_tok.has_condition("restrained") and enemy_tok.remaining_speed_ft >= 5:
+		var candidate_goals: Array[Vector2i] = []
+		if not is_ranged:
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					if dx == 0 and dy == 0:
+						continue
+					var g := best_target.grid_pos + Vector2i(dx, dy)
+					if _tactical_map._is_cell_walkable(g) and not _tactical_map._is_cell_occupied_by_other(g, actor_id):
+						candidate_goals.append(g)
+		else:
+			for dx in range(-4, 5):
+				for dy in range(-4, 5):
+					var dist_t := maxi(absi(dx), absi(dy))
+					if dist_t < 2 or dist_t > 5:
+						continue
+					var g := best_target.grid_pos + Vector2i(dx, dy)
+					if _tactical_map._is_cell_walkable(g) and not _tactical_map._is_cell_occupied_by_other(g, actor_id):
+						if _tactical_map.map_data.has_line_of_sight(g, best_target.grid_pos):
+							candidate_goals.append(g)
+
+		var best_path: Array[Vector2i] = []
+		var best_path_cost: int = 99999
+		for g in candidate_goals:
+			var res: Dictionary = _tactical_map.map_data.find_path_3d(enemy_tok.grid_pos, g, enemies_set, allies_set)
+			if bool(res.get("ok", false)):
+				var p: Array[Vector2i] = res["path"] as Array[Vector2i]
+				var c_ft: int = int(res.get("cost_ft", 9999))
+				if p.size() >= 2 and c_ft < best_path_cost:
+					best_path_cost = c_ft
+					best_path = p
+
+		if best_path.size() >= 2:
+			var walk_slice: Array[Vector2i] = [best_path[0]]
+			var spent_ft: int = 0
+			for i in range(1, best_path.size()):
+				var step_cost: int = _tactical_map.map_data.can_walk_to(best_path[i - 1], best_path[i])
+				if step_cost <= 0:
+					break
+				if spent_ft + step_cost > enemy_tok.remaining_speed_ft:
+					break
+				if _tactical_map._is_cell_occupied_by_other(best_path[i], actor_id):
+					break
+				spent_ft += step_cost
+				walk_slice.append(best_path[i])
+			if walk_slice.size() >= 2:
+				_tactical_map._check_opportunity_attacks(enemy_tok, walk_slice)
+				if enemy_tok.current_hp > 0:
+					enemy_tok.spend_movement(spent_ft)
+					enemy_tok.snap_to_grid(walk_slice[walk_slice.size() - 1])
+					_tactical_map._recompute_fog()
+					summary["moved"] = true
+
+	# 3. 攻击阶段
+	var final_dist: int = maxi(absi(best_target.grid_pos.x - enemy_tok.grid_pos.x), absi(best_target.grid_pos.y - enemy_tok.grid_pos.y))
+	var final_los: bool = _tactical_map.has_token_line_of_sight(actor_id, best_target.instance_id)
+	if enemy_tok.current_hp > 0 and enemy_tok.action_available and final_dist <= max_range and (not is_ranged or final_los):
+		enemy_tok.action_available = false
+		enemy_tok.play_attack_anim(best_target.get_world_center())
+		var cover: String = _tactical_map.compute_auto_cover(actor_id, best_target.instance_id)
+		var cover_ac: int = 2 if cover == "half" else 0
+		var eff_ac: int = best_target.get_effective_ac() + cover_ac
+
+		var adv_cnt: int = 0
+		var dis_cnt: int = 0
+		var notes: PackedStringArray = PackedStringArray()
+		if cover_ac > 0:
+			notes.append("半掩体+2AC")
+		if best_target.shield_ac_bonus > 0:
+			notes.append("护盾+%dAC" % best_target.shield_ac_bonus)
+		if best_target.is_dodging:
+			dis_cnt += 1
+			notes.append("回避劣势")
+		if enemy_tok.has_condition("restrained") or enemy_tok.has_condition("poisoned"):
+			dis_cnt += 1
+			notes.append("受限劣势")
+		if best_target.has_condition("restrained"):
+			adv_cnt += 1
+			notes.append("受缚优势")
+		var eff_adv: int = 1 if (adv_cnt > 0 and dis_cnt == 0) else (-1 if (dis_cnt > 0 and adv_cnt == 0) else 0)
+		var r1: int = randi_range(1, 20)
+		var r2: int = randi_range(1, 20)
+		var d20: int = maxi(r1, r2) if eff_adv == 1 else (mini(r1, r2) if eff_adv == -1 else r1)
+		var total_atk: int = d20 + int(profile["hit"])
+		var note_str: String = ("（%s）" % "、".join(notes)) if not notes.is_empty() else ""
+
+		summary["attacked"] = true
+		var lines: PackedStringArray = PackedStringArray()
+		if d20 == 20 or (d20 != 1 and total_atk >= eff_ac):
+			var dspec: Array = profile["dmg"] as Array
+			var dmg_cnt: int = int(dspec[0]) * (2 if d20 == 20 else 1)
+			var dmg: int = _roll_dice_sum(dmg_cnt, int(dspec[1]), int(dspec[2]))
+			summary["hit"] = true
+			summary["dmg"] = dmg
+			GameState.apply_damage(best_target.instance_id, dmg)
+			best_target.play_hit_flash()
+			best_target.spawn_floating_text(("暴击 -%d!" if d20 == 20 else "-%d") % dmg, Color("#FF4A4A"), 1.1)
+			lines.append("👹 [b]%s[/b] 对 [b]%s[/b] 发动 %s（%d vs AC %d%s），造成 [b]%d[/b] %s伤害（剩余 %d/%d）" % [
+				enemy_tok.display_name, best_target.display_name, str(profile["name"]), total_atk, eff_ac, note_str, dmg, str(profile["dmg_type"]), best_target.current_hp, best_target.max_hp
+			])
+			_handle_concentration_check(best_target, dmg, lines)
+			if best_target.current_hp <= 0:
+				best_target.add_condition("unconscious")
+		else:
+			best_target.spawn_floating_text("MISS", Color("#B8B2A6"), 0.95)
+			lines.append("🛡️ [b]%s[/b] 对 [b]%s[/b] 发动 %s 未命中（%d vs AC %d%s）" % [
+				enemy_tok.display_name, best_target.display_name, str(profile["name"]), total_atk, eff_ac, note_str
+			])
+		_append_log_card(enemy_tok.display_name, "AI 回合 · " + str(profile["name"]), "
+".join(lines), "#B83B3B")
+	else:
+		_append_log_card(enemy_tok.display_name, "AI 回合", "向 [b]%s[/b] 移动逼近，暂未进入攻击范围。" % best_target.display_name, "#B83B3B")
+
+	_ai_turn_in_progress = false
+	if auto_advance:
+		_schedule_ai_advance()
+	return summary
+
+func _schedule_ai_advance() -> void:
+	if is_inside_tree():
+		await get_tree().create_timer(0.85).timeout
+		_advance_turn()

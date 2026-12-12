@@ -71,6 +71,9 @@ var _surface_group: Node3D
 var _grid_group: Node3D
 var _overlay_group: Node3D
 var _unit_group: Node3D
+var _mech_group: Node3D
+var _roof_group: Node3D
+var _fog_group: Node3D
 
 var _cam_target_angle: float = PI * 0.25
 var _cam_current_angle: float = PI * 0.25
@@ -84,6 +87,12 @@ var _last_mouse: Vector2 = Vector2.ZERO
 # 动态动画列表与贴图缓存
 var _tex_cache: Dictionary = {} # String -> Texture2D
 var _door_anim_targets: Array[Dictionary] = [] # {pivot: Node3D, wall_index: int, world_pos: Vector3}
+var _destructible_targets: Array[Dictionary] = [] # {wall_index: int, world_pos: Vector3, label: Label3D}
+var _mech_targets: Array[Dictionary] = [] # {index: int, type: String, handle: Node3D, plate: MeshInstance3D, plate_mat: StandardMaterial3D, world_pos: Vector3}
+var _roof_targets: Array[Dictionary] = [] # {node: Node3D, mat: StandardMaterial3D, x0: float, z0: float, x1: float, z1: float, alpha: float}
+var _fog_tiles: Dictionary = {} # Vector2i -> MeshInstance3D
+var _fog_mats: Dictionary = {} # Vector2i -> StandardMaterial3D
+var _fog_state: Dictionary = {} # Vector2i -> int (0=unseen, 1=explored, 2=visible)
 var _animated_lights: Array[Dictionary] = [] # {light: OmniLight3D, base: float, mode: String, phase: float}
 var _hover_cursor_mesh: MeshInstance3D
 var _time_acc: float = 0.0
@@ -160,6 +169,9 @@ func _setup_3d_viewport() -> void:
 	_grid_group = _add_group("GridGroup")
 	_overlay_group = _add_group("OverlayGroup")
 	_unit_group = _add_group("UnitGroup")
+	_mech_group = _add_group("MechGroup")
+	_roof_group = _add_group("RoofGroup")
+	_fog_group = _add_group("FogGroup")
 
 	# 悬停单格轻量光标
 	_hover_cursor_mesh = _make_flat_tile_mesh(Color(0.95, 0.80, 0.42, 0.28), 0.94)
@@ -216,8 +228,10 @@ func load_biome(biome_key: String) -> void:
 	_cam_pan = Vector3(float(map_data.map_size.x) * 0.5, 0.4, float(map_data.map_size.y) * 0.5)
 	_cam_size = 11.4
 	_camera.size = _cam_size
+	_fog_state.clear()
 	_rebuild_scene_geometry()
 	_spawn_default_tokens()
+	_recompute_fog()
 	_update_camera_transform()
 
 func load_v4_json_file(path: String) -> bool:
@@ -227,8 +241,10 @@ func load_v4_json_file(path: String) -> bool:
 	map_data = loaded
 	_apply_biome_lighting(map_data.biome)
 	_cam_pan = Vector3(float(map_data.map_size.x) * 0.5, 0.4, float(map_data.map_size.y) * 0.5)
+	_fog_state.clear()
 	_rebuild_scene_geometry()
 	_spawn_default_tokens()
+	_recompute_fog()
 	_update_camera_transform()
 	return true
 
@@ -267,6 +283,9 @@ func _rebuild_scene_geometry() -> void:
 	_build_walls()
 	_build_props_and_decals()
 	_build_surfaces()
+	_build_mechanisms()
+	_build_roofs()
+	_rebuild_fog_mesh()
 	_rebuild_grid_overlay()
 	_rebuild_aoe_overlay()
 
@@ -475,6 +494,7 @@ func _is_front_cutaway_wall(w: Dictionary) -> bool:
 func _build_walls() -> void:
 	_clear_group(_wall_group)
 	_door_anim_targets.clear()
+	_destructible_targets.clear()
 	if map_data == null:
 		return
 
@@ -580,6 +600,25 @@ func _build_walls() -> void:
 				mat_use = _make_pixel_mat("tex_crypt_wall", Vector3(1.0, 1.0, 1.0), Color(0.72, 0.68, 0.76))
 			body.material_override = mat_use
 			wroot.add_child(body)
+			if opening == "barricade_wood" or opening == "cracked_wall":
+				var whp: int = int(w.get("hp", 15))
+				var wmax: int = int(w.get("maxHp", 15))
+				var hlbl := Label3D.new()
+				hlbl.text = "%s %d/%d" % ["木栅" if opening == "barricade_wood" else "裂墙", whp, wmax]
+				hlbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				hlbl.no_depth_test = true
+				hlbl.shaded = false
+				hlbl.font_size = 24
+				hlbl.outline_size = 6
+				hlbl.modulate = Color("#F5C36A")
+				hlbl.pixel_size = 0.0065
+				hlbl.position = Vector3(0.0, wall_h + 0.18, 0.0)
+				wroot.add_child(hlbl)
+				_destructible_targets.append({
+					"wall_index": i,
+					"world_pos": wroot.position + Vector3(0.0, wall_h * 0.55, 0.0),
+					"label": hlbl,
+				})
 
 		# 壁挂火把（非剖切墙）
 		if bool(w.get("hasTorch", false)) and bool(w.get("torchLit", true)) and not is_cutaway:
@@ -704,7 +743,7 @@ func _build_surfaces() -> void:
 				sp.position = Vector3(wx, wy, wz)
 				_surface_group.add_child(sp)
 		else:
-			var col: Color = Color(0.85, 0.91, 0.94, 0.58) if stype == "steam" else Color(0.22, 0.72, 0.80, 0.55)
+			var col: Color = Color(0.85, 0.91, 0.94, 0.58) if stype == "steam" else (Color(0.20, 0.76, 0.36, 0.62) if stype == "vines" else Color(0.22, 0.72, 0.80, 0.55))
 			var tile := _make_flat_tile_mesh(col, 0.96)
 			tile.position = Vector3(wx, wy, wz)
 			_surface_group.add_child(tile)
@@ -717,6 +756,208 @@ func _build_surfaces() -> void:
 			fl.position = Vector3(wx, wy + 0.55, wz)
 			_surface_group.add_child(fl)
 			_animated_lights.append({"light": fl, "base": 1.8, "mode": "flicker", "phase": wx + wz})
+
+# =========================================================================
+# 5B. STAGE 3: MECHANISMS (LEVERS / PRESSURE PLATES), ROOFS & FOG OF WAR
+# =========================================================================
+func _build_mechanisms() -> void:
+	_clear_group(_mech_group)
+	_mech_targets.clear()
+	if map_data == null:
+		return
+	for i in range(map_data.mechanisms.size()):
+		var m: Dictionary = map_data.mechanisms[i]
+		var gx: int = int(m.get("gx", 0))
+		var gz: int = int(m.get("gz", 0))
+		var mtype: String = str(m.get("type", "lever"))
+		var act: bool = bool(m.get("activated", false))
+		var wx: float = float(gx) + 0.5
+		var wz: float = float(gz) + 0.5
+		var wy: float = map_data.get_walkable_height_at(Vector2i(gx, gz))
+
+		var root_m := Node3D.new()
+		root_m.position = Vector3(wx, wy, wz)
+		_mech_group.add_child(root_m)
+
+		if mtype == "pressure_plate":
+			var plate := MeshInstance3D.new()
+			var pbox := BoxMesh.new()
+			pbox.size = Vector3(0.72, 0.06, 0.72)
+			plate.mesh = pbox
+			plate.position = Vector3(0.0, 0.015 if act else 0.04, 0.0)
+			var pmat := StandardMaterial3D.new()
+			pmat.albedo_color = Color("#48D8B8") if act else Color("#8A7B64")
+			pmat.emission_enabled = act
+			pmat.emission = Color("#34C9A8")
+			pmat.emission_energy_multiplier = 0.85
+			pmat.metallic = 0.45
+			pmat.roughness = 0.45
+			plate.material_override = pmat
+			root_m.add_child(plate)
+			_mech_targets.append({"index": i, "type": mtype, "handle": null, "plate": plate, "plate_mat": pmat, "world_pos": root_m.position + Vector3(0, 0.1, 0)})
+		else:
+			# 3D Brass Lever Base + Pivoting Handle
+			var base_m := MeshInstance3D.new()
+			var bbox := BoxMesh.new()
+			bbox.size = Vector3(0.34, 0.12, 0.24)
+			base_m.mesh = bbox
+			base_m.position = Vector3(0.0, 0.06, 0.0)
+			var bmat := StandardMaterial3D.new()
+			bmat.albedo_color = Color("#B58E4F")
+			bmat.metallic = 0.78
+			bmat.roughness = 0.35
+			base_m.material_override = bmat
+			root_m.add_child(base_m)
+
+			var pivot := Node3D.new()
+			pivot.position = Vector3(0.0, 0.10, 0.0)
+			pivot.rotation.z = -0.55 if act else 0.55
+			root_m.add_child(pivot)
+
+			var rod := MeshInstance3D.new()
+			var rcyl := CylinderMesh.new()
+			rcyl.top_radius = 0.032
+			rcyl.bottom_radius = 0.038
+			rcyl.height = 0.52
+			rod.mesh = rcyl
+			rod.position = Vector3(0.0, 0.26, 0.0)
+			var rmat := StandardMaterial3D.new()
+			rmat.albedo_color = Color("#6B4226")
+			rod.material_override = rmat
+			pivot.add_child(rod)
+
+			var knob := MeshInstance3D.new()
+			var ksph := SphereMesh.new()
+			ksph.radius = 0.075
+			ksph.height = 0.15
+			knob.mesh = ksph
+			knob.position = Vector3(0.0, 0.52, 0.0)
+			var kmat := StandardMaterial3D.new()
+			kmat.albedo_color = Color("#56E0A8") if act else Color("#E8B858")
+			kmat.emission_enabled = true
+			kmat.emission = kmat.albedo_color
+			kmat.emission_energy_multiplier = 0.65
+			knob.material_override = kmat
+			pivot.add_child(knob)
+
+			_mech_targets.append({"index": i, "type": mtype, "handle": pivot, "plate": knob, "plate_mat": kmat, "world_pos": root_m.position + Vector3(0, 0.35, 0)})
+
+func _build_roofs() -> void:
+	_clear_group(_roof_group)
+	_roof_targets.clear()
+	if map_data == null:
+		return
+	for rf in map_data.roofs:
+		var x0: float = float(rf.get("x0", 1.0))
+		var z0: float = float(rf.get("z0", 1.0))
+		var x1: float = float(rf.get("x1", 5.0))
+		var z1: float = float(rf.get("z1", 5.0))
+		var layer: float = float(rf.get("layer", 0.0))
+		var ov: float = float(rf.get("overhang", 0.3))
+		var w: float = maxf(1.0, (x1 - x0) + ov * 2.0)
+		var d: float = maxf(1.0, (z1 - z0) + ov * 2.0)
+		var base_y: float = 0.22 + layer * PvttMapV4Loader.LAYER_H + PvttMapV4Loader.WALL_H + 0.05
+
+		var roof_mesh := MeshInstance3D.new()
+		var rbox := BoxMesh.new()
+		rbox.size = Vector3(w, 0.24, d)
+		roof_mesh.mesh = rbox
+		roof_mesh.position = Vector3((x0 + x1) * 0.5, base_y + 0.12, (z0 + z1) * 0.5)
+		var rmat := _make_pixel_mat("tex_mahogany", Vector3(w * 0.5, 1.0, d * 0.5), Color(0.56, 0.38, 0.28, 0.92), true)
+		rmat.roughness = 0.85
+		roof_mesh.material_override = rmat
+		_roof_group.add_child(roof_mesh)
+		_roof_targets.append({
+			"node": roof_mesh,
+			"mat": rmat,
+			"x0": x0, "z0": z0, "x1": x1, "z1": z1,
+			"alpha": 0.92,
+		})
+
+func _rebuild_fog_mesh() -> void:
+	_clear_group(_fog_group)
+	_fog_tiles.clear()
+	_fog_mats.clear()
+	if map_data == null:
+		return
+	for z in range(map_data.map_size.y):
+		for x in range(map_data.map_size.x):
+			var gp := Vector2i(x, z)
+			var tile := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(1.02, 1.02)
+			tile.mesh = pm
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.03, 0.04, 0.06, 0.88)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.render_priority = 5
+			tile.material_override = mat
+			var wy: float = map_data.get_walkable_height_at(gp) + 0.09
+			tile.position = Vector3(float(x) + 0.5, wy, float(z) + 0.5)
+			tile.visible = false
+			_fog_group.add_child(tile)
+			_fog_tiles[gp] = tile
+			_fog_mats[gp] = mat
+
+func _recompute_fog() -> void:
+	if map_data == null:
+		return
+	if not show_fog:
+		for gp in _fog_tiles.keys():
+			(_fog_tiles[gp] as MeshInstance3D).visible = false
+		for tok_var in tokens_by_id.values():
+			(tok_var as PvttTacticalToken).visible = true
+		return
+
+	# 1. Downgrade previously visible tiles (2) to explored (1)
+	for gp in _fog_tiles.keys():
+		var cur_st: int = int(_fog_state.get(gp, 0))
+		if cur_st == 2:
+			_fog_state[gp] = 1
+
+	# 2. Compute union of player-team line-of-sight vision
+	var viewers: Array[PvttTacticalToken] = []
+	for tok_var in tokens_by_id.values():
+		var tok: PvttTacticalToken = tok_var as PvttTacticalToken
+		if tok.team == "player" and tok.current_hp > 0:
+			viewers.append(tok)
+	if viewers.is_empty() and tokens_by_id.has(selected_token_id):
+		viewers.append(tokens_by_id[selected_token_id] as PvttTacticalToken)
+
+	for vtok in viewers:
+		var rad: int = maxi(4, vtok.vision_radius_tiles)
+		for dz in range(-rad, rad + 1):
+			for dx in range(-rad, rad + 1):
+				if dx * dx + dz * dz > rad * rad:
+					continue
+				var gp := Vector2i(vtok.grid_pos.x + dx, vtok.grid_pos.y + dz)
+				if not map_data.is_in_bounds(gp):
+					continue
+				if map_data.has_line_of_sight(vtok.grid_pos, gp):
+					_fog_state[gp] = 2
+
+	# 3. Apply fog visuals
+	for gp in _fog_tiles.keys():
+		var st: int = int(_fog_state.get(gp, 0))
+		var tile: MeshInstance3D = _fog_tiles[gp] as MeshInstance3D
+		var mat: StandardMaterial3D = _fog_mats[gp] as StandardMaterial3D
+		if st >= 2:
+			tile.visible = false
+		elif st == 1:
+			tile.visible = true
+			mat.albedo_color = Color(0.04, 0.05, 0.08, 0.50)
+		else:
+			tile.visible = true
+			mat.albedo_color = Color(0.02, 0.03, 0.05, 0.90)
+
+	# 4. Hide enemy tokens standing outside current player vision
+	for tok_var in tokens_by_id.values():
+		var tok: PvttTacticalToken = tok_var as PvttTacticalToken
+		if tok.team == "enemy":
+			tok.visible = int(_fog_state.get(tok.grid_pos, 0)) >= 2
+		else:
+			tok.visible = true
 
 # =========================================================================
 # 6. OPTIONAL GRID & OVERLAYS (Off by default!)
@@ -916,6 +1157,50 @@ func _process(delta: float) -> void:
 		else:
 			lnode.light_energy = base_e * (0.75 + sin(_time_acc * 3.2 + ph) * 0.25)
 
+	# 拉杆/压力板动态动画
+	for mt in _mech_targets:
+		var midx: int = int(mt["index"])
+		if map_data == null or midx >= map_data.mechanisms.size():
+			continue
+		var is_act: bool = bool(map_data.mechanisms[midx].get("activated", false))
+		var pmat: StandardMaterial3D = mt["plate_mat"] as StandardMaterial3D
+		if str(mt["type"]) == "lever":
+			var hnode: Node3D = mt["handle"] as Node3D
+			if is_instance_valid(hnode):
+				hnode.rotation.z = lerpf(hnode.rotation.z, -0.55 if is_act else 0.55, minf(1.0, dt * 10.0))
+			if pmat != null:
+				pmat.albedo_color = Color("#56E0A8") if is_act else Color("#E8B858")
+				pmat.emission = pmat.albedo_color
+		else:
+			var pl: MeshInstance3D = mt["plate"] as MeshInstance3D
+			if is_instance_valid(pl):
+				pl.position.y = lerpf(pl.position.y, 0.015 if is_act else 0.04, minf(1.0, dt * 10.0))
+			if pmat != null:
+				pmat.albedo_color = Color("#48D8B8") if is_act else Color("#8A7B64")
+				pmat.emission_enabled = is_act
+
+	# 屋顶遮挡自动平滑淡出（当任意友方或选中 Token 处于建筑内，或开启切墙时淡出）
+	for rf in _roof_targets:
+		var rnode: Node3D = rf["node"] as Node3D
+		var rmat: StandardMaterial3D = rf["mat"] as StandardMaterial3D
+		if not is_instance_valid(rnode) or rmat == null:
+			continue
+		var inside := false
+		if auto_cutaway:
+			for tok_var in tokens_by_id.values():
+				var tok: PvttTacticalToken = tok_var as PvttTacticalToken
+				if tok.team == "player" or tok.instance_id == selected_token_id:
+					var px: float = float(tok.grid_pos.x) + 0.5
+					var pz: float = float(tok.grid_pos.y) + 0.5
+					if px >= float(rf["x0"]) and px <= float(rf["x1"]) and pz >= float(rf["z0"]) and pz <= float(rf["z1"]):
+						inside = true
+						break
+		var target_a: float = 0.0 if inside else 0.92
+		var cur_a: float = lerpf(float(rf["alpha"]), target_a, minf(1.0, dt * 8.0))
+		rf["alpha"] = cur_a
+		rmat.albedo_color.a = cur_a
+		rnode.visible = cur_a > 0.04
+
 func _update_camera_transform() -> void:
 	if _camera == null:
 		return
@@ -1005,6 +1290,32 @@ func _screen_to_world_grid(screen_pos: Vector2) -> Dictionary:
 	if not map_data.is_in_bounds(gp):
 		return {"hit": false}
 	return {"hit": true, "point": hit_pt, "grid": gp}
+
+func _pick_mechanism_at_screen(screen_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_dist: float = 34.0
+	for mt in _mech_targets:
+		if str(mt["type"]) != "lever":
+			continue
+		var wp: Vector3 = mt["world_pos"] as Vector3
+		var sp: Vector2 = _camera.unproject_position(wp)
+		var dist: float = sp.distance_to(screen_pos)
+		if dist < best_dist:
+			best_dist = dist
+			best_idx = int(mt["index"])
+	return best_idx
+
+func _pick_destructible_at_screen(screen_pos: Vector2) -> int:
+	var best_idx: int = -1
+	var best_dist: float = 36.0
+	for dt_item in _destructible_targets:
+		var wp: Vector3 = dt_item["world_pos"] as Vector3
+		var sp: Vector2 = _camera.unproject_position(wp)
+		var dist: float = sp.distance_to(screen_pos)
+		if dist < best_dist:
+			best_dist = dist
+			best_idx = int(dt_item["wall_index"])
+	return best_idx
 
 func _pick_door_at_screen(screen_pos: Vector2) -> int:
 	var best_idx: int = -1
@@ -1104,11 +1415,31 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 		var reactions: Array[String] = []
 		var sname: String = str(_pending_spell.get("name", "")).to_lower()
 		var vfx_id: String = str(_pending_spell.get("vfx_id", "")).to_lower()
-		if sname.contains("火") or vfx_id.contains("fire"):
+		if sname.contains("火") or vfx_id.contains("fire") or vfx_id == "burning_hands":
 			var fire_rad: int = maxi(1, int(_pending_spell.get("aoe_radius_tiles", 1)))
 			reactions = map_data.apply_fire_reaction(target_gp, mini(fire_rad, 2))
 			if not reactions.is_empty():
 				_build_surfaces()
+		elif vfx_id == "entangle" or str(_pending_spell.get("aoe_shape", "")) == "zone":
+			map_data.apply_vine_zone(aoe_cells)
+			_build_surfaces()
+		# 攻击或 AoE 技能同样可破坏范围内的木栅/裂纹石墙
+		var wall_changed := false
+		var dmg_spec_w: Array = _pending_spell.get("dmg", [1, 8, 2]) as Array
+		var wall_dmg: int = maxi(6, int(dmg_spec_w[0]) * 4 + int(dmg_spec_w[2])) if dmg_spec_w.size() >= 3 else 8
+		for ac in aoe_cells:
+			var dw_idx: int = map_data.find_destructible_wall_near(ac, 0)
+			if dw_idx >= 0:
+				var dres: Dictionary = map_data.damage_destructible_wall(dw_idx, wall_dmg)
+				if bool(dres.get("ok", false)):
+					wall_changed = true
+					if bool(dres.get("destroyed", false)):
+						_emit_log("💥 %s 摧毁了%s！通道与视线已打通！" % [str(_pending_spell.get("name", "攻击")), str(dres["name"])])
+					else:
+						_emit_log("🧱 %s 击中%s（-%d，剩余 %d/%d HP）" % [str(_pending_spell.get("name", "攻击")), str(dres["name"]), wall_dmg, int(dres["hp"]), int(dres["max_hp"])])
+		if wall_changed:
+			_build_walls()
+			_recompute_fog()
 		var caster_screen: Vector2 = get_caster_screen_pos()
 		var target_screen: Vector2 = _camera.unproject_position(Vector3(float(target_gp.x) + 0.5, map_data.get_walkable_height_at(target_gp) + 0.4, float(target_gp.y) + 0.5))
 		var act_copy: Dictionary = _pending_spell.duplicate(true)
@@ -1125,7 +1456,35 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 		var now_open: bool = not bool(w.get("doorOpen", false))
 		w["doorOpen"] = now_open
 		map_data.walls[door_idx] = w
+		_recompute_fog()
 		_emit_log("🚪 %s（寻路与视线已更新）" % ("已推开门" if now_open else "已关上门"))
+		return
+
+	# 2B. 检测点击拉杆机关
+	var lever_idx: int = _pick_mechanism_at_screen(screen_pos)
+	if lever_idx >= 0 and lever_idx < map_data.mechanisms.size():
+		var mcell := Vector2i(int(map_data.mechanisms[lever_idx].get("gx", 0)), int(map_data.mechanisms[lever_idx].get("gz", 0)))
+		var mres: Dictionary = map_data.trigger_mechanism_at(mcell, true)
+		if bool(mres.get("triggered", false)):
+			_recompute_fog()
+			_emit_log("⚙️ 已扳动拉杆机关（%s），联动门闸已%s！" % [str(mres.get("link_id", "")), "开启" if bool(mres.get("activated", false)) else "关闭"])
+		return
+
+	# 2C. 检测直接点击可破坏木栅/裂石墙进行砸击
+	var dwall_idx: int = _pick_destructible_at_screen(screen_pos)
+	if dwall_idx >= 0:
+		var act_tok: PvttTacticalToken = get_token(selected_token_id)
+		var smash_dmg: int = randi_range(6, 12)
+		if act_tok != null:
+			act_tok.play_attack_anim()
+		var dres2: Dictionary = map_data.damage_destructible_wall(dwall_idx, smash_dmg)
+		if bool(dres2.get("ok", false)):
+			_build_walls()
+			_recompute_fog()
+			if bool(dres2.get("destroyed", false)):
+				_emit_log("💥 %s 砸碎了%s！通道与视线已打通！" % [act_tok.display_name if act_tok else "冒险者", str(dres2["name"])])
+			else:
+				_emit_log("🧱 砸击%s造成 %d 点伤害（剩余 %d/%d HP）" % [str(dres2["name"]), smash_dmg, int(dres2["hp"]), int(dres2["max_hp"])])
 		return
 
 	# 3. 检测点击 Token 选中
@@ -1178,23 +1537,35 @@ func _handle_left_click(screen_pos: Vector2, shift_pressed: bool) -> void:
 	_emit_log("👣 %s 移动至 (%d,%d) · 消耗 %d ft（剩余 %d ft）" % [active_tok.display_name, target_cell.x, target_cell.y, cost_ft, active_tok.remaining_speed_ft])
 
 func _check_opportunity_attacks(mover: PvttTacticalToken, path: Array[Vector2i]) -> void:
-	if path.is_empty():
+	if path.is_empty() or mover.is_disengaged:
 		return
-	var start_cell: Vector2i = mover.grid_pos
-	var first_step: Vector2i = path[0]
 	var gs: Node = get_node_or_null("/root/GameState")
 	for tid_var in tokens_by_id.keys():
 		var tid: String = str(tid_var)
 		var enemy: PvttTacticalToken = tokens_by_id[tid] as PvttTacticalToken
-		if enemy.team == mover.team or enemy.current_hp <= 0:
+		if enemy.team == mover.team or enemy.current_hp <= 0 or not enemy.reaction_available or enemy.has_condition("unconscious"):
 			continue
-		var was_adj: bool = maxi(absi(start_cell.x - enemy.grid_pos.x), absi(start_cell.y - enemy.grid_pos.y)) <= 1
-		var still_adj: bool = maxi(absi(first_step.x - enemy.grid_pos.x), absi(first_step.y - enemy.grid_pos.y)) <= 1
-		if was_adj and not still_adj:
+		var triggered_oa: bool = false
+		var prev_cell: Vector2i = mover.grid_pos
+		for step_cell in path:
+			if step_cell == prev_cell:
+				continue
+			var was_adj: bool = maxi(absi(prev_cell.x - enemy.grid_pos.x), absi(prev_cell.y - enemy.grid_pos.y)) <= 1
+			var still_adj: bool = maxi(absi(step_cell.x - enemy.grid_pos.x), absi(step_cell.y - enemy.grid_pos.y)) <= 1
+			if was_adj and not still_adj:
+				triggered_oa = true
+				break
+			prev_cell = step_cell
+		if triggered_oa:
+			enemy.reaction_available = false
 			enemy.play_attack_anim(mover.position)
-			var d20: int = randi_range(1, 20)
+			var r1: int = randi_range(1, 20)
+			var r2: int = randi_range(1, 20)
+			var has_disadv: bool = mover.is_dodging or enemy.has_condition("restrained") or enemy.has_condition("poisoned")
+			var d20: int = mini(r1, r2) if has_disadv else r1
+			var eff_ac: int = mover.get_effective_ac()
 			var atk_total: int = d20 + 4
-			if d20 == 20 or (d20 != 1 and atk_total >= mover.ac):
+			if d20 == 20 or (d20 != 1 and atk_total >= eff_ac):
 				var dmg: int = randi_range(1, 6) + 2
 				if d20 == 20:
 					dmg += randi_range(1, 6)
@@ -1202,10 +1573,16 @@ func _check_opportunity_attacks(mover: PvttTacticalToken, path: Array[Vector2i])
 				mover.spawn_floating_text("借机 -%d" % dmg, Color("#FF5A5A"), 1.05)
 				if gs != null and gs.has_method("apply_damage"):
 					gs.call("apply_damage", mover.instance_id, dmg)
-				_emit_log("⚡ 借机攻击！%s 趁 %s 撤离挥击（d20=%d+4=%d vs AC %d），命中造成 %d 伤害！" % [enemy.display_name, mover.display_name, d20, atk_total, mover.ac, dmg])
+				var cres: Dictionary = mover.check_concentration_on_damage(dmg)
+				var cnote := ""
+				if bool(cres.get("checked", false)):
+					cnote = " | 专注%s（%d vs DC %d）" % ["维持" if bool(cres["passed"]) else "中断！", int(cres["total"]), int(cres["dc"])]
+					if not bool(cres["passed"]) and str(cres["spell"]) == "纠缠术":
+						clear_entangle_vines()
+				_emit_log("⚡ 借机攻击（消耗反应）！%s 趁 %s 离开挥击（%d vs AC %d），命中造成 %d 伤害！%s" % [enemy.display_name, mover.display_name, atk_total, eff_ac, dmg, cnote])
 			else:
 				mover.spawn_floating_text("借机 MISS", Color("#B8B2A6"), 0.9)
-				_emit_log("⚡ 借机攻击！%s 挥击 %s（d20=%d+4=%d vs AC %d），未命中。" % [enemy.display_name, mover.display_name, d20, atk_total, mover.ac])
+				_emit_log("⚡ 借机攻击（消耗反应）！%s 挥击 %s（%d vs AC %d），未命中。" % [enemy.display_name, mover.display_name, atk_total, eff_ac])
 
 func _on_token_step_reached(tok: PvttTacticalToken, cell: Vector2i) -> void:
 	if not _active_path_preview.is_empty() and _active_path_preview[0] == cell:
@@ -1238,6 +1615,11 @@ func _on_token_step_reached(tok: PvttTacticalToken, cell: Vector2i) -> void:
 				_emit_log("⚠️ %s 触发陷阱，受到 %d 点穿刺伤害！" % [tok.display_name, tdmg])
 			else:
 				_emit_log("⚔️ %s 踏入触发区域（%s）！" % [tok.display_name, ttype])
+	# 踩中压力板机关
+	var pres: Dictionary = map_data.trigger_mechanism_at(cell, false)
+	if bool(pres.get("triggered", false)):
+		_emit_log("🔘 %s 踩下压力板机关，联动门闸已%s！" % [tok.display_name, "开启" if bool(pres.get("activated", false)) else "关闭"])
+	_recompute_fog()
 
 func _on_token_path_finished(tok: PvttTacticalToken, final_cell: Vector2i) -> void:
 	_active_path_preview.clear()
@@ -1272,6 +1654,7 @@ func toggle_grid() -> bool:
 
 func toggle_fog() -> bool:
 	show_fog = not show_fog
+	_recompute_fog()
 	return show_fog
 
 func toggle_cutaway() -> bool:
@@ -1357,17 +1740,69 @@ func interact_component(_comp_id: String, _actor_id: String) -> Dictionary:
 func trigger_map_portal(_portal_id: String) -> Dictionary:
 	return {"ok": false}
 
+func clear_entangle_vines() -> void:
+	if map_data != null and map_data.clear_surface_type("vines") > 0:
+		_build_surfaces()
+	for tok_var in tokens_by_id.values():
+		var tok: PvttTacticalToken = tok_var as PvttTacticalToken
+		if tok.has_condition("restrained"):
+			tok.remove_condition("restrained")
+
 func _get_aoe_cells(center: Vector2i, action: Dictionary) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var rad_tiles: int = int(action.get("aoe_radius_tiles", int(action.get("aoe_radius_ft", 0)) / 5))
 	var shape: String = str(action.get("aoe_shape", "single"))
+	var caster_tok: PvttTacticalToken = get_token(selected_token_id)
+
+	if shape == "cone" and caster_tok != null:
+		var orig: Vector2i = caster_tok.grid_pos
+		var aim := Vector2(float(center.x - orig.x), float(center.y - orig.y))
+		if aim.length_squared() < 0.01:
+			aim = Vector2(1.0, 0.0)
+		aim = aim.normalized()
+		var length_t: int = maxi(2, rad_tiles)
+		for dz in range(-length_t, length_t + 1):
+			for dx in range(-length_t, length_t + 1):
+				if dx == 0 and dz == 0:
+					continue
+				var dvec := Vector2(float(dx), float(dz))
+				if dvec.length() > float(length_t) + 0.35:
+					continue
+				if dvec.normalized().dot(aim) >= 0.84: # ~65度标准扇形锥
+					var gp := Vector2i(orig.x + dx, orig.y + dz)
+					if map_data.is_in_bounds(gp):
+						cells.append(gp)
+		return cells
+
+	if shape == "line" and caster_tok != null:
+		var orig: Vector2i = caster_tok.grid_pos
+		var aim := Vector2(float(center.x - orig.x), float(center.y - orig.y))
+		if aim.length_squared() < 0.01:
+			aim = Vector2(1.0, 0.0)
+		aim = aim.normalized()
+		var length_t: int = maxi(4, rad_tiles)
+		var seen := {}
+		var prev_gp := orig
+		for step_i in range(1, length_t * 2 + 1):
+			var dist_f: float = float(step_i) * 0.5
+			var gp := Vector2i(int(round(float(orig.x) + aim.x * dist_f)), int(round(float(orig.y) + aim.y * dist_f)))
+			if gp == orig or not map_data.is_in_bounds(gp):
+				continue
+			if gp != prev_gp and map_data.is_edge_blocked(prev_gp, gp, true):
+				break
+			prev_gp = gp
+			if not seen.has(gp):
+				seen[gp] = true
+				cells.append(gp)
+		return cells
+
 	if rad_tiles <= 0:
 		if map_data.is_in_bounds(center):
 			cells.append(center)
 		return cells
 	for dz in range(-rad_tiles, rad_tiles + 1):
 		for dx in range(-rad_tiles, rad_tiles + 1):
-			if shape == "cube" or (dx * dx + dz * dz <= rad_tiles * rad_tiles):
+			if shape == "cube" or shape == "zone" or (dx * dx + dz * dz <= rad_tiles * rad_tiles):
 				var gp := Vector2i(center.x + dx, center.y + dz)
 				if map_data.is_in_bounds(gp):
 					cells.append(gp)

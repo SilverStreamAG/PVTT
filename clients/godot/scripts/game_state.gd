@@ -570,3 +570,30 @@ func long_rest(allies_only: bool = true) -> void:
 		c["action_economy"] = {"action": true, "bonus": true, "reaction": true}
 		spell_slots_changed.emit(cid)
 		action_economy_changed.emit(cid)
+
+func short_rest(allies_only: bool = true) -> void:
+	for c in combatants:
+		if allies_only and not bool(c.get("ally", false)):
+			continue
+		var cid := str(c["id"])
+		var cur_hp := int(c["hp"])
+		var max_hp := int(c["max_hp"])
+		if cur_hp > 0 and cur_hp < max_hp:
+			var heal_amt := mini(max_hp - cur_hp, randi_range(1, 8) + 2)
+			if ActionBus != null:
+				ActionBus.dispatch({
+					"type": "CHANGE_HP",
+					"instance_id": cid,
+					"delta": heal_amt,
+					"skip_undo": true,
+				})
+			else:
+				c["hp"] = mini(max_hp, cur_hp + heal_amt)
+				vitals_changed.emit(cid)
+		var max_slots: Dictionary = c.get("max_spell_slots", {})
+		var cur_slots: Dictionary = c.get("spell_slots", {})
+		if max_slots.has(1):
+			cur_slots[1] = mini(int(max_slots[1]), int(cur_slots.get(1, 0)) + 1)
+		c["action_economy"] = {"action": true, "bonus": true, "reaction": true}
+		spell_slots_changed.emit(cid)
+		action_economy_changed.emit(cid)

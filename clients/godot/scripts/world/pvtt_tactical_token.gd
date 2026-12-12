@@ -26,6 +26,14 @@ var remaining_speed_ft: int = 30
 var remaining_move_ft: int = 30
 var conditions: Array[String] = []
 var character_data: CharacterData = null
+var action_available: bool = true
+var bonus_available: bool = true
+var reaction_available: bool = true
+var is_dodging: bool = false
+var is_disengaged: bool = false
+var shield_ac_bonus: int = 0
+var concentrating_spell: String = ""
+var vision_radius_tiles: int = 7
 var portrait_path: String = ""
 var sprite_sheet_path: String = ""
 var uses_8f_sprite: bool = false
@@ -57,6 +65,7 @@ var _shadow_mesh: MeshInstance3D
 var _hp_bg: MeshInstance3D
 var _hp_fill: MeshInstance3D
 var _hp_fill_mat: StandardMaterial3D
+var _cond_label: Label3D
 
 func _ready() -> void:
 	_build_visuals()
@@ -186,8 +195,24 @@ func _build_visuals() -> void:
 	_hp_fill.position = Vector3(0.0, bar_y, 0.0)
 	add_child(_hp_fill)
 
+	# 5. 头顶 3D 状态异常与专注徽标
+	_cond_label = Label3D.new()
+	_cond_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_cond_label.no_depth_test = true
+	_cond_label.shaded = false
+	_cond_label.font_size = 26
+	_cond_label.outline_size = 8
+	_cond_label.outline_modulate = Color(0.05, 0.04, 0.03, 0.95)
+	_cond_label.modulate = Color("#F6D47A")
+	_cond_label.pixel_size = 0.0068
+	_cond_label.position = Vector3(0.0, bar_y + 0.17, 0.0)
+	_cond_label.visible = false
+	add_child(_cond_label)
+
 	_refresh_ring_visual()
 	_refresh_hp_visual()
+	_refresh_condition_badge()
+	_refresh_condition_badge()
 
 func snap_to_grid(gp: Vector2i) -> void:
 	grid_pos = gp
@@ -228,16 +253,124 @@ func set_hp(new_hp: int, new_max: int = -1, new_temp: int = -1) -> void:
 	if new_temp >= 0:
 		temp_hp = new_temp
 	_refresh_hp_visual()
+	_refresh_condition_badge()
+
+const COND_LABELS := {
+	"prone": "倒地",
+	"restrained": "束缚",
+	"poisoned": "中毒",
+	"unconscious": "昏迷",
+	"blessed": "祝福",
+	"concentrating": "专注",
+}
 
 func set_conditions(conds: Array) -> void:
 	conditions.clear()
 	for c in conds:
-		conditions.append(str(c))
+		var cs := str(c)
+		if not cs.is_empty() and not conditions.has(cs):
+			conditions.append(cs)
+	_refresh_condition_badge()
 
+func add_condition(cond: String) -> void:
+	if cond.is_empty():
+		return
+	if not conditions.has(cond):
+		conditions.append(cond)
+	if cond == "restrained":
+		remaining_speed_ft = 0
+		remaining_move_ft = 0
+	_refresh_condition_badge()
+
+func remove_condition(cond: String) -> void:
+	conditions.erase(cond)
+	_refresh_condition_badge()
+
+func has_condition(cond: String) -> bool:
+	return conditions.has(cond)
+
+func set_concentration(spell_name: String) -> void:
+	concentrating_spell = spell_name
+	if not spell_name.is_empty():
+		add_condition("concentrating")
+	else:
+		remove_condition("concentrating")
+	_refresh_condition_badge()
+
+func clear_concentration() -> String:
+	var old_spell := concentrating_spell
+	concentrating_spell = ""
+	remove_condition("concentrating")
+	_refresh_condition_badge()
+	return old_spell
+
+func check_concentration_on_damage(dmg: int, con_save_mod: int = 2) -> Dictionary:
+	if concentrating_spell.is_empty() or dmg <= 0:
+		return {"checked": false}
+	var dc: int = maxi(10, dmg / 2)
+	var roll: int = randi_range(1, 20)
+	var total: int = roll + con_save_mod
+	var passed: bool = total >= dc
+	var spell_name := concentrating_spell
+	if not passed:
+		clear_concentration()
+		spawn_floating_text("专注中断!", Color("#FF6B6B"), 1.05)
+	else:
+		spawn_floating_text("专注维持", Color("#6EE7B7"), 0.9)
+	return {
+		"checked": true,
+		"spell": spell_name,
+		"dc": dc,
+		"roll": roll,
+		"total": total,
+		"passed": passed,
+	}
+
+func get_effective_ac() -> int:
+	return ac + shield_ac_bonus
 
 func reset_turn_movement() -> void:
-	remaining_speed_ft = base_speed_ft
-	remaining_move_ft = base_speed_ft
+	action_available = true
+	bonus_available = true
+	reaction_available = true
+	is_dodging = false
+	is_disengaged = false
+	shield_ac_bonus = 0
+	if has_condition("restrained") or has_condition("unconscious") or current_hp <= 0:
+		remaining_speed_ft = 0
+	elif has_condition("prone"):
+		remaining_speed_ft = maxi(5, base_speed_ft / 2)
+	else:
+		remaining_speed_ft = base_speed_ft
+	remaining_move_ft = remaining_speed_ft
+	_refresh_condition_badge()
+
+func _refresh_condition_badge() -> void:
+	if _cond_label == null:
+		return
+	var tags: PackedStringArray = PackedStringArray()
+	if current_hp <= 0:
+		tags.append("[昏迷]")
+	else:
+		for c in conditions:
+			if c == "concentrating":
+				if not concentrating_spell.is_empty():
+					tags.append("[专注:%s]" % concentrating_spell)
+				else:
+					tags.append("[专注]")
+			else:
+				tags.append("[%s]" % str(COND_LABELS.get(c, c)))
+		if is_dodging:
+			tags.append("[回避]")
+		if is_disengaged:
+			tags.append("[撤离]")
+		if shield_ac_bonus > 0:
+			tags.append("[护盾+%d]" % shield_ac_bonus)
+	if tags.is_empty():
+		_cond_label.visible = false
+	else:
+		_cond_label.text = " ".join(tags)
+		_cond_label.visible = true
 
 func spend_movement(cost_ft: int) -> void:
 	remaining_speed_ft = maxi(0, remaining_speed_ft - maxi(0, cost_ft))

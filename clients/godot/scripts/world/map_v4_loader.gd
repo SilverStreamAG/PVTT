@@ -481,7 +481,7 @@ func can_walk_to(from_cell: Vector2i, to_cell: Vector2i) -> int:
 		if not (has_stair_or_ladder_at(from_cell) or has_stair_or_ladder_at(to_cell)):
 			return -1
 	var sf: String = str(surfaces.get(to_cell, ""))
-	var is_difficult: bool = (sf == "oil" or sf == "ice" or sf == "fire" or is_shallow_water_at(wx, wz))
+	var is_difficult: bool = (sf == "oil" or sf == "ice" or sf == "fire" or sf == "vines" or is_shallow_water_at(wx, wz))
 	return 10 if is_difficult else 5
 
 func find_path_3d(start_cell: Vector2i, goal_cell: Vector2i, blocked_cells: Dictionary = {}, ally_cells: Dictionary = {}) -> Dictionary:
@@ -663,6 +663,93 @@ func apply_fire_reaction(center: Vector2i, radius_tiles: int) -> Array[String]:
 			elif absi(dx) + absi(dz) <= 1 and cur.is_empty():
 				surfaces[gp] = "fire"
 	return triggered
+
+func trigger_mechanism_at(cell: Vector2i, allow_lever: bool = true) -> Dictionary:
+	for i in range(mechanisms.size()):
+		var m: Dictionary = mechanisms[i]
+		var mg := Vector2i(int(m.get("gx", -99)), int(m.get("gz", -99)))
+		var mtype: String = str(m.get("type", "lever"))
+		var dist := maxi(absi(mg.x - cell.x), absi(mg.y - cell.y))
+		var hit := (mg == cell) if mtype == "pressure_plate" else (allow_lever and dist <= 1)
+		if not hit:
+			continue
+		var now_act: bool = not bool(m.get("activated", false))
+		m["activated"] = now_act
+		mechanisms[i] = m
+		var link_id: String = str(m.get("linkId", ""))
+		var toggled_doors: int = 0
+		if not link_id.is_empty():
+			for wi in range(walls.size()):
+				var w: Dictionary = walls[wi]
+				if str(w.get("linkId", "")) == link_id:
+					w["doorOpen"] = now_act
+					walls[wi] = w
+					toggled_doors += 1
+		return {
+			"triggered": true,
+			"index": i,
+			"type": mtype,
+			"activated": now_act,
+			"link_id": link_id,
+			"toggled_doors": toggled_doors,
+			"cell": mg,
+		}
+	return {"triggered": false}
+
+func is_wall_destructible(w: Dictionary) -> bool:
+	if bool(w.get("destroyed", false)):
+		return false
+	var op: String = str(w.get("opening", "solid"))
+	return op == "barricade_wood" or op == "cracked_wall"
+
+func find_destructible_wall_near(cell: Vector2i, max_dist: int = 1) -> int:
+	for i in range(walls.size()):
+		var w: Dictionary = walls[i]
+		if not is_wall_destructible(w):
+			continue
+		var wx: int = int(w.get("x", 0))
+		var wz: int = int(w.get("z", 0))
+		if maxi(absi(wx - cell.x), absi(wz - cell.y)) <= max_dist:
+			return i
+	return -1
+
+func damage_destructible_wall(wall_index: int, dmg: int) -> Dictionary:
+	if wall_index < 0 or wall_index >= walls.size():
+		return {"ok": false}
+	var w: Dictionary = walls[wall_index]
+	if not is_wall_destructible(w):
+		return {"ok": false}
+	var op: String = str(w.get("opening", "barricade_wood"))
+	var max_hp: int = int(w.get("maxHp", 15 if op == "barricade_wood" else 20))
+	var cur_hp: int = int(w.get("hp", max_hp))
+	cur_hp = maxi(0, cur_hp - maxi(1, dmg))
+	w["hp"] = cur_hp
+	var destroyed := cur_hp <= 0
+	if destroyed:
+		w["destroyed"] = true
+	walls[wall_index] = w
+	return {
+		"ok": true,
+		"name": "木质路障" if op == "barricade_wood" else "裂纹石墙",
+		"hp": cur_hp,
+		"max_hp": max_hp,
+		"destroyed": destroyed,
+		"cell": Vector2i(int(w.get("x", 0)), int(w.get("z", 0))),
+	}
+
+func apply_vine_zone(cells: Array[Vector2i]) -> void:
+	for gp in cells:
+		if is_in_bounds(gp):
+			surfaces[gp] = "vines"
+
+func clear_surface_type(stype: String) -> int:
+	var removed := 0
+	var keys := surfaces.keys()
+	for k in keys:
+		if str(surfaces[k]) == stype:
+			surfaces.erase(k)
+			removed += 1
+	return removed
 
 static func _wall_separates(wx: int, wz: int, dir: String, a: Vector2i, b: Vector2i) -> bool:
 	if dir == "N":

@@ -35,6 +35,8 @@ func clear_cache() -> void:
 func play_spell(spell_id: String, caster_pos: Vector2 = Vector2.ZERO, target_pos: Vector2 = Vector2.ZERO) -> bool:
 	var manifest := _load_manifest(spell_id)
 	if manifest.is_empty():
+		if _play_procedural_vfx(spell_id, caster_pos, target_pos):
+			return true
 		push_warning("SpellVFXPlayer: manifest not found for '%s'" % spell_id)
 		return false
 
@@ -317,3 +319,135 @@ func _do_micro_shake() -> void:
 	_shake_tween.tween_property(_shake_target, "position", Vector2(-4, 3), 0.035)
 	_shake_tween.tween_property(_shake_target, "position", Vector2(2, -2), 0.035)
 	_shake_tween.tween_property(_shake_target, "position", Vector2.ZERO, 0.04)
+
+
+func _play_procedural_vfx(spell_id: String, caster_pos: Vector2, target_pos: Vector2) -> bool:
+	var sz := size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		sz = get_viewport_rect().size
+	if caster_pos == Vector2.ZERO:
+		caster_pos = Vector2(sz.x * 0.5, sz.y * 0.55)
+	if target_pos == Vector2.ZERO:
+		target_pos = Vector2(sz.x * 0.5 + 160.0, sz.y * 0.48)
+
+	match spell_id:
+		"lightning_bolt":
+			_spawn_lightning_line(caster_pos, target_pos)
+			return true
+		"burning_hands":
+			_spawn_flame_cone(caster_pos, target_pos)
+			return true
+		"entangle":
+			_spawn_vine_ring(target_pos)
+			return true
+		"healing_word":
+			_spawn_heal_pillar(target_pos)
+			return true
+	return false
+
+func _spawn_lightning_line(start_p: Vector2, end_p: Vector2) -> void:
+	spell_impact_triggered.emit("lightning_bolt", end_p)
+	var holder := Node2D.new()
+	add_child(holder)
+	var dir := (end_p - start_p)
+	if dir.length() < 20.0:
+		dir = Vector2(220.0, -40.0)
+	var end_ext := start_p + dir.normalized() * maxf(dir.length(), 280.0)
+	var perp := dir.normalized().orthogonal()
+	for bolt_i in range(3):
+		var line := Line2D.new()
+		line.width = 10.0 if bolt_i == 0 else 4.0
+		line.default_color = Color("#E8FBFF") if bolt_i == 0 else Color("#4CC9FF")
+		var pts := PackedVector2Array()
+		var segs := 14
+		for k in range(segs + 1):
+			var t := float(k) / float(segs)
+			var base_pt := start_p.lerp(end_ext, t)
+			var jitter := 0.0 if (k == 0 or k == segs) else randf_range(-24.0, 24.0)
+			pts.append(base_pt + perp * jitter)
+		line.points = pts
+		holder.add_child(line)
+	var tw := create_tween()
+	tw.tween_property(holder, "modulate:a", 0.0, 0.42).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		if is_instance_valid(holder):
+			holder.queue_free()
+		spell_finished.emit("lightning_bolt")
+	)
+
+func _spawn_flame_cone(start_p: Vector2, target_p: Vector2) -> void:
+	spell_impact_triggered.emit("burning_hands", target_p)
+	var holder := Node2D.new()
+	holder.position = start_p
+	var ang := (target_p - start_p).angle()
+	holder.rotation = ang
+	add_child(holder)
+	for layer_i in range(2):
+		var poly := Polygon2D.new()
+		var r_len := 185.0 if layer_i == 0 else 135.0
+		var half_a := 0.46 if layer_i == 0 else 0.30
+		var pts := PackedVector2Array([Vector2.ZERO])
+		for k in range(8):
+			var a := lerpf(-half_a, half_a, float(k) / 7.0)
+			pts.append(Vector2(cos(a) * r_len, sin(a) * r_len))
+		poly.polygon = pts
+		poly.color = Color(1.0, 0.36, 0.08, 0.72) if layer_i == 0 else Color(1.0, 0.85, 0.32, 0.85)
+		holder.add_child(poly)
+	holder.scale = Vector2(0.25, 0.25)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(holder, "scale", Vector2(1.15, 1.15), 0.22).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "modulate:a", 0.0, 0.45).set_delay(0.14)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(holder):
+			holder.queue_free()
+		spell_finished.emit("burning_hands")
+	)
+
+func _spawn_vine_ring(center_p: Vector2) -> void:
+	spell_impact_triggered.emit("entangle", center_p)
+	var holder := Node2D.new()
+	holder.position = center_p
+	holder.scale = Vector2(1.0, 0.56)
+	add_child(holder)
+	for ring_i in range(2):
+		var line := Line2D.new()
+		line.width = 6.0 if ring_i == 0 else 3.5
+		line.default_color = Color("#34D399") if ring_i == 0 else Color("#A7F3D0")
+		var rad := 95.0 if ring_i == 0 else 58.0
+		var pts := PackedVector2Array()
+		for k in range(25):
+			var a := TAU * float(k) / 24.0
+			var w := rad + sin(a * 6.0) * 8.0
+			pts.append(Vector2(cos(a) * w, sin(a) * w))
+		line.points = pts
+		holder.add_child(line)
+	holder.scale = Vector2(0.3, 0.16)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(holder, "scale", Vector2(1.1, 0.62), 0.30).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "modulate:a", 0.0, 0.50).set_delay(0.22)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(holder):
+			holder.queue_free()
+		spell_finished.emit("entangle")
+	)
+
+func _spawn_heal_pillar(target_p: Vector2) -> void:
+	spell_impact_triggered.emit("healing_word", target_p)
+	var holder := Node2D.new()
+	holder.position = target_p
+	add_child(holder)
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([Vector2(-32, 20), Vector2(32, 20), Vector2(20, -145), Vector2(-20, -145)])
+	poly.color = Color(0.38, 0.92, 0.62, 0.72)
+	holder.add_child(poly)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(holder, "scale", Vector2(1.25, 1.15), 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "modulate:a", 0.0, 0.52).set_delay(0.12)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(holder):
+			holder.queue_free()
+		spell_finished.emit("healing_word")
+	)
