@@ -12,8 +12,9 @@ signal token_selected(token_id: String)
 enum ToolMode { SELECT_MOVE, MEASURE, DRAW, SPELL_TARGET }
 
 const BIOME_TEX_DIR := "res://assets/hd2d/biomes/"
-const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/fighter_8f_hd.png"
-const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_8f_hd.png"
+const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/paladin_m_8f_hd.png"
+const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_m_8f_hd.png"
+const HERO_RANGER_F_TEX := "res://assets/hd2d/heroes/ranger_f_8f_hd.png"
 
 const PROP_SPECS := {
 	"prop_pine":      {"scale": 2.55, "light": null},
@@ -1071,6 +1072,8 @@ func _spawn_default_tokens() -> void:
 				sheet = HERO_FIGHTER_TEX
 			elif cid == "eldrin":
 				sheet = HERO_WIZARD_TEX
+			elif cid == "sylvia":
+				sheet = HERO_RANGER_F_TEX
 			roster.append({
 				"id": cid,
 				"name": str(c.get("name", cid)),

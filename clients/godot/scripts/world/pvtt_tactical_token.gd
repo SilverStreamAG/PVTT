@@ -8,8 +8,24 @@ signal token_clicked(token: PvttTacticalToken)
 signal step_reached(token: PvttTacticalToken, grid_cell: Vector2i)
 signal path_finished(token: PvttTacticalToken, final_cell: Vector2i)
 
-const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/fighter_8f_hd.png"
-const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_8f_hd.png"
+const HERO_FIGHTER_TEX := "res://assets/hd2d/heroes/paladin_m_8f_hd.png"
+const HERO_WIZARD_TEX := "res://assets/hd2d/heroes/wizard_m_8f_hd.png"
+const HERO_RANGER_F_TEX := "res://assets/hd2d/heroes/ranger_f_8f_hd.png"
+
+const CLASS_SPRITE_CATALOG := [
+	{"id": "paladin_m", "label": "圣武士·男", "path": "res://assets/hd2d/heroes/paladin_m_8f_hd.png"},
+	{"id": "paladin_f", "label": "圣武士·女", "path": "res://assets/hd2d/heroes/paladin_f_8f_hd.png"},
+	{"id": "wizard_m", "label": "法师·男", "path": "res://assets/hd2d/heroes/wizard_m_8f_hd.png"},
+	{"id": "wizard_f", "label": "法师·女", "path": "res://assets/hd2d/heroes/wizard_f_8f_hd.png"},
+	{"id": "ranger_m", "label": "游侠·男", "path": "res://assets/hd2d/heroes/ranger_m_8f_hd.png"},
+	{"id": "ranger_f", "label": "游侠·女", "path": "res://assets/hd2d/heroes/ranger_f_8f_hd.png"},
+	{"id": "rogue_m", "label": "游荡者·男", "path": "res://assets/hd2d/heroes/rogue_m_8f_hd.png"},
+	{"id": "rogue_f", "label": "游荡者·女", "path": "res://assets/hd2d/heroes/rogue_f_8f_hd.png"},
+	{"id": "cleric_m", "label": "牧师·男", "path": "res://assets/hd2d/heroes/cleric_m_8f_hd.png"},
+	{"id": "cleric_f", "label": "牧师·女", "path": "res://assets/hd2d/heroes/cleric_f_8f_hd.png"},
+	{"id": "barbarian_m", "label": "野蛮人·男", "path": "res://assets/hd2d/heroes/barbarian_m_8f_hd.png"},
+	{"id": "barbarian_f", "label": "野蛮人·女", "path": "res://assets/hd2d/heroes/barbarian_f_8f_hd.png"},
+]
 
 var instance_id: String = ""
 var display_name: String = ""
@@ -106,6 +122,8 @@ func setup(cfg: Dictionary, height_sampler: Callable = Callable(), surface_sampl
 			sprite_sheet_path = HERO_FIGHTER_TEX
 		elif lid == "eldrin" or lid.contains("wizard") or lid.contains("mage") or lname.contains("艾尔德林"):
 			sprite_sheet_path = HERO_WIZARD_TEX
+		elif lid == "sylvia" or lid.contains("ranger") or lname.contains("西尔维娅"):
+			sprite_sheet_path = HERO_RANGER_F_TEX
 
 	uses_8f_sprite = (not sprite_sheet_path.is_empty()) and ResourceLoader.exists(sprite_sheet_path)
 
@@ -250,13 +268,37 @@ func start_path_walk(path: Array[Vector2i]) -> void:
 		_anim_frame = 0
 		_anim_timer = 0.0
 
+func set_sprite_sheet(path: String) -> bool:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return false
+	sprite_sheet_path = path
+	uses_8f_sprite = true
+	if _sprite != null:
+		var tex: Texture2D = load(path) as Texture2D
+		_sprite.texture = tex
+		_sprite.hframes = 8
+		_sprite.vframes = 2
+		_sprite.frame_coords = Vector2i(0, 0)
+		_sprite.pixel_size = 1.55 / 128.0
+		_base_sprite_y = 0.72
+		_sprite.position.y = _base_sprite_y
+		if _hp_bg != null:
+			_hp_bg.position.y = 1.52
+		if _hp_fill != null:
+			_hp_fill.position.y = 1.52
+		if _cond_label != null:
+			_cond_label.position.y = 1.69
+	_anim_state = "idle"
+	_anim_frame = 0
+	_anim_timer = 0.0
+	return true
+
 func play_attack_anim(target_world: Vector3 = Vector3.ZERO) -> void:
 	if target_world != Vector3.ZERO:
-		var dx: float = target_world.x - position.x
-		if absf(dx) > 0.05:
-			_facing = 1 if dx >= 0.0 else -1
-			if _sprite != null:
-				_sprite.flip_h = _facing < 0
+		_motion.update_facing_from_world_dir(target_world - position, _get_cam_basis())
+		_facing = _motion.screen_right_sign
+		if _sprite != null:
+			_sprite.flip_h = _facing < 0
 	if uses_8f_sprite:
 		_anim_state = "attack"
 		_anim_frame = 0

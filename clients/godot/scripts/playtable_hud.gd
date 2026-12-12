@@ -27,6 +27,7 @@ var _spell_gem_row: HBoxContainer
 var _tool_buttons: Array[Button] = []
 var _ai_toggle_btn: Button
 var _biome_opt: OptionButton
+var _sprite_opt: OptionButton
 var _econ_action_lbl: Label
 var _econ_bonus_lbl: Label
 var _econ_react_lbl: Label
@@ -258,6 +259,22 @@ func _build_responsive_top_bar() -> void:
 			set_biome(biome_keys[idx])
 	)
 	tr_h.add_child(_biome_opt)
+
+	_sprite_opt = OptionButton.new()
+	_sprite_opt.custom_minimum_size = Vector2(96, 32)
+	_sprite_opt.add_theme_font_size_override("font_size", 11)
+	_sprite_opt.tooltip_text = "切换当前选中角色的 HD-2D 职业男女模型"
+	for i in range(PvttTacticalToken.CLASS_SPRITE_CATALOG.size()):
+		_sprite_opt.add_item(str(PvttTacticalToken.CLASS_SPRITE_CATALOG[i]["label"]), i)
+	_sprite_opt.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < PvttTacticalToken.CLASS_SPRITE_CATALOG.size():
+			var entry: Dictionary = PvttTacticalToken.CLASS_SPRITE_CATALOG[idx]
+			var tok := _get_acting_token()
+			if tok != null and tok.set_sprite_sheet(str(entry["path"])):
+				tok.play_attack_anim()
+				_append_log_card(tok.display_name, "切换模型", "已切换为 [b]%s[/b]（8帧 HD-2D 像素模型）。" % str(entry["label"]), "#D8A657")
+	)
+	tr_h.add_child(_sprite_opt)
 
 	var btn_import := Button.new()
 	btn_import.text = "v4地图"
@@ -924,6 +941,12 @@ func _execute_action_resolution(act: Dictionary, caster_screen: Vector2, target_
 	if bool(act.get("concentration", false)) and actor_tok != null:
 		_clear_previous_concentration_effects(actor_tok)
 		actor_tok.set_concentration(str(act["name"]))
+
+	if actor_tok != null and (str(act.get("kind", "")) in ["attack", "save", "auto", "heal"] or act.has("vfx_id")):
+		var aim_world: Vector3 = Vector3.ZERO
+		if target_grid.x >= 0 and target_grid.y >= 0:
+			aim_world = Vector3(float(target_grid.x) + 0.5, actor_tok.position.y, float(target_grid.y) + 0.5)
+		actor_tok.play_attack_anim(aim_world)
 
 	if _vfx_player and act.has("vfx_id"):
 		_vfx_player.play_spell(str(act["vfx_id"]), caster_screen, target_screen)
