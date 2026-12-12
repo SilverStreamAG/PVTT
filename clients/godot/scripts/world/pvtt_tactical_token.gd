@@ -47,21 +47,27 @@ var is_selected: bool = false:
 		is_selected = v
 		_refresh_ring_visual()
 
-# 3D 路径行走与 8 帧动画状态
-var _walk_path: Array[Vector2i] = []
+# 3D 路径行走与标准化 HD-2D 角色移动模板
+const HD2DMotionTemplate = preload("res://scripts/world/hd2d_character_motion_template.gd")
+var _motion = HD2DMotionTemplate.new()
 var _height_sampler: Callable = Callable()
-var _anim_state: String = "idle" # "idle" | "walk" | "attack"
+var _surface_sampler: Callable = Callable()
+var _camera_provider: Callable = Callable()
+var _anim_state: String = "idle" # "idle" | "walk" | "run" | "attack"
 var _anim_frame: int = 0
 var _anim_timer: float = 0.0
 var _facing: int = 1 # 1 = right, -1 = left
 var _pulse_time: float = 0.0
 var _hit_flash_time: float = 0.0
+var _base_sprite_y: float = 0.72
+var _dust_puffs: Array[Dictionary] = []
 
 # 3D 视觉节点
 var _sprite: Sprite3D
 var _ring_mesh: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _shadow_mesh: MeshInstance3D
+var _shadow_mat: StandardMaterial3D
 var _hp_bg: MeshInstance3D
 var _hp_fill: MeshInstance3D
 var _hp_fill_mat: StandardMaterial3D
@@ -70,7 +76,9 @@ var _cond_label: Label3D
 func _ready() -> void:
 	_build_visuals()
 
-func setup(cfg: Dictionary, height_sampler: Callable = Callable()) -> void:
+func setup(cfg: Dictionary, height_sampler: Callable = Callable(), surface_sampler: Callable = Callable(), camera_provider: Callable = Callable()) -> void:
+	_surface_sampler = surface_sampler
+	_camera_provider = camera_provider
 	instance_id = str(cfg.get("id", ""))
 	display_name = str(cfg.get("name", "Unit"))
 	team = str(cfg.get("team", "player"))
@@ -117,11 +125,11 @@ func _build_visuals() -> void:
 	shad_cyl.height = 0.02
 	shad_cyl.radial_segments = 16
 	_shadow_mesh.mesh = shad_cyl
-	var shad_mat := StandardMaterial3D.new()
-	shad_mat.albedo_color = Color(0.05, 0.04, 0.03, 0.48)
-	shad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_shadow_mesh.material_override = shad_mat
+	_shadow_mat = StandardMaterial3D.new()
+	_shadow_mat.albedo_color = Color(0.05, 0.04, 0.03, 0.48)
+	_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shadow_mesh.material_override = _shadow_mat
 	_shadow_mesh.position = Vector3(0.0, 0.015, 0.0)
 	add_child(_shadow_mesh)
 
@@ -157,27 +165,30 @@ func _build_visuals() -> void:
 		_sprite.frame_coords = Vector2i(0, 0)
 		# 128px 帧高 -> 1.55 世界单位高（与 hd2d-map-toolkit sp.scale.set(1.55, 1.55, 1) 一致）
 		_sprite.pixel_size = 1.55 / 128.0
-		_sprite.position = Vector3(0.0, 0.72, 0.0)
+		_base_sprite_y = 0.72
+		_sprite.position = Vector3(0.0, _base_sprite_y, 0.0)
 	else:
-		# 暂无 8 帧精灵表的单位：立牌式头像（待后续补齐怪物精灵表）
+		# 暂无 8 帧精灵表的单位：立牌式头像（配合 HD-2D 模板步态弹跳与微前倾）
 		if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path):
 			var ptex: Texture2D = load(portrait_path) as Texture2D
 			_sprite.texture = ptex
 			var th: float = float(maxi(1, ptex.get_height()))
 			_sprite.pixel_size = 0.92 / th
-		_sprite.position = Vector3(0.0, 0.52, 0.0)
+		_base_sprite_y = 0.52
+		_sprite.position = Vector3(0.0, _base_sprite_y, 0.0)
 
 	_sprite.flip_h = _facing < 0
 	add_child(_sprite)
 
-	# 4. 轻量 3D 头顶血条（不挡角色）
-	var bar_y: float = 1.44 if uses_8f_sprite else 1.12
+	# 4. 超细像素风 3D 头顶血条（轻量化，不压角色）
+	var bar_y: float = 1.52 if uses_8f_sprite else 1.14
 	_hp_bg = MeshInstance3D.new()
 	var bg_box := BoxMesh.new()
-	bg_box.size = Vector3(0.74, 0.07, 0.02)
+	bg_box.size = Vector3(0.62, 0.048, 0.015)
 	_hp_bg.mesh = bg_box
 	var bg_mat := StandardMaterial3D.new()
-	bg_mat.albedo_color = Color(0.08, 0.06, 0.05, 0.85)
+	bg_mat.albedo_color = Color(0.06, 0.05, 0.04, 0.88)
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_hp_bg.material_override = bg_mat
@@ -186,7 +197,7 @@ func _build_visuals() -> void:
 
 	_hp_fill = MeshInstance3D.new()
 	var fill_box := BoxMesh.new()
-	fill_box.size = Vector3(0.70, 0.045, 0.025)
+	fill_box.size = Vector3(0.58, 0.028, 0.02)
 	_hp_fill.mesh = fill_box
 	_hp_fill_mat = StandardMaterial3D.new()
 	_hp_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -221,13 +232,21 @@ func snap_to_grid(gp: Vector2i) -> void:
 	elevation_ft = int(round(wy / PvttMapV4Loader.LAYER_H * 5.0))
 
 func set_grid_pos(gp: Vector2i) -> void:
-	_walk_path.clear()
+	_motion.clear_path()
 	snap_to_grid(gp)
 
+func is_walking() -> bool:
+	return _motion.is_moving()
+
 func start_path_walk(path: Array[Vector2i]) -> void:
-	_walk_path = path.duplicate()
-	if not _walk_path.is_empty():
-		_anim_state = "walk"
+	var cleaned: Array[Vector2i] = []
+	for gp in path:
+		if cleaned.is_empty() and gp == grid_pos:
+			continue
+		cleaned.append(gp)
+	_motion.start_path(cleaned, position)
+	if not cleaned.is_empty():
+		_anim_state = _motion.anim_state
 		_anim_frame = 0
 		_anim_timer = 0.0
 
@@ -410,46 +429,115 @@ func _sample_height(gp: Vector2i) -> float:
 		return float(_height_sampler.call(gp))
 	return 0.22
 
+func _get_cam_basis() -> Basis:
+	if _camera_provider.is_valid():
+		var cam: Variant = _camera_provider.call()
+		if cam is Camera3D:
+			return (cam as Camera3D).global_transform.basis
+	var vp := get_viewport()
+	if vp != null and vp.get_camera_3d() != null:
+		return vp.get_camera_3d().global_transform.basis
+	return Basis.IDENTITY
+
+func _spawn_footstep_dust(world_pos: Vector3) -> void:
+	var surface: String = ""
+	if _surface_sampler.is_valid():
+		surface = str(_surface_sampler.call(grid_pos))
+	var col := Color("#D8C7A8")
+	match surface:
+		"water", "ice": col = Color("#A8E4FF")
+		"fire": col = Color("#FF8A38")
+		"vines": col = Color("#68C272")
+		"oil": col = Color("#4A3C32")
+
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	for _i in range(2):
+		var puff := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		var sz: float = randf_range(0.08, 0.14)
+		qm.size = Vector2(sz, sz)
+		puff.mesh = qm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(col.r, col.g, col.b, 0.72)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		puff.material_override = mat
+		puff.position = world_pos + Vector3(randf_range(-0.14, 0.14), 0.06, randf_range(-0.14, 0.14))
+		parent_node.add_child(puff)
+		_dust_puffs.append({
+			"node": puff,
+			"mat": mat,
+			"vel": Vector3(randf_range(-0.35, 0.35), randf_range(0.32, 0.58), randf_range(-0.35, 0.35)),
+			"age": 0.0,
+			"life": randf_range(0.28, 0.40),
+		})
+
+func _update_dust_puffs(dt: float) -> void:
+	for i in range(_dust_puffs.size() - 1, -1, -1):
+		var d: Dictionary = _dust_puffs[i]
+		var age: float = float(d["age"]) + dt
+		var life: float = float(d["life"])
+		var node: MeshInstance3D = d["node"] as MeshInstance3D
+		if age >= life or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			_dust_puffs.remove_at(i)
+			continue
+		d["age"] = age
+		var vel: Vector3 = d["vel"] as Vector3
+		node.position += vel * dt
+		var ratio: float = 1.0 - (age / life)
+		node.scale = Vector3.ONE * (0.7 + 0.65 * (age / life))
+		var mat: StandardMaterial3D = d["mat"] as StandardMaterial3D
+		mat.albedo_color.a = 0.68 * ratio
+		_dust_puffs[i] = d
+
 func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.05)
 	_pulse_time += dt
+	_update_dust_puffs(dt)
 
-	# 1. 沿 3D 路径平滑行走（与 hd2d-map-toolkit L2333-L2348 一致）
-	if not _walk_path.is_empty():
-		var nxt: Vector2i = _walk_path[0]
-		var tx: float = float(nxt.x) + 0.5
-		var tz: float = float(nxt.y) + 0.5
-		var ty: float = _sample_height(nxt)
-		var dx: float = tx - position.x
-		var dz: float = tz - position.z
-		var dist: float = sqrt(dx * dx + dz * dz)
-		var move_speed: float = 3.8
-		if absf(dx) > 0.01:
-			_facing = 1 if dx >= 0.0 else -1
-			if _sprite != null:
-				_sprite.flip_h = _facing < 0
-		if dist <= move_speed * dt:
-			position = Vector3(tx, ty, tz)
-			grid_pos = nxt
-			elevation_ft = int(round(ty / PvttMapV4Loader.LAYER_H * 5.0))
-			_walk_path.remove_at(0)
-			step_reached.emit(self, nxt)
-			if _walk_path.is_empty():
-				if _anim_state == "walk":
-					_anim_state = "idle"
-					_anim_frame = 0
-				path_finished.emit(self, grid_pos)
-		else:
-			position.x += (dx / dist) * move_speed * dt
-			position.z += (dz / dist) * move_speed * dt
-			position.y = lerpf(position.y, ty, minf(1.0, dt * 10.0))
-		if _anim_state != "attack":
-			_anim_state = "walk"
+	# 1. 通过标准化 HD-2D 角色移动模板推进位移、步态弧线、挤压回弹与相机相对朝向
+	var cam_basis: Basis = _get_cam_basis()
+	var mres: Dictionary = _motion.step(dt, position, _height_sampler, cam_basis)
+	position = mres["position"] as Vector3
 
-	# 2. 8 帧像素动画更新（行 0 = idle/walk，行 1 = attack）
+	var reached: Vector2i = mres["reached_cell"] as Vector2i
+	if reached.x >= 0:
+		grid_pos = reached
+		elevation_ft = int(round(position.y / PvttMapV4Loader.LAYER_H * 5.0))
+		step_reached.emit(self, reached)
+
+	if bool(mres.get("footstep", false)):
+		_spawn_footstep_dust(mres["footstep_pos"] as Vector3)
+
+	if bool(mres.get("finished", false)):
+		if _anim_state == "walk" or _anim_state == "run":
+			_anim_state = "idle"
+			_anim_frame = 0
+		path_finished.emit(self, grid_pos)
+	elif _motion.is_moving() and _anim_state != "attack":
+		_anim_state = _motion.anim_state
+
+	# 应用朝向、步态起伏、挤压回弹、小跑前倾与阴影随动
+	_facing = _motion.screen_right_sign
+	if _sprite != null:
+		_sprite.flip_h = _facing < 0
+		_sprite.position.y = _base_sprite_y + _motion.hop_offset_y
+		_sprite.scale = _motion.sprite_scale
+		_sprite.rotation.z = _motion.sprite_lean_z
+	if _shadow_mesh != null:
+		_shadow_mesh.scale = Vector3(_motion.shadow_scale, 1.0, _motion.shadow_scale)
+		if _shadow_mat != null:
+			_shadow_mat.albedo_color.a = _motion.shadow_alpha
+
+	# 2. 8 帧像素动画更新（行 0 = idle/walk/run，行 1 = attack）
 	if uses_8f_sprite and _sprite != null:
 		_anim_timer += dt
-		var fps: float = 14.0 if _anim_state == "attack" else (11.0 if _anim_state == "walk" else 3.0)
+		var fps: float = 14.0 if _anim_state == "attack" else (14.0 if _anim_state == "run" else (10.5 if _anim_state == "walk" else 3.0))
 		if _anim_timer >= 1.0 / fps:
 			_anim_timer = 0.0
 			if _anim_state == "attack":
@@ -457,7 +545,7 @@ func _process(delta: float) -> void:
 				if _anim_frame >= 8:
 					_anim_state = "idle"
 					_anim_frame = 0
-			elif _anim_state == "walk":
+			elif _anim_state == "walk" or _anim_state == "run":
 				_anim_frame = (_anim_frame + 1) % 8
 			else:
 				_anim_frame = (_anim_frame + 1) % 2

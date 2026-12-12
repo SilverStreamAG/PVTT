@@ -1095,7 +1095,7 @@ func _spawn_default_tokens() -> void:
 	for cfg in roster:
 		var tok := PvttTacticalToken.new()
 		_unit_group.add_child(tok)
-		tok.setup(cfg, Callable(self, "_sample_walkable_height"))
+		tok.setup(cfg, Callable(self, "_sample_walkable_height"), Callable(self, "_sample_surface_type"), Callable(self, "_get_camera_3d"))
 		tok.step_reached.connect(_on_token_step_reached)
 		tok.path_finished.connect(_on_token_path_finished)
 		tokens_by_id[tok.instance_id] = tok
@@ -1118,6 +1118,21 @@ func _sample_walkable_height(gp: Vector2i) -> float:
 		return 0.22
 	return map_data.get_walkable_height_at(gp)
 
+func _sample_surface_type(gp: Vector2i) -> String:
+	if map_data == null:
+		return ""
+	var sf: String = str(map_data.surfaces.get(gp, ""))
+	if not sf.is_empty():
+		return sf
+	var wx: float = float(gp.x) + 0.5
+	var wz: float = float(gp.y) + 0.5
+	if map_data.is_shallow_water_at(wx, wz):
+		return "water"
+	return ""
+
+func _get_camera_3d() -> Camera3D:
+	return _camera
+
 func _refresh_token_selection() -> void:
 	for tid_var in tokens_by_id.keys():
 		var tid: String = str(tid_var)
@@ -1131,9 +1146,26 @@ func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.05)
 	_time_acc += dt
 
-	# 相机平滑旋转
+	# 相机平滑旋转 + 八方旅人式柔和跟拍（仅当角色行走且玩家未手动拖拽时）
+	var cam_dirty := false
 	if absf(_cam_target_angle - _cam_current_angle) > 0.001:
 		_cam_current_angle = lerpf(_cam_current_angle, _cam_target_angle, minf(1.0, dt * 8.0))
+		cam_dirty = true
+	if not _is_panning and map_data != null:
+		var walker: PvttTacticalToken = null
+		for tok_var in tokens_by_id.values():
+			var tk: PvttTacticalToken = tok_var as PvttTacticalToken
+			if tk != null and tk.is_walking():
+				walker = tk
+				break
+		if walker != null:
+			var tx: float = clampf(walker.position.x, 3.0, maxf(3.0, float(map_data.map_size.x) - 3.0))
+			var tz: float = clampf(walker.position.z, 3.0, maxf(3.0, float(map_data.map_size.y) - 3.0))
+			var next_pan := Vector3(lerpf(_cam_pan.x, tx, minf(1.0, dt * 3.0)), _cam_pan.y, lerpf(_cam_pan.z, tz, minf(1.0, dt * 3.0)))
+			if next_pan.distance_squared_to(_cam_pan) > 0.00001:
+				_cam_pan = next_pan
+				cam_dirty = true
+	if cam_dirty:
 		_update_camera_transform()
 
 	# 开关门绕轴平滑动画

@@ -26,6 +26,7 @@ var _ac_lbl: Label
 var _spell_gem_row: HBoxContainer
 var _tool_buttons: Array[Button] = []
 var _ai_toggle_btn: Button
+var _biome_opt: OptionButton
 var _econ_action_lbl: Label
 var _econ_bonus_lbl: Label
 var _econ_react_lbl: Label
@@ -95,7 +96,12 @@ func _apply_biome_visuals(biome_key: String) -> void:
 	if _tactical_map != null:
 		_tactical_map.load_biome(biome_key)
 	if _scene_title_lbl:
-		_scene_title_lbl.text = "%s · %s" % [info["title"], info["subtitle"]]
+		_scene_title_lbl.text = str(info["title"])
+	if _biome_opt != null:
+		var keys := ["tavern", "dungeon", "forest", "desert"]
+		var idx := keys.find(biome_key)
+		if idx >= 0 and _biome_opt.selected != idx:
+			_biome_opt.select(idx)
 
 func set_dice_theme_label(theme_name: String) -> void:
 	if _dice_theme_btn:
@@ -122,164 +128,174 @@ func _build_ui() -> void:
 	_map_file_dialog.file_selected.connect(_on_v4_map_file_selected)
 	add_child(_map_file_dialog)
 
-	# Top-Left Floating Brand & Scene Pill
+	_build_responsive_top_bar()
+	_build_left_tool_rail()
+	_build_right_log_drawer()
+	_build_bottom_hotbar()
+
+func _build_responsive_top_bar() -> void:
+	# 响应式顶部安全区容器：无论 1280x720 / 1600x900 / 1920x1080 / 2560x1440 均自适应不重叠
+	var top_margin := MarginContainer.new()
+	top_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_margin.add_theme_constant_override("margin_left", 12)
+	top_margin.add_theme_constant_override("margin_right", 12)
+	top_margin.add_theme_constant_override("margin_top", 10)
+	add_child(top_margin)
+
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 10)
+	top_margin.add_child(top_row)
+
+	# --- TOP LEFT: 紧凑场景与轮次胶囊 ---
 	var tl_panel := PanelContainer.new()
-	tl_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	tl_panel.position = Vector2(18, 16)
-	tl_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 10))
-	add_child(tl_panel)
+	tl_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tl_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 8))
+	top_row.add_child(tl_panel)
 
 	var tl_h := HBoxContainer.new()
-	tl_h.add_theme_constant_override("separation", 10)
+	tl_h.add_theme_constant_override("separation", 8)
 	tl_panel.add_child(tl_h)
-	tl_h.add_child(PvttTokens.make_pixel_icon("res://assets/ui/badges/logo_pvtt.png", Vector2(36, 36)))
+	tl_h.add_child(PvttTokens.make_pixel_icon("res://assets/ui/badges/logo_pvtt.png", Vector2(30, 30)))
 
 	var tl_v := VBoxContainer.new()
-	tl_v.add_theme_constant_override("separation", 1)
+	tl_v.add_theme_constant_override("separation", 0)
 	_scene_title_lbl = Label.new()
-	_scene_title_lbl.text = "咆哮壁炉酒馆 · 第 12 团"
-	_scene_title_lbl.add_theme_font_size_override("font_size", 15)
+	_scene_title_lbl.text = "咆哮壁炉酒馆"
+	_scene_title_lbl.add_theme_font_size_override("font_size", 13)
 	_scene_title_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
 	tl_v.add_child(_scene_title_lbl)
 	_round_lbl = Label.new()
-	_round_lbl.text = "第 1 轮 · 当前回合：奥德里克"
-	_round_lbl.add_theme_font_size_override("font_size", 12)
+	_round_lbl.text = "第 1 轮 · 奥德里克"
+	_round_lbl.add_theme_font_size_override("font_size", 11)
 	_round_lbl.add_theme_color_override("font_color", PvttTokens.COL_TEXT_MUTED)
 	tl_v.add_child(_round_lbl)
 	tl_h.add_child(tl_v)
 
 	var btn_hall := Button.new()
 	btn_hall.text = "大厅"
-	btn_hall.custom_minimum_size = Vector2(58, 32)
+	btn_hall.custom_minimum_size = Vector2(46, 28)
+	btn_hall.add_theme_font_size_override("font_size", 11)
 	btn_hall.pressed.connect(func(): back_to_hall_requested.emit())
 	tl_h.add_child(btn_hall)
 
-	_build_initiative_tracker()
-	_build_top_right_controls()
-	_build_left_tool_rail()
-	_build_right_log_drawer()
-	_build_bottom_hotbar()
+	# --- TOP CENTER: 弹性居中紧凑先攻条 ---
+	var center_wrap := CenterContainer.new()
+	center_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(center_wrap)
 
-func _build_initiative_tracker() -> void:
 	var init_panel := PanelContainer.new()
-	init_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	init_panel.offset_top = 14
-	init_panel.offset_left = -335
-	init_panel.offset_right = 335
-	init_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.94), PvttTokens.COL_BRASS, 2, 5, 8))
-	add_child(init_panel)
+	init_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.94), PvttTokens.COL_BRASS, 2, 5, 6))
+	center_wrap.add_child(init_panel)
 
-	var hbox := HBoxContainer.new()
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 8)
-	init_panel.add_child(hbox)
+	var init_h := HBoxContainer.new()
+	init_h.alignment = BoxContainer.ALIGNMENT_CENTER
+	init_h.add_theme_constant_override("separation", 6)
+	init_panel.add_child(init_h)
 
 	for c in GameState.combatants:
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(96, 108)
+		card.custom_minimum_size = Vector2(66, 62)
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 3)
+		v.add_theme_constant_override("separation", 2)
 		card.add_child(v)
 
-		var p_icon := PvttTokens.make_pixel_icon(c["portrait"], Vector2(58, 58))
+		var p_icon := PvttTokens.make_pixel_icon(c["portrait"], Vector2(34, 34))
 		p_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p_icon)
 
 		var n_lbl := Label.new()
-		n_lbl.text = c["name"]
+		n_lbl.text = str(c["name"]).left(4)
 		n_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n_lbl.add_theme_font_size_override("font_size", 12)
+		n_lbl.add_theme_font_size_override("font_size", 10)
 		v.add_child(n_lbl)
 
 		var hp_bar := ProgressBar.new()
 		hp_bar.value = float(c["hp"]) / float(c["max_hp"]) * 100.0
 		hp_bar.show_percentage = false
-		hp_bar.custom_minimum_size = Vector2(76, 6)
+		hp_bar.custom_minimum_size = Vector2(54, 4)
 		var fsb := StyleBoxFlat.new()
 		fsb.bg_color = PvttTokens.COL_EMERALD if c["ally"] else PvttTokens.COL_CRIMSON
 		hp_bar.add_theme_stylebox_override("fill", fsb)
 		v.add_child(hp_bar)
 		_init_hp_bars[c["id"]] = hp_bar
 
-		var i_lbl := Label.new()
-		i_lbl.text = "先攻 %d" % c["init"]
-		i_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		i_lbl.add_theme_font_size_override("font_size", 11)
-		i_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
-		v.add_child(i_lbl)
-
 		var cid_click: String = str(c["id"])
+		card.tooltip_text = "%s（先攻 %d · HP %d/%d）" % [str(c["name"]), int(c["init"]), int(c["hp"]), int(c["max_hp"])]
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		card.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				if _tactical_map != null:
 					_tactical_map.select_token_by_id(cid_click)
 		)
-		hbox.add_child(card)
+		init_h.add_child(card)
 		_init_cards.append(card)
 
-func _build_top_right_controls() -> void:
+	# --- TOP RIGHT: 紧凑系统与场景工具胶囊 ---
 	var tr_panel := PanelContainer.new()
-	tr_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	tr_panel.offset_top = 16
-	tr_panel.offset_right = -18
-	tr_panel.offset_left = -525
-	tr_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 8))
-	add_child(tr_panel)
+	tr_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tr_panel.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 6))
+	top_row.add_child(tr_panel)
 
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	tr_panel.add_child(h)
+	var tr_h := HBoxContainer.new()
+	tr_h.add_theme_constant_override("separation", 5)
+	tr_panel.add_child(tr_h)
 
-	for b_key in ["tavern", "dungeon", "forest", "desert"]:
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(44, 44)
-		btn.tooltip_text = "切换生态：" + PvttTokens.BIOMES[b_key]["title"]
-		var c := CenterContainer.new()
-		c.set_anchors_preset(Control.PRESET_FULL_RECT)
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		c.add_child(PvttTokens.make_pixel_icon(PvttTokens.BIOMES[b_key]["badge"], Vector2(32, 32)))
-		btn.add_child(c)
-		var bk: String = b_key
-		btn.pressed.connect(func(): set_biome(bk))
-		h.add_child(btn)
+	_biome_opt = OptionButton.new()
+	_biome_opt.custom_minimum_size = Vector2(82, 32)
+	_biome_opt.add_theme_font_size_override("font_size", 11)
+	_biome_opt.tooltip_text = "切换内置生态战棋场景"
+	var biome_keys := ["tavern", "dungeon", "forest", "desert"]
+	var biome_names := ["酒馆", "地牢", "森林", "沙漠"]
+	for i in range(biome_keys.size()):
+		_biome_opt.add_item(biome_names[i], i)
+	_biome_opt.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < biome_keys.size():
+			set_biome(biome_keys[idx])
+	)
+	tr_h.add_child(_biome_opt)
 
 	var btn_import := Button.new()
-	btn_import.text = "载入v4"
+	btn_import.text = "v4地图"
 	btn_import.tooltip_text = "导入 HD-2D 地编导出的 v4 地图 JSON"
-	btn_import.custom_minimum_size = Vector2(72, 44)
+	btn_import.custom_minimum_size = Vector2(58, 32)
+	btn_import.add_theme_font_size_override("font_size", 11)
 	btn_import.pressed.connect(func():
 		if _map_file_dialog != null:
 			_map_file_dialog.popup_centered_ratio(0.6)
 	)
-	h.add_child(btn_import)
+	tr_h.add_child(btn_import)
 
 	_ai_toggle_btn = Button.new()
-	_ai_toggle_btn.text = "AI敌方:开"
+	_ai_toggle_btn.text = "AI:开"
 	_ai_toggle_btn.tooltip_text = "开启/关闭敌方 AI 自动寻路与攻击回合"
-	_ai_toggle_btn.custom_minimum_size = Vector2(88, 44)
-	_ai_toggle_btn.add_theme_font_size_override("font_size", 12)
+	_ai_toggle_btn.custom_minimum_size = Vector2(54, 32)
+	_ai_toggle_btn.add_theme_font_size_override("font_size", 11)
 	_ai_toggle_btn.pressed.connect(_toggle_ai_enemy_turns)
-	h.add_child(_ai_toggle_btn)
+	tr_h.add_child(_ai_toggle_btn)
 
 	_btn_toggle_drawer = Button.new()
-	_btn_toggle_drawer.text = "日志 ▸"
-	_btn_toggle_drawer.custom_minimum_size = Vector2(74, 44)
+	_btn_toggle_drawer.text = "日志▸"
+	_btn_toggle_drawer.custom_minimum_size = Vector2(56, 32)
+	_btn_toggle_drawer.add_theme_font_size_override("font_size", 11)
 	_btn_toggle_drawer.pressed.connect(_toggle_log_drawer)
-	h.add_child(_btn_toggle_drawer)
+	tr_h.add_child(_btn_toggle_drawer)
 
 func _build_left_tool_rail() -> void:
 	var rail := PanelContainer.new()
 	rail.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	rail.offset_left = 18
-	rail.offset_top = -185
-	rail.offset_bottom = 185
-	rail.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 8))
+	rail.offset_left = 12
+	rail.offset_top = -158
+	rail.offset_bottom = 158
+	rail.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.92), PvttTokens.COL_BRASS_DIM, 2, 4, 6))
 	add_child(rail)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)
 	rail.add_child(v)
 
 	var tools := [
@@ -293,12 +309,12 @@ func _build_left_tool_rail() -> void:
 	]
 	for i in range(tools.size()):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(46, 46)
+		btn.custom_minimum_size = Vector2(38, 38)
 		btn.tooltip_text = tools[i][1]
 		var c := CenterContainer.new()
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		c.add_child(PvttTokens.make_pixel_icon(tools[i][0], Vector2(30, 30)))
+		c.add_child(PvttTokens.make_pixel_icon(tools[i][0], Vector2(24, 24)))
 		btn.add_child(c)
 		var tool_idx := i
 		btn.pressed.connect(func(): _on_tool_rail_pressed(tool_idx))
@@ -308,22 +324,23 @@ func _build_left_tool_rail() -> void:
 	_set_toggle_btn_visual(4, false) # 5ft grid defaults to OFF
 
 func _build_right_log_drawer() -> void:
+	# 严格锚定在顶栏（88px）与底栏（-160px）之间，任何分辨率高度下绝不重叠
 	_log_drawer = PanelContainer.new()
-	_log_drawer.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_log_drawer.offset_right = -18
-	_log_drawer.offset_left = -356
-	_log_drawer.offset_top = -350
-	_log_drawer.offset_bottom = 260
-	_log_drawer.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.94), PvttTokens.COL_BRASS_DIM, 2, 5, 12))
+	_log_drawer.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_log_drawer.offset_right = -12
+	_log_drawer.offset_left = -304
+	_log_drawer.offset_top = 88
+	_log_drawer.offset_bottom = -160
+	_log_drawer.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.90), PvttTokens.COL_BRASS_DIM, 2, 5, 10))
 	add_child(_log_drawer)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	_log_drawer.add_child(v)
 
 	var title := Label.new()
 	title.text = "战斗与 3D 掷骰日志"
-	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
 	v.add_child(title)
 
@@ -333,11 +350,12 @@ func _build_right_log_drawer() -> void:
 
 	_log_vbox = VBoxContainer.new()
 	_log_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_log_vbox.add_theme_constant_override("separation", 8)
+	_log_vbox.add_theme_constant_override("separation", 6)
 	_log_scroll.add_child(_log_vbox)
 
 	var chat_input := LineEdit.new()
-	chat_input.placeholder_text = "输入发言或 /r 2d6+3 掷 3D 骰..."
+	chat_input.placeholder_text = "发言或 /r 2d6+3 掷 3D 骰..."
+	chat_input.add_theme_font_size_override("font_size", 12)
 	chat_input.text_submitted.connect(func(txt: String):
 		var clean := txt.strip_edges()
 		if clean.is_empty():
@@ -360,38 +378,50 @@ func _build_right_log_drawer() -> void:
 	v.add_child(chat_input)
 
 func _build_bottom_hotbar() -> void:
+	# 响应式底部居中 Dock（总宽约 1050px，1280x720 与 2560x1440 均居中留白不裁切）
+	var bot_margin := MarginContainer.new()
+	bot_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bot_margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bot_margin.offset_top = -148
+	bot_margin.offset_bottom = 0
+	bot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bot_margin.add_theme_constant_override("margin_left", 12)
+	bot_margin.add_theme_constant_override("margin_right", 12)
+	bot_margin.add_theme_constant_override("margin_bottom", 10)
+	add_child(bot_margin)
+
+	var center_box := HBoxContainer.new()
+	center_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bot_margin.add_child(center_box)
+
 	var bar := PanelContainer.new()
-	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.offset_bottom = -14
-	bar.offset_top = -182
-	bar.offset_left = -660
-	bar.offset_right = 660
-	bar.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.96), PvttTokens.COL_BRASS, 2, 6, 12))
-	add_child(bar)
+	bar.add_theme_stylebox_override("panel", PvttTokens.make_brass_box(Color(0.105, 0.094, 0.082, 0.95), PvttTokens.COL_BRASS, 2, 6, 10))
+	center_box.add_child(bar)
 
 	var main_h := HBoxContainer.new()
-	main_h.add_theme_constant_override("separation", 14)
+	main_h.add_theme_constant_override("separation", 12)
 	bar.add_child(main_h)
 
-	# --- LEFT: Character Portrait + Crimson HP Orb + Brass AC Shield ---
+	# --- LEFT: 紧凑角色立绘 + 血球 + AC/移动/短长休 ---
 	var player := GameState.get_player()
 	var char_h := HBoxContainer.new()
-	char_h.add_theme_constant_override("separation", 10)
+	char_h.add_theme_constant_override("separation", 8)
 	main_h.add_child(char_h)
 
 	var p_btn := Button.new()
-	p_btn.custom_minimum_size = Vector2(106, 134)
+	p_btn.custom_minimum_size = Vector2(78, 114)
 	p_btn.tooltip_text = "点击翻开魔法书角色卡 (C)"
-	p_btn.add_theme_stylebox_override("normal", PvttTokens.make_brass_box(PvttTokens.COL_WALNUT_ELEV, PvttTokens.COL_BRASS, 2, 4, 4))
+	p_btn.add_theme_stylebox_override("normal", PvttTokens.make_brass_box(PvttTokens.COL_WALNUT_ELEV, PvttTokens.COL_BRASS, 2, 4, 3))
 	var pv := VBoxContainer.new()
 	pv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pv.alignment = BoxContainer.ALIGNMENT_CENTER
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pv.add_child(PvttTokens.make_pixel_icon(str(player.get("portrait", "res://assets/ui/portraits/portrait_paladin.png")), Vector2(88, 88)))
+	pv.add_child(PvttTokens.make_pixel_icon(str(player.get("portrait", "res://assets/ui/portraits/portrait_paladin.png")), Vector2(64, 64)))
 	var plbl := Label.new()
-	plbl.text = "%s Lv.%d" % [player.get("name", "奥德里克"), int(player.get("level", 5))]
+	plbl.text = "%s Lv.%d" % [str(player.get("name", "奥德里克")).left(4), int(player.get("level", 5))]
 	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plbl.add_theme_font_size_override("font_size", 11)
+	plbl.add_theme_font_size_override("font_size", 10)
 	plbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
 	pv.add_child(plbl)
 	p_btn.add_child(pv)
@@ -399,71 +429,111 @@ func _build_bottom_hotbar() -> void:
 	char_h.add_child(p_btn)
 
 	var hp_wrap := Control.new()
-	hp_wrap.custom_minimum_size = Vector2(82, 134)
-	var orb := PvttTokens.make_pixel_icon("res://assets/ui/badges/orb_hp_crimson.png", Vector2(78, 78))
-	orb.position = Vector2(2, 12)
+	hp_wrap.custom_minimum_size = Vector2(68, 114)
+	var orb := PvttTokens.make_pixel_icon("res://assets/ui/badges/orb_hp_crimson.png", Vector2(62, 62))
+	orb.position = Vector2(3, 12)
 	hp_wrap.add_child(orb)
 	_hp_lbl = Label.new()
 	_hp_lbl.text = "%d/%d" % [int(player.get("hp", 44)), int(player.get("max_hp", 44))]
-	_hp_lbl.position = Vector2(0, 38)
-	_hp_lbl.size = Vector2(82, 26)
+	_hp_lbl.position = Vector2(0, 32)
+	_hp_lbl.size = Vector2(68, 22)
 	_hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_lbl.add_theme_font_size_override("font_size", 15)
+	_hp_lbl.add_theme_font_size_override("font_size", 13)
 	_hp_lbl.add_theme_color_override("font_color", Color.WHITE)
 	hp_wrap.add_child(_hp_lbl)
 	_move_lbl = Label.new()
-	_move_lbl.text = "移动 %d ft" % int(player.get("speed_ft", 30))
-	_move_lbl.position = Vector2(0, 98)
-	_move_lbl.size = Vector2(82, 22)
+	_move_lbl.text = "移动 %dft" % int(player.get("speed_ft", 30))
+	_move_lbl.position = Vector2(0, 82)
+	_move_lbl.size = Vector2(68, 20)
 	_move_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_move_lbl.add_theme_font_size_override("font_size", 12)
+	_move_lbl.add_theme_font_size_override("font_size", 11)
 	_move_lbl.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
 	hp_wrap.add_child(_move_lbl)
 	char_h.add_child(hp_wrap)
 
-	var ac_wrap := Control.new()
-	ac_wrap.custom_minimum_size = Vector2(62, 134)
-	var ac_icon := PvttTokens.make_pixel_icon("res://assets/ui/badges/badge_ac_shield.png", Vector2(56, 62))
-	ac_icon.position = Vector2(3, 20)
-	ac_wrap.add_child(ac_icon)
+	var ac_col := VBoxContainer.new()
+	ac_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	ac_col.add_theme_constant_override("separation", 4)
+	var ac_icon := PvttTokens.make_pixel_icon("res://assets/ui/badges/badge_ac_shield.png", Vector2(38, 42))
+	ac_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ac_col.add_child(ac_icon)
 	_ac_lbl = Label.new()
 	_ac_lbl.text = "AC %d" % int(player.get("ac", 18))
-	_ac_lbl.position = Vector2(0, 90)
-	_ac_lbl.size = Vector2(62, 22)
 	_ac_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ac_lbl.add_theme_font_size_override("font_size", 13)
+	_ac_lbl.add_theme_font_size_override("font_size", 12)
 	_ac_lbl.add_theme_color_override("font_color", PvttTokens.COL_BRASS_BRIGHT)
-	ac_wrap.add_child(_ac_lbl)
-	char_h.add_child(ac_wrap)
+	ac_col.add_child(_ac_lbl)
 
-	# --- CENTER: Arcane Spell Slot Gems + 2x8 Pixel Action Grid ---
+	var rest_row := HBoxContainer.new()
+	rest_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rest_row.add_theme_constant_override("separation", 3)
+	var short_btn := Button.new()
+	short_btn.text = "短休"
+	short_btn.custom_minimum_size = Vector2(34, 22)
+	short_btn.add_theme_font_size_override("font_size", 10)
+	short_btn.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
+	short_btn.pressed.connect(func():
+		GameState.short_rest(true)
+		if _tactical_map != null:
+			for tid in _tactical_map.tokens_by_id.keys():
+				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+				if t.team == "player":
+					t.reset_turn_movement()
+		_refresh_action_economy()
+		_append_log_card("队伍", "完成短休", "友方角色消耗生命骰恢复生命值，并恢复 1 个一环法术位。", "#4E8C62")
+	)
+	rest_row.add_child(short_btn)
+
+	var long_btn := Button.new()
+	long_btn.text = "长休"
+	long_btn.custom_minimum_size = Vector2(34, 22)
+	long_btn.add_theme_font_size_override("font_size", 10)
+	long_btn.add_theme_color_override("font_color", PvttTokens.COL_ARCANE)
+	long_btn.pressed.connect(func():
+		GameState.long_rest(true)
+		if _tactical_map != null:
+			_tactical_map.clear_entangle_vines()
+			for tid in _tactical_map.tokens_by_id.keys():
+				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
+				if t.team == "player":
+					t.conditions.clear()
+					t.clear_concentration()
+					t.reset_turn_movement()
+		_refresh_action_economy()
+		_append_log_card("队伍", "完成长休", "所有友方角色生命值、法术位与负面状态已完全恢复。", "#4E8C62")
+	)
+	rest_row.add_child(long_btn)
+	ac_col.add_child(rest_row)
+	char_h.add_child(ac_col)
+
+	# --- CENTER: 动作经济光珠 + 法术位宝石 + 紧凑 2x8 技能格 ---
 	var mid_v := VBoxContainer.new()
-	mid_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid_v.add_theme_constant_override("separation", 6)
+	mid_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid_v.add_theme_constant_override("separation", 5)
 	main_h.add_child(mid_v)
 
 	_spell_gem_row = HBoxContainer.new()
 	_spell_gem_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_spell_gem_row.add_theme_constant_override("separation", 6)
+	_spell_gem_row.add_theme_constant_override("separation", 5)
 	mid_v.add_child(_spell_gem_row)
 
 	var grid := GridContainer.new()
 	grid.columns = 8
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mid_v.add_child(grid)
 
 	for act in HOTBAR_ACTIONS:
 		var slot_btn := Button.new()
-		slot_btn.custom_minimum_size = Vector2(52, 52)
+		slot_btn.custom_minimum_size = Vector2(44, 44)
 		var econ_str := str(act.get("econ", "action"))
 		var econ_zh := "动作" if econ_str == "action" else ("附赠" if econ_str == "bonus" else "反应")
 		var tip := "%s [%s]" % [str(act["name"]), econ_zh]
 		if int(act["slot"]) > 0:
 			tip += "（%d环）" % int(act["slot"])
 		if bool(act.get("concentration", false)):
-			tip += " · 专注" 
+			tip += " · 专注"
 		if bool(act.get("targeted", false)):
 			tip += " · 点击后在网格瞄准"
 		slot_btn.tooltip_text = tip
@@ -472,36 +542,36 @@ func _build_bottom_hotbar() -> void:
 		var ic := CenterContainer.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.add_child(PvttTokens.make_pixel_icon(act["icon"], Vector2(46, 46)))
+		ic.add_child(PvttTokens.make_pixel_icon(act["icon"], Vector2(38, 38)))
 		slot_btn.add_child(ic)
 		var action_data: Dictionary = act
 		slot_btn.pressed.connect(func(): _trigger_hotbar_action(action_data))
 		grid.add_child(slot_btn)
 
-	# --- RIGHT: Dice So Nice 3D Dice Tray + Theme Switcher + End Turn ---
+	# --- RIGHT: 紧凑 3D 骰盘 + 鎏金结束回合键 ---
 	var right_h := HBoxContainer.new()
-	right_h.add_theme_constant_override("separation", 10)
+	right_h.add_theme_constant_override("separation", 8)
 	main_h.add_child(right_h)
 
 	var dice_v := VBoxContainer.new()
 	dice_v.alignment = BoxContainer.ALIGNMENT_CENTER
-	dice_v.add_theme_constant_override("separation", 5)
+	dice_v.add_theme_constant_override("separation", 4)
 	right_h.add_child(dice_v)
 
 	var top_btns := HBoxContainer.new()
 	top_btns.add_theme_constant_override("separation", 4)
 	_adv_btn = Button.new()
 	_adv_btn.text = "普通"
-	_adv_btn.custom_minimum_size = Vector2(68, 26)
-	_adv_btn.add_theme_font_size_override("font_size", 11)
+	_adv_btn.custom_minimum_size = Vector2(54, 24)
+	_adv_btn.add_theme_font_size_override("font_size", 10)
 	_adv_btn.tooltip_text = "切换普通 / 优势 / 劣势"
 	_adv_btn.pressed.connect(func(): GameState.cycle_adv_mode())
 	top_btns.add_child(_adv_btn)
 
 	_dice_theme_btn = Button.new()
-	_dice_theme_btn.text = "骰肤：鎏金黄铜"
-	_dice_theme_btn.custom_minimum_size = Vector2(114, 26)
-	_dice_theme_btn.add_theme_font_size_override("font_size", 11)
+	_dice_theme_btn.text = "骰肤：鎏金"
+	_dice_theme_btn.custom_minimum_size = Vector2(88, 24)
+	_dice_theme_btn.add_theme_font_size_override("font_size", 10)
 	_dice_theme_btn.tooltip_text = "切换 Dice So Nice 3D 骰子材质"
 	_dice_theme_btn.pressed.connect(func(): dice_theme_cycle_requested.emit())
 	top_btns.add_child(_dice_theme_btn)
@@ -509,30 +579,31 @@ func _build_bottom_hotbar() -> void:
 
 	var dice_grid := GridContainer.new()
 	dice_grid.columns = 3
-	dice_grid.add_theme_constant_override("h_separation", 6)
-	dice_grid.add_theme_constant_override("v_separation", 6)
+	dice_grid.add_theme_constant_override("h_separation", 4)
+	dice_grid.add_theme_constant_override("v_separation", 4)
 	dice_v.add_child(dice_grid)
 
 	for sides in [4, 6, 8, 10, 12, 20]:
 		var dbtn := Button.new()
-		dbtn.custom_minimum_size = Vector2(56, 46)
+		dbtn.custom_minimum_size = Vector2(44, 38)
 		dbtn.tooltip_text = "3D 投掷 d%d" % sides
 		var dc := CenterContainer.new()
 		dc.set_anchors_preset(Control.PRESET_FULL_RECT)
 		dc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dc.add_child(PvttTokens.make_pixel_icon("res://assets/ui/dice/d%d.png" % sides, Vector2(36, 36)))
+		dc.add_child(PvttTokens.make_pixel_icon("res://assets/ui/dice/d%d.png" % sides, Vector2(28, 28)))
 		dbtn.add_child(dc)
 		var s: int = sides
 		dbtn.pressed.connect(func(): _roll_tray_die(s))
 		dice_grid.add_child(dbtn)
 
 	var end_btn := Button.new()
-	end_btn.text = "结束\n回合"
-	end_btn.custom_minimum_size = Vector2(88, 126)
-	end_btn.add_theme_font_size_override("font_size", 18)
+	end_btn.text = "结束
+回合"
+	end_btn.custom_minimum_size = Vector2(72, 108)
+	end_btn.add_theme_font_size_override("font_size", 16)
 	end_btn.add_theme_color_override("font_color", PvttTokens.COL_OBSIDIAN)
-	end_btn.add_theme_stylebox_override("normal", PvttTokens.make_brass_box(PvttTokens.COL_BRASS, PvttTokens.COL_BRASS_BRIGHT, 2, 5, 8))
-	end_btn.add_theme_stylebox_override("hover", PvttTokens.make_brass_box(PvttTokens.COL_BRASS_BRIGHT, Color.WHITE, 2, 5, 8))
+	end_btn.add_theme_stylebox_override("normal", PvttTokens.make_brass_box(PvttTokens.COL_BRASS, PvttTokens.COL_BRASS_BRIGHT, 2, 5, 6))
+	end_btn.add_theme_stylebox_override("hover", PvttTokens.make_brass_box(PvttTokens.COL_BRASS_BRIGHT, Color.WHITE, 2, 5, 6))
 	end_btn.pressed.connect(_advance_turn)
 	right_h.add_child(end_btn)
 
@@ -562,7 +633,7 @@ func _on_v4_map_file_selected(path: String) -> void:
 func _toggle_ai_enemy_turns() -> void:
 	ai_enemy_turns_enabled = not ai_enemy_turns_enabled
 	if _ai_toggle_btn:
-		_ai_toggle_btn.text = "AI敌方:开" if ai_enemy_turns_enabled else "AI敌方:关"
+		_ai_toggle_btn.text = "AI:开" if ai_enemy_turns_enabled else "AI:关"
 	_append_log_card("系统", "敌方 AI 回合", "敌方自动寻路与攻击回合已%s。" % ("开启" if ai_enemy_turns_enabled else "关闭"), "#D8A657")
 
 func _on_action_economy_changed(_actor_id: String) -> void:
@@ -660,7 +731,7 @@ func _refresh_initiative_highlight() -> void:
 		_init_cards[i].add_theme_stylebox_override("panel", PvttTokens.make_brass_box(bg_col, border_col, 3 if is_active else 1, 4, 5))
 	var actor := str(GameState.get_active_combatant().get("name", "冒险者"))
 	if _round_lbl:
-		_round_lbl.text = "第 %d 轮 · 当前回合：%s" % [GameState.round_num, actor]
+		_round_lbl.text = "第 %d 轮 · %s" % [GameState.round_num, actor]
 
 func _refresh_spell_gems() -> void:
 	for c in _spell_gem_row.get_children():
@@ -709,42 +780,7 @@ func _refresh_spell_gems() -> void:
 	_spell_gem_row.add_child(_econ_react_lbl)
 	_refresh_action_economy()
 
-	var short_btn := Button.new()
-	short_btn.text = "短休"
-	short_btn.flat = true
-	short_btn.add_theme_font_size_override("font_size", 11)
-	short_btn.add_theme_color_override("font_color", PvttTokens.COL_EMERALD)
-	short_btn.pressed.connect(func():
-		GameState.short_rest(true)
-		if _tactical_map != null:
-			for tid in _tactical_map.tokens_by_id.keys():
-				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
-				if t.team == "player":
-					t.reset_turn_movement()
-		_refresh_action_economy()
-		_append_log_card("队伍", "完成短休", "友方角色消耗生命骰恢复生命值，并恢复 1 个一环法术位。", "#4E8C62")
-	)
-	_spell_gem_row.add_child(short_btn)
 
-	var rest_btn := Button.new()
-	rest_btn.text = "长休"
-	rest_btn.flat = true
-	rest_btn.add_theme_font_size_override("font_size", 11)
-	rest_btn.add_theme_color_override("font_color", PvttTokens.COL_ARCANE)
-	rest_btn.pressed.connect(func():
-		GameState.long_rest(true)
-		if _tactical_map != null:
-			_tactical_map.clear_entangle_vines()
-			for tid in _tactical_map.tokens_by_id.keys():
-				var t: PvttTacticalToken = _tactical_map.tokens_by_id[tid]
-				if t.team == "player":
-					t.conditions.clear()
-					t.clear_concentration()
-					t.reset_turn_movement()
-		_refresh_action_economy()
-		_append_log_card("队伍", "完成长休", "所有友方角色生命值、法术位与负面状态已完全恢复。", "#4E8C62")
-	)
-	_spell_gem_row.add_child(rest_btn)
 
 func _get_acting_token() -> PvttTacticalToken:
 	if _tactical_map == null:
@@ -1030,7 +1066,7 @@ func _scroll_log_bottom() -> void:
 func _toggle_log_drawer() -> void:
 	_drawer_open = not _drawer_open
 	_log_drawer.visible = _drawer_open
-	_btn_toggle_drawer.text = "日志 ▸" if _drawer_open else "◂ 日志"
+	_btn_toggle_drawer.text = "日志▸" if _drawer_open else "◂日志"
 
 func _select_tool(idx: int) -> void:
 	for i in range(3):
@@ -1362,7 +1398,11 @@ func run_enemy_ai_step(actor_id: String, auto_advance: bool = true) -> Dictionar
 				_tactical_map._check_opportunity_attacks(enemy_tok, walk_slice)
 				if enemy_tok.current_hp > 0:
 					enemy_tok.spend_movement(spent_ft)
-					enemy_tok.snap_to_grid(walk_slice[walk_slice.size() - 1])
+					if auto_advance and is_inside_tree():
+						enemy_tok.start_path_walk(walk_slice)
+						await enemy_tok.path_finished
+					else:
+						enemy_tok.snap_to_grid(walk_slice[walk_slice.size() - 1])
 					_tactical_map._recompute_fog()
 					summary["moved"] = true
 
