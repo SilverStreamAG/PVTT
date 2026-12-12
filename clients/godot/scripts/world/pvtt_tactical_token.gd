@@ -590,7 +590,7 @@ func _process(delta: float) -> void:
 			elif _anim_state == "walk" or _anim_state == "run":
 				_anim_frame = (_anim_frame + 1) % 8
 			else:
-				_anim_frame = (_anim_frame + 1) % 2
+				_anim_frame = 0
 		var row: int = 1 if _anim_state == "attack" else 0
 		_sprite.frame_coords = Vector2i(_anim_frame, row)
 

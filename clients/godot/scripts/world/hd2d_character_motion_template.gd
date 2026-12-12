@@ -23,8 +23,8 @@ const MAX_RUN_LEAN_RAD: float = 0.095 # ~5.4 deg
 const SQUASH_X: float = 1.07
 const SQUASH_Y: float = 0.91
 const SQUASH_RECOVER_RATE: float = 14.0
-const IDLE_BREATH_SPEED: float = 2.4
-const IDLE_BREATH_AMP: float = 0.018
+const IDLE_BREATH_SPEED: float = 1.6
+const IDLE_BREATH_AMP: float = 0.008
 
 ## 运行态数据
 var walk_path: Array[Vector2i] = []
@@ -125,9 +125,11 @@ func step(
 	if walk_path.is_empty():
 		current_speed = lerpf(current_speed, 0.0, minf(1.0, dt * DECEL_RATE))
 		hop_offset_y = lerpf(hop_offset_y, 0.0, minf(1.0, dt * 16.0))
-		sprite_lean_z = lerpf(sprite_lean_z, 0.0, minf(1.0, dt * 12.0))
+		sprite_lean_z = lerpf(sprite_lean_z, 0.0, minf(1.0, dt * 16.0))
+		if absf(sprite_lean_z) < 0.002:
+			sprite_lean_z = 0.0
 		var breath: float = sin(_idle_time * IDLE_BREATH_SPEED) * IDLE_BREATH_AMP
-		sprite_scale = Vector3(_squash_vec.x * (1.0 - breath * 0.4), _squash_vec.y * (1.0 + breath), 1.0)
+		sprite_scale = Vector3(_squash_vec.x, _squash_vec.y * (1.0 + breath), 1.0)
 		shadow_scale = 1.0
 		shadow_alpha = 0.48
 		return out
